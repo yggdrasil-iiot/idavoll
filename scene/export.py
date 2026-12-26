@@ -21,6 +21,7 @@ from pxr import Gf, Usd, UsdGeom, UsdShade
 
 from checker.check_binding import EQUIPMENT, SCENE_VALUES
 
+from .author import author
 from .glb import Glb
 
 ROOT = Path(__file__).parents[1]
@@ -223,6 +224,7 @@ def index_bytes(index: dict) -> bytes:
 
 
 def main() -> None:
+    author()
     glb, index = export()
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "hall.glb").write_bytes(glb)

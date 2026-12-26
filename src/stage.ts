@@ -1,16 +1,22 @@
 // The 3D view: camera, light, labels and picking. Draws only when something changed.
 
-import { Box3, Box3Helper, Color, DirectionalLight, HemisphereLight, type Object3D, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3,
-  WebGLRenderer } from "three";
+import { Box3, Box3Helper, Color, DirectionalLight, HemisphereLight, Mesh, NeutralToneMapping, type Object3D, PCFShadowMap, PerspectiveCamera,
+  PMREMGenerator, Raycaster, Scene, Vector2, Vector3, WebGLRenderer } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { CSS2DObject, CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js";
 import type { Placed } from "./scene";
+import type { View } from "./views";
+
+/** Parts above the light: a roof that shaded the hall would leave it dark. */
+const OVERHEAD = /^(Roof|Truss|Purlin|Luminaire|BackWall|EndWall)/;
 
 export class Stage {
   onPick: (equipmentId: string) => void = () => {};
   private scene = new Scene();
   private camera = new PerspectiveCamera(40, 1, 0.1, 1000);
   private renderer = new WebGLRenderer({ antialias: true });
+  private sun = new DirectionalLight(0xfff4e4, 2.6);
   private labels = new CSS2DRenderer();
   private controls: OrbitControls;
   private placed: Placed[] = [];
@@ -20,10 +26,21 @@ export class Stage {
 
   constructor(private host: HTMLElement) {
     this.scene.background = new Color(0xe9edef);
-    this.scene.add(new HemisphereLight(0xffffff, 0x9aa5ab, 2.2));
-    const sun = new DirectionalLight(0xffffff, 2);
-    sun.position.set(6, 14, 10);
-    this.scene.add(sun);
+    this.renderer.toneMapping = NeutralToneMapping;
+    this.renderer.toneMappingExposure = 1.15;
+    const environment = new PMREMGenerator(this.renderer);
+    this.scene.environment = environment.fromScene(new RoomEnvironment(), 0.03).texture;
+    this.scene.environmentIntensity = 0.5;
+    environment.dispose();
+    this.scene.add(new HemisphereLight(0xffffff, 0xa9aeb0, 0.35), this.sun, this.sun.target);
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(4096, 4096);
+    this.sun.shadow.radius = 4;
+    this.sun.shadow.normalBias = 0.03;
+    // The scene stands still, so its shadows are drawn once.
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = PCFShadowMap;
+    this.renderer.shadowMap.autoUpdate = false;
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.labels.domElement.style.cssText = "position:absolute;inset:0;pointer-events:none";
     host.append(this.renderer.domElement, this.labels.domElement);
@@ -37,7 +54,8 @@ export class Stage {
     });
   }
 
-  show(root: Object3D | null, placed: Placed[]): void {
+  /** view: where to stand; without one the whole scene is brought into view. */
+  show(root: Object3D | null, placed: Placed[], view?: View): void {
     this.scene.remove(...this.content);
     this.labels.domElement.replaceChildren();
     this.tags.clear();
@@ -67,14 +85,48 @@ export class Stage {
         this.tags.set(id, [...(this.tags.get(id) ?? []), element]);
       }
     }
+    if (root) this.light(root, placed);
     this.resize();
-    if (root) this.frame(root);
+    if (view) this.look(view);
+    else if (root) this.frame(root);
   }
 
   select(equipmentId: string | null): void {
     for (const [id, elements] of this.tags) for (const e of elements) e.classList.toggle("selected", id === equipmentId);
     for (const [id, boxes] of this.outlines) for (const b of boxes) b.visible = id === equipmentId;
     this.draw();
+  }
+
+  look({ from, to }: View): void {
+    this.camera.near = 0.1;
+    this.camera.far = 200;
+    this.camera.updateProjectionMatrix();
+    this.camera.position.set(...from);
+    this.controls.target.set(...to);
+    this.controls.update();
+    this.draw();
+  }
+
+  private light(root: Object3D, placed: Placed[]): void {
+    root.traverse((o) => {
+      if (!(o instanceof Mesh)) return;
+      o.receiveShadow = true;
+      let part: Object3D = o;
+      while (part.parent && part.parent !== root) part = part.parent;
+      o.castShadow = !OVERHEAD.test(part.name);
+    });
+    // Shadows are drawn around the machines; the rest of the hall is too far away to need them.
+    const box = new Box3();
+    for (const { meshes } of placed) for (const mesh of meshes) box.expandByObject(mesh);
+    if (box.isEmpty()) box.setFromObject(root);
+    const center = box.getCenter(new Vector3());
+    const reach = Math.max(box.getSize(new Vector3()).length() / 2 + 6, 1);
+    const { shadow } = this.sun;
+    Object.assign(shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 0.1, far: reach * 4 });
+    shadow.camera.updateProjectionMatrix();
+    this.sun.target.position.copy(center);
+    this.sun.position.copy(center).addScaledVector(new Vector3(0.28, 1, 0.42).normalize(), reach * 2);
+    this.renderer.shadowMap.needsUpdate = true;
   }
 
   private frame(root: Object3D): void {
@@ -114,6 +166,7 @@ export class Stage {
 
   private draw(): void {
     this.renderer.render(this.scene, this.camera);
+    this.host.dataset.drawCalls = String(this.renderer.info.render.calls);
     this.labels.render(this.scene, this.camera);
   }
 }

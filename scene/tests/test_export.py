@@ -1,5 +1,6 @@
 """The exporter must refuse a scene whose other layers change the binding, and its output must be repeatable."""
 
+import json
 import shutil
 
 import pytest
@@ -67,3 +68,10 @@ def test_the_judged_layer_must_be_part_of_the_scene(tmp_path):
     shutil.copyfile(BINDING, other)
     with pytest.raises(ExportError, match="is not a layer"):
         export(STAGE, other)
+
+
+def test_the_hall_stays_within_its_draw_budget():
+    """Shadows draw a mesh twice, and the plan allows 300 draw calls."""
+    glb, _ = export()
+    document = json.loads(glb[20:20 + int.from_bytes(glb[12:16], "little")])
+    assert sum(len(mesh["primitives"]) for mesh in document["meshes"]) <= 150
