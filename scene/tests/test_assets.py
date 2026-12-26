@@ -84,4 +84,7 @@ def test_the_hall_is_furnished_as_planned():
 
 def test_only_machine_parts_stand_under_judged_prims():
     for part, parent, *_ in placements():
-        assert parent.startswith("/World/Line2/") == (part in MACHINES)
+        assert parent == "/World/Hall" or parent.startswith(("/World/Line2/", "/Pbs/"))
+        assert part not in MACHINES or parent != "/World/Hall"
+    beds = {(part, parent) for part, parent, *_ in placements() if part not in MACHINES and parent != "/World/Hall"}
+    assert beds == {("RollerBed", "/Pbs/Lift1"), *(("LaneBed", f"/Pbs/Lane{n}") for n in (1, 2, 3, 4))}

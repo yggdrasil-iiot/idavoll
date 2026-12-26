@@ -1,6 +1,6 @@
 {
   "kind": "usd-binding-report",
-  "ruleVersion": "2.0.0",
+  "ruleVersion": "2.1.0",
   "sceneSha256": "437cebf84d8ad03d4f31852c59f6d7f4e4d5406670e7d8e8085279769dd84496",
   "streamId": "line2",
   "sceneId": "line2-cell",

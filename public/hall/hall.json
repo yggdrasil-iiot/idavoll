@@ -1,28 +1,63 @@
 {
   "kind": "idavoll-scene",
-  "formatVersion": 1,
-  "bindingLayerSha256": "437cebf84d8ad03d4f31852c59f6d7f4e4d5406670e7d8e8085279769dd84496",
-  "glbSha256": "53078c92d161c880d9f918c7eaaef5919a0b4a3c8b97a3b8f3c77b294c30aa7e",
-  "equipment": [
+  "formatVersion": 2,
+  "glbSha256": "1d4353dd10ab8c7792ff4cc46fcc66bf6edda52961779f3e625aed7cc2a1faa8",
+  "bindings": [
     {
-      "equipmentInstanceId": "station1",
-      "primPath": "/World/Line2/Station1"
+      "sceneId": "line2-cell",
+      "layerSha256": "437cebf84d8ad03d4f31852c59f6d7f4e4d5406670e7d8e8085279769dd84496",
+      "equipment": [
+        {
+          "equipmentInstanceId": "station1",
+          "primPath": "/World/Line2/Station1"
+        },
+        {
+          "equipmentInstanceId": "station2",
+          "primPath": "/World/Line2/Station2"
+        },
+        {
+          "equipmentInstanceId": "station3",
+          "primPath": "/World/Line2/Station3"
+        },
+        {
+          "equipmentInstanceId": "nutrunner1",
+          "primPath": "/World/Line2/Tools/Nutrunner1"
+        },
+        {
+          "equipmentInstanceId": "nutrunner2",
+          "primPath": "/World/Line2/Tools/Nutrunner2"
+        }
+      ]
     },
     {
-      "equipmentInstanceId": "station2",
-      "primPath": "/World/Line2/Station2"
-    },
-    {
-      "equipmentInstanceId": "station3",
-      "primPath": "/World/Line2/Station3"
-    },
-    {
-      "equipmentInstanceId": "nutrunner1",
-      "primPath": "/World/Line2/Tools/Nutrunner1"
-    },
-    {
-      "equipmentInstanceId": "nutrunner2",
-      "primPath": "/World/Line2/Tools/Nutrunner2"
+      "sceneId": "pbs-exit",
+      "layerSha256": "d30d559bdda77c6dfb377ad5f102b2f3ffa88d5c54a5de2a0992c00d2349d6ab",
+      "equipment": [
+        {
+          "equipmentInstanceId": "pbs",
+          "primPath": "/Pbs/Exit"
+        },
+        {
+          "equipmentInstanceId": "pbs-lane1",
+          "primPath": "/Pbs/Lane1"
+        },
+        {
+          "equipmentInstanceId": "pbs-lane2",
+          "primPath": "/Pbs/Lane2"
+        },
+        {
+          "equipmentInstanceId": "pbs-lane3",
+          "primPath": "/Pbs/Lane3"
+        },
+        {
+          "equipmentInstanceId": "pbs-lane4",
+          "primPath": "/Pbs/Lane4"
+        },
+        {
+          "equipmentInstanceId": "pbs-lift1",
+          "primPath": "/Pbs/Lift1"
+        }
+      ]
     }
   ],
   "carSha256": "ddfe1d2d9a105efdbe69ff7a5f56dcc3535e33ab5b3dfb86401ea08367ca9854",
@@ -30,7 +65,7 @@
     {
       "state": "painted",
       "position": [
-        -38.2,
+        -38.925,
         0.589,
         -9.0
       ],
@@ -43,7 +78,7 @@
     {
       "state": "painted",
       "position": [
-        -33.3,
+        -34.375,
         0.589,
         -9.0
       ],
@@ -56,7 +91,7 @@
     {
       "state": "painted",
       "position": [
-        -28.4,
+        -29.825,
         0.589,
         -9.0
       ],
@@ -69,7 +104,7 @@
     {
       "state": "painted",
       "position": [
-        -23.5,
+        -25.275,
         0.589,
         -9.0
       ],
@@ -82,7 +117,7 @@
     {
       "state": "painted",
       "position": [
-        -38.2,
+        -38.925,
         0.589,
         -5.6
       ],
@@ -95,7 +130,7 @@
     {
       "state": "painted",
       "position": [
-        -33.3,
+        -34.375,
         0.589,
         -5.6
       ],
@@ -108,7 +143,7 @@
     {
       "state": "painted",
       "position": [
-        -28.4,
+        -29.825,
         0.589,
         -5.6
       ],
@@ -121,7 +156,7 @@
     {
       "state": "painted",
       "position": [
-        -23.5,
+        -25.275,
         0.589,
         -5.6
       ],
@@ -134,7 +169,7 @@
     {
       "state": "painted",
       "position": [
-        -38.2,
+        -38.925,
         0.589,
         -2.2
       ],
@@ -147,7 +182,7 @@
     {
       "state": "painted",
       "position": [
-        -33.3,
+        -34.375,
         0.589,
         -2.2
       ],
@@ -160,7 +195,7 @@
     {
       "state": "painted",
       "position": [
-        -28.4,
+        -29.825,
         0.589,
         -2.2
       ],
@@ -173,7 +208,7 @@
     {
       "state": "painted",
       "position": [
-        -38.2,
+        -38.925,
         0.589,
         1.2
       ],
@@ -186,7 +221,7 @@
     {
       "state": "painted",
       "position": [
-        -33.3,
+        -34.375,
         0.589,
         1.2
       ],
@@ -199,7 +234,7 @@
     {
       "state": "painted",
       "position": [
-        -28.4,
+        -29.825,
         0.589,
         1.2
       ],
@@ -212,7 +247,7 @@
     {
       "state": "painted",
       "position": [
-        -23.5,
+        -25.275,
         0.589,
         1.2
       ],

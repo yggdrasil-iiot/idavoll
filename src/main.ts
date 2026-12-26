@@ -16,6 +16,8 @@ const stage = newStage();
 let shown: Row[] = [];
 let latest = 0;
 const TOOL = "nutrunner1";
+/** The judged layers of the hall, by the scene id of their approved prim table. */
+const LAYERS = { "line2-cell": "examples/line2.usda", "pbs-exit": "examples/pbs.usda" };
 
 /** What an example shows: the report of the scene, and a record to play back. */
 interface Example { report: string; manifest: string; player: (from: number) => PlayerOptions }
@@ -148,7 +150,7 @@ async function fetched(path: string): Promise<Uint8Array<ArrayBuffer>> {
 }
 
 type Bytes = Uint8Array<ArrayBuffer>;
-type Six = [Bytes, Bytes, Bytes, Bytes, Bytes, Bytes];
+type Seven = [Bytes, Bytes, Bytes, Bytes, Bytes, Bytes, Bytes];
 
 let player: Player | null = null;
 
@@ -212,12 +214,12 @@ function startReplay(root: Object3D, fleet: Fleet, replay: Replay, options: Play
 function openExample(name: string): void {
   const { report: judged, manifest: index, player: options } = EXAMPLES[name]!;
   void open(async () => {
-    const [scene, report, hallIndex, glb, car, manifest] = await Promise.all(
-      ["examples/line2.usda", `examples/${judged}.json`, "hall/hall.json", "hall/hall.glb", "hall/car.glb", `replay/${index}`].map(fetched)) as Six;
+    const [scene, store, report, hallIndex, glb, car, manifest] = await Promise.all(
+      [LAYERS["line2-cell"], LAYERS["pbs-exit"], `examples/${judged}.json`, "hall/hall.json", "hall/hall.glb", "hall/car.glb", `replay/${index}`].map(fetched)) as Seven;
     const text = new TextDecoder();
-    const { bodies, equipment, lineHeights } = await checkHall(text.decode(hallIndex), scene, glb, car);
+    const { bodies, bindings, lineHeights } = await checkHall(text.decode(hallIndex), { "line2-cell": scene, "pbs-exit": store }, glb, car);
     const [root, model] = await Promise.all([openHall(glb), openHall(car)]);
-    for (const { equipmentInstanceId, primPath } of equipment) findExported(root, primPath)!.userData.equipment = equipmentInstanceId;
+    for (const { equipmentInstanceId, primPath } of bindings.flatMap((b) => b.equipment)) findExported(root, primPath)!.userData.equipment = equipmentInstanceId;
     const { events: named } = JSON.parse(text.decode(manifest)) as { events: { file: string; sha256: string } };
     const events = await fetched(`replay/${named.file}`);
     if ((await sha256(events)) !== named.sha256) throw new Error("재생 기록이 목록에 적힌 파일과 다릅니다.");

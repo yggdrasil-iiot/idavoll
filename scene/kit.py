@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
-from .equipment import PARTS
+from .equipment import PARTS, SLOTS
 from .shapes import Shape, beam, box, lettering, plate, rod, union
 
 # Linear colours. Blue, orange and purple are left out: they are the colours of a judgement.
@@ -54,13 +54,16 @@ LEFT, RIGHT, BACK, FRONT, EAVES = -42.0, 30.0, -14.0, 12.0, 7.4
 MID, LENGTH, DEPTH = (LEFT + RIGHT) / 2, RIGHT - LEFT, FRONT - BACK
 BAYS = [LEFT + 6 * i for i in range(13)]
 LINE = (-13.0, 26.0)  # where the assembly line runs
+LANES = (-9.0, -5.6, -2.2, 1.2)  # as pbs.usda places the lanes
+LANE_CENTRE = -32.1
 HALL = "/World/Hall"
 
 # The judged layer draws its scene with plain boxes; they stay in the file and are not rendered.
 PLACEHOLDERS = ["/World/Building/Floor", "/World/Building/Conveyor",
                 *(f"/World/Building/{part}{n}" for n in (1, 2, 3) for part in ("Body", "Cabin")),
                 *(f"/World/Line2/Station{n}/{part}" for n in (1, 2, 3) for part in ("PostLeft", "PostRight", "Beam", "Panel")),
-                *(f"/World/Line2/Tools/Nutrunner{n}/{part}" for n in (1, 2) for part in ("Arm", "Column", "Head"))]
+                *(f"/World/Line2/Tools/Nutrunner{n}/{part}" for n in (1, 2) for part in ("Arm", "Column", "Head")),
+                "/Pbs/Exit/Track", *(f"/Pbs/Lane{n}/Bed" for n in (1, 2, 3, 4)), "/Pbs/Lift1/Frame", "/Pbs/Lift1/Bed"]
 
 
 def _marks(x0: float, x1: float, z: float, width: float = 0.12) -> Shape:
@@ -79,6 +82,7 @@ def _floor() -> dict[str, Shape]:
                             + [plate(0.1, 8.6).at(x, 0, 0) for x in LINE]).at(y=0.008),
         "MarkWhite": (lettering("LINE 2", 1.5).at(-1.5, 0, 8.6) + lettering("PBS", 2.2).at(-27, 0, 9.2)
                       + union(lettering(str(i + 1), 0.9).at(x - 2.6, 0, 3.6) for i, x in enumerate((-6.5, 0, 6.5)))
+                      + union(lettering(str(i + 1), 0.8).at(-21.35, 0, z) for i, z in enumerate(LANES))
                       + union(plate(0.06, 8.4).at(x, 0, 0) for x in (-9.75, -3.25, 3.25, 9.75))).at(y=0.009),
     }
 
@@ -157,6 +161,13 @@ def _machines() -> Iterator[tuple[str, str, tuple[float, float, float], float]]:
         yield "Station", f"/World/Line2/Station{n}", (0, 0, 0), 0
     for n in (1, 2):
         yield "Nutrunner", f"/World/Line2/Tools/Nutrunner{n}", (0, 0, 0), 0
+    yield "Transfer", "/Pbs/Exit", (0, 0, 0), 0
+    for n in (1, 2, 3, 4):
+        yield "Lane", f"/Pbs/Lane{n}", (0, 0, 0), 0
+        for x in SLOTS:
+            yield "LaneBed", f"/Pbs/Lane{n}", (x, 0, 0), 0
+    yield "Lift", "/Pbs/Lift1", (0, 0, 0), 0
+    yield "RollerBed", "/Pbs/Lift1", (0, 0, 0), 0
 
 
 def _line():
@@ -222,7 +233,6 @@ def _supplies():
     yield "Sign", HALL, (24, 4.9, 6.2), 90
 
 
-LANES = (-9.0, -5.6, -2.2, 1.2)
 STAND = (-20.5, -11.4)  # a bare body kept as a reference
 SEAT = 0.149  # from the foot of a skid to where the wheels of the body on it would touch the ground
 
@@ -246,22 +256,16 @@ def bodies() -> Iterator[dict]:
 
 def _stored() -> Iterator[tuple[int, int, float, float]]:
     for lane, z in enumerate(LANES):
-        for i in range(4):
+        for i, x in enumerate(SLOTS):
             if (lane, i) != (2, 3):
-                yield lane, i, -38.2 + 4.9 * i, z
+                yield lane, i, LANE_CENTRE + x, z
 
 
 def _storage():
-    """The end of the painted body storage: four lanes and the lift that takes one body at a time to the line."""
-    for lane, z in enumerate(LANES):
-        for i in range(6):
-            x = -39.4 + 3.25 * i
-            yield "RollerBed", HALL, (x, 0, z), 0
+    """What stands around the painted body store. Its lanes, transfer and lift are machines that pbs.usda binds."""
     for _, _, x, z in _stored():
         yield "Skid", HALL, (x, SKID_HEIGHT, z), 0
     yield "Skid", HALL, (STAND[0], 0, STAND[1]), 0
-    yield "Lift", HALL, (-17.2, 0, 0), 0
-    yield "RollerBed", HALL, (-17.2, 0, 0), 0
     for i in range(12):
         yield "FencePanel", HALL, (-40.2 + 1.5 * i, 0, 3.0), 0
     for x in (-39.0, -37.9, -36.8):

@@ -59,6 +59,23 @@ python -m checker.check_binding scene.usda --registry REGISTRY \
 
 대응표는 신뢰를 확인한 현재 릴리스에서만 읽습니다. 표가 없으면 종료 코드 `2`를 반환합니다. 대응표가 승인하는 것은 프림 경로입니다. 프림의 모양과 위치는 검사하지 않습니다.
 
+검사기의 규칙 버전은 2.1.0이며, 장면에 적힌 규칙 버전은 2.0.0과 2.1.0을 모두 읽습니다. 도장 차체 보관 구역의 레인과 리프트처럼 대상 인스턴스(target instance)가 없는 설비도 승인된 대응표에 있으면 판정합니다. 대응표에는 승인된 범위(`scopeRoot`)가 있으며, 실행 인자 `--scope-root`가 이 범위를 벗어나면 불일치로 처리합니다.
+
+### 합성 장면 검사
+
+결속 레이어는 `public/examples/line2.usda`(조립 라인, 설비 5개)와 `public/examples/pbs.usda`(도장 차체 보관 구역, 설비 6개) 두 개이며, 결속 검사기는 레이어를 하나씩 판정합니다. 화면에 나오는 것은 여러 레이어를 합친 장면과 거기서 만든 GLB입니다. `checker/check_composition.py`는 이 둘이 판정한 레이어와 같은지 확인합니다(규칙 `usd-composition` 1.0.0).
+
+합친 장면에서는 장면 값, 설비 ID가 붙은 프림의 집합과 ID, 위치, 보이는지 여부, 시간에 따라 바뀌는지 여부, 단위와 위쪽 축, 참조·페이로드·변형으로 끼어든 값을 확인합니다. GLB에서는 설비마다 노드가 정확히 하나인지, 같은 위치인지, 그릴 메시가 있는지 확인하며 `hall.json`의 해시와 설비 목록도 대조합니다. 형상의 모양은 검사하지 않습니다.
+
+레이어마다 결속 판정 파일을 함께 입력받으며, 일치 판정이 아니거나 다른 파일을 판정한 것이면 거절합니다. 종료 코드는 결속 검사기와 같습니다(`0` 일치, `1` 불일치, `2` 확인 불가).
+
+```bash
+python -m checker.check_composition --stage scene/hall/root.usda \
+  --index public/hall/hall.json --glb public/hall/hall.glb \
+  --binding line2-cell public/examples/line2.usda public/examples/store-line2-cell.json \
+  --binding pbs-exit public/examples/pbs.usda public/examples/store-pbs-exit.json
+```
+
 ## 뷰어 실행
 
 Node.js 24 이상이 필요합니다.
@@ -136,7 +153,7 @@ python video/record.py http://localhost:5178 결과.mp4
 
 ## 3D 장면 만들기
 
-예제 화면은 `scene/hall/root.usda`에서 내보낸 `public/hall/hall.glb`를 그립니다. `root.usda`는 결속 레이어 `public/examples/line2.usda` 위에 형상 레이어를 얹은 장면입니다.
+예제 화면은 `scene/hall/root.usda`에서 내보낸 `public/hall/hall.glb`를 그립니다. `root.usda`는 결속 레이어 `public/examples/line2.usda`와 `public/examples/pbs.usda` 위에 형상 레이어를 얹은 장면입니다.
 
 검사기는 결속 레이어만 판정합니다. 화면에 보이는 형상은 판정 대상이 아닙니다.
 
@@ -169,6 +186,8 @@ python -m scene.export
 
 - `revised`: 체결 공구의 정의를 개정한 릴리스입니다. `nutrunner2`만 다릅니다.
 - `republished`: 같은 정의로 다시 발행한 릴리스입니다. 다섯 개 모두 일치합니다.
+- `store-line2-cell`, `store-pbs-exit`: 도장 차체 보관 구역을 추가한 릴리스 1.3.0으로 두 결속 레이어를 판정한 파일입니다. 모두 일치합니다.
+- `public/examples/pbs.usda`: 보관 구역, 레인 네 개, 리프트 하나로 구성한 가상 장면입니다.
 
 예제는 판정한 시점을 기준으로 표시합니다. 사용자가 직접 연 파일은 현재 시점을 기준으로 표시합니다.
 
