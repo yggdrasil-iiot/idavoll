@@ -2,7 +2,7 @@
 
 import { readFileSync } from "node:fs";
 import { BoxGeometry, Group, type InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, type Object3D, Texture, Vector3 } from "three";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { type Report, headline, parseReport, sha256, viewOf } from "../src/report";
 import { placeBodies } from "../src/cars";
 import { type HallIndex, checkHall, findExported, openHall } from "../src/hall";
@@ -146,6 +146,9 @@ describe("prims", () => {
 });
 
 describe("the exported hall", () => {
+  // Node has no pictures. The floor has one, and these tests look at places and colours only.
+  vi.stubGlobal("self", globalThis);
+  vi.stubGlobal("createImageBitmap", async () => ({ width: 1, height: 1, close() {} }));
   const hall = (name: string) => new Uint8Array(readFileSync(new URL(`../public/hall/${name}`, import.meta.url)));
   const [index, glb, car] = [new TextDecoder().decode(hall("hall.json")), hall("hall.glb"), hall("car.glb")];
 

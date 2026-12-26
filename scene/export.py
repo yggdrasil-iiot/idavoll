@@ -13,7 +13,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import pickle
 from collections import defaultdict
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -22,6 +25,7 @@ from pxr import Gf, Usd, UsdGeom, UsdShade
 from checker.check_binding import EQUIPMENT, SCENE_VALUES
 
 from .author import author
+from .bake import Voxels, part_light, png, refine, samples, srgb
 from .car import SOURCE, convert
 from .fetch import fetch
 from .glb import Glb
@@ -128,6 +132,7 @@ class Part:
 
     def __init__(self) -> None:
         self.pieces: dict[str, list] = defaultdict(list)
+        self.light: dict[tuple[str, int], np.ndarray] = {}
 
     def add(self, prim: Usd.Prim, to_owner: Gf.Matrix4d) -> None:
         points, normals, indices = _geometry(prim)
@@ -140,9 +145,30 @@ class Part:
         self.pieces[key_of(_material(prim))].append(
             (points @ linear + matrix[3, :3], normals / np.linalg.norm(normals, axis=1, keepdims=True), indices))
 
-    def write(self, glb: Glb, name: str, shared: bool = False) -> int:
+    @property
+    def low(self) -> np.ndarray:
+        return np.min([p.min(axis=0) for pieces in self.pieces.values() for p, *_ in pieces], axis=0)
+
+    @property
+    def high(self) -> np.ndarray:
+        return np.max([p.max(axis=0) for pieces in self.pieces.values() for p, *_ in pieces], axis=0)
+
+    def colored(self) -> list[tuple]:
+        """Points, normals, indices and colour of every piece, in the order in which lit_by() takes the results."""
+        return [(*piece, json.loads(key)["pbrMetallicRoughness"]["baseColorFactor"][:3]) for key in sorted(self.pieces) for piece in self.pieces[key]]
+
+    def refine(self) -> None:
+        longest = max(1.0, float((self.high - self.low).max()) / 24)
+        self.pieces = {key: [refine(*piece, longest) for piece in pieces] for key, pieces in self.pieces.items()}
+
+    def lit_by(self, light: list[np.ndarray]) -> None:
+        """Takes the soft light on every point. Without it a part is written evenly lit."""
+        self.light = dict(zip([(key, i) for key in sorted(self.pieces) for i in range(len(self.pieces[key]))], light, strict=True))
+
+    def write(self, glb: Glb, name: str, shared: bool = False, floor: np.ndarray | None = None) -> int:
         """shared: puts plain materials that shine alike into one draw call and keeps their colours per vertex.
-        A judged machine keeps its own materials, because the viewer recolours them."""
+        A judged machine keeps its own materials, because the viewer recolours them; its light is per vertex too.
+        floor: a picture of the light on the whole floor, for the part that is the floor."""
         groups: dict[str, list] = defaultdict(list)
         for key in sorted(self.pieces):
             material = json.loads(key)
@@ -150,18 +176,22 @@ class Part:
                 surface = material["pbrMetallicRoughness"]
                 key = json.dumps({"pbrMetallicRoughness": {"metallicFactor": float(surface["metallicFactor"] >= 0.5) * 0.75,
                                                            "roughnessFactor": 0.35 if surface["roughnessFactor"] < 0.43 else 0.6}})
-                groups[key] += [(*piece, surface["baseColorFactor"][:3]) for piece in self.pieces[key_of(material)]]
+                source, tint = key_of(material), np.array(surface["baseColorFactor"][:3])
             else:
-                groups[key] += [(*piece, None) for piece in self.pieces[key]]
+                source, tint = key, np.ones(3)
+            for i, piece in enumerate(self.pieces[source]):
+                groups[key].append((*piece, np.broadcast_to(tint, piece[0].shape) * self.light.get((source, i), 1.0)))
         parts = []
         for key in sorted(groups):
             points, normals, indices, colors = zip(*groups[key], strict=True)
             offsets = np.cumsum([0, *(len(p) for p in points[:-1])])
-            part = {"material": glb.material(json.loads(key)), "points": np.concatenate(points), "normals": np.concatenate(normals),
+            material = json.loads(key)
+            part = {"points": np.concatenate(points), "normals": np.concatenate(normals), "colors": np.concatenate(colors),
                     "indices": np.concatenate([i + o for i, o in zip(indices, offsets, strict=True)])}
-            if colors[0]:
-                part["colors"] = np.concatenate([np.tile(c, (len(p), 1)) for c, p in zip(colors, points, strict=True)])
-            parts.append(part)
+            if floor is not None:
+                material["pbrMetallicRoughness"]["baseColorTexture"] = {"index": glb.texture(png(floor))}
+                part["uvs"] = ((part["points"] - self.low) / (self.high - self.low))[:, [0, 2]]
+            parts.append(part | {"material": glb.material(material)})
         return glb.mesh(name, parts)
 
 
@@ -173,12 +203,36 @@ def _placement(matrix: Gf.Matrix4d) -> tuple[list, list, list]:
             list(transform.GetScale()))
 
 
-def compose(stage: Usd.Stage, equipment: dict[str, str]) -> bytes:
+FLOOR_TEXEL = 0.1
+UNBAKED = {"Floor", "BackWall", "EndWall", "Roof", "Purlin"}  # the floor has a picture instead; the others are too large and plain
+REACH = 2.5  # how far above the floor something still darkens it
+
+
+def floor_light(floor: Part, standing: list[tuple[Part, np.ndarray]]) -> np.ndarray:
+    """The light on the hall floor among everything that stands on it. standing: parts and their matrices."""
+    low, high = floor.low, floor.high
+    voxels = Voxels(low, (high[0], REACH, high[2]), FLOOR_TEXEL, floor=False)
+    sampled: dict[int, list] = {}
+    for part, matrix in standing:
+        m = np.round(matrix, 6)
+        if id(part) not in sampled:
+            sampled[id(part)] = [(samples(points, indices.reshape(-1, 3), FLOOR_TEXEL * 0.7), color) for points, _, indices, color in part.colored()]
+        for p, color in sampled[id(part)]:
+            p = np.stack([p[:, 0] * m[0, i] + p[:, 1] * m[1, i] + p[:, 2] * m[2, i] + m[3, i] for i in range(3)], axis=1)
+            voxels.fill(p[(p[:, 1] > 0.02) & (p[:, 1] < REACH)], color)
+    width, depth = (int(round((high[i] - low[i]) / FLOOR_TEXEL)) for i in (0, 2))
+    x, z = np.meshgrid(low[0] + (np.arange(width) + 0.5) * FLOOR_TEXEL, low[2] + (np.arange(depth) + 0.5) * FLOOR_TEXEL)
+    points = np.stack([x.ravel(), np.zeros(x.size), z.ravel()], axis=1)
+    return srgb(voxels.light(points, np.tile([0.0, 1.0, 0.0], (len(points), 1)), REACH, rays=96)).reshape(depth, width, 3)
+
+
+def compose(stage: Usd.Stage, equipment: dict[str, str], baked: bool = True) -> bytes:
     cache = UsdGeom.XformCache()
     owned: dict[str, Part] = {path: Part() for path in equipment}
     scenery = Part()
     prototypes: dict[str, Part] = {}
     instances: dict[str, list] = defaultdict(list)
+    standing: list[tuple[Part, np.ndarray]] = []
 
     def owner_of(prim: Usd.Prim) -> Usd.Prim | None:
         while prim and not prim.IsPseudoRoot():
@@ -203,6 +257,8 @@ def compose(stage: Usd.Stage, equipment: dict[str, str]) -> bytes:
                     if proxy.IsA(UsdGeom.Gprim) and _drawn(proxy):
                         prototypes[name].add(proxy, cache.GetLocalToWorldTransform(proxy) * inverse)
             instances[name].append(_placement(cache.GetLocalToWorldTransform(prim)))
+            if name != "Floor":
+                standing.append((prototypes[name], np.array(cache.GetLocalToWorldTransform(prim))))
         elif prim.IsA(UsdGeom.Gprim) and _drawn(prim):
             owner = owner_of(prim)
             world = cache.GetLocalToWorldTransform(prim)
@@ -213,6 +269,20 @@ def compose(stage: Usd.Stage, equipment: dict[str, str]) -> bytes:
 
     if empty := [path for path, part in owned.items() if not part.pieces]:
         raise ExportError(f"bound prims without anything to draw: {empty}")
+    floor = None
+    if baked:
+        standing += [(part, np.array(cache.GetLocalToWorldTransform(stage.GetPrimAtPath(path)))) for path, part in owned.items()]
+        parts = [*owned.values(), *(p for name, p in prototypes.items() if name not in UNBAKED), *([scenery] if scenery.pieces else [])]
+        for part in parts:
+            part.refine()
+        # The three stations are the same shape, so one of them is computed.
+        work = {pickle.dumps(part.colored()): part.colored() for part in parts}
+        with ProcessPoolExecutor(min(6, os.cpu_count() or 1)) as pool:
+            shining = pool.submit(floor_light, prototypes["Floor"], standing) if "Floor" in prototypes else None
+            done = dict(zip(work, pool.map(part_light, work.values()), strict=True))
+            floor = shining.result() if shining else None
+        for part in parts:
+            part.lit_by(done[pickle.dumps(part.colored())])
     glb = Glb()
     for path, part in sorted(owned.items()):
         translation, rotation, scale = _placement(cache.GetLocalToWorldTransform(stage.GetPrimAtPath(path)))
@@ -221,18 +291,18 @@ def compose(stage: Usd.Stage, equipment: dict[str, str]) -> bytes:
         glb.node("Scenery", scenery.write(glb, "Scenery"))
     for name in sorted(prototypes):
         t, r, s = zip(*instances[name], strict=True)
-        glb.node(name, prototypes[name].write(glb, name, shared=True), instances={"TRANSLATION": t, "ROTATION": r, "SCALE": s})
+        glb.node(name, prototypes[name].write(glb, name, shared=True, floor=floor if name == "Floor" else None), instances={"TRANSLATION": t, "ROTATION": r, "SCALE": s})
     return glb.to_bytes()
 
 
-def export(stage_file: Path = STAGE, binding_file: Path = BINDING) -> tuple[bytes, dict]:
+def export(stage_file: Path = STAGE, binding_file: Path = BINDING, baked: bool = True) -> tuple[bytes, dict]:
     stage, binding = Usd.Stage.Open(str(stage_file)), Usd.Stage.Open(str(binding_file))
     if errors := stage.GetCompositionErrors():
         raise ExportError(f"the scene does not compose: {errors[0]}")
     if binding_file.resolve() not in {Path(layer.realPath).resolve() for layer in stage.GetLayerStack(False)}:
         raise ExportError(f"{binding_file.name} is not a layer of the scene")
     equipment = require_same_binding(stage, binding)
-    glb = compose(stage, equipment)
+    glb = compose(stage, equipment, baked)
     index = {"kind": "idavoll-scene", "formatVersion": FORMAT_VERSION,
              "bindingLayerSha256": hashlib.sha256(binding_file.read_bytes()).hexdigest(),
              "glbSha256": hashlib.sha256(glb).hexdigest(),
