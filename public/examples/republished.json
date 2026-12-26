@@ -1,0 +1,135 @@
+{
+  "kind": "usd-binding-report",
+  "ruleVersion": "1.0.0",
+  "sceneSha256": "f231f9a92f2e7edc0dac3ad1f662def20f92cbffc755824058270ec5c820622e",
+  "streamId": "line2",
+  "scopeRoot": "line2",
+  "authoredAgainst": {
+    "id": "line2-release",
+    "version": "1.0.0",
+    "sha256": "2075152051daa0d926636a885bc71f1010bd48796415d2cb0da13f2623937c3d"
+  },
+  "current": {
+    "id": "line2-release",
+    "version": "1.0.1",
+    "sha256": "0dc4b83907bc94b9aa4d948237c654379dc9ed267551067db19d8553b9496625"
+  },
+  "head": {
+    "headVersion": 2,
+    "signedAt": "2026-12-26T08:44:06Z",
+    "expires": "2027-03-26T08:44:06Z",
+    "publishedBy": "proposer",
+    "approvedBy": "approver",
+    "previouslyTrustedVersion": null,
+    "checkedAt": "2026-12-26T10:08:09Z"
+  },
+  "exitCode": 0,
+  "findings": [],
+  "equipment": [
+    {
+      "equipmentInstanceId": "nutrunner1",
+      "primPaths": [
+        "/World/Line2/Tools/Nutrunner1"
+      ],
+      "status": "match",
+      "authoredDefinitions": [
+        {
+          "id": "tool-stamped-model",
+          "version": "1.0.0",
+          "sha256": "b0e681d63ceb5774d81bbc73becfa288744277ce98fba6c70d293972130e4620"
+        }
+      ],
+      "currentDefinitions": [
+        {
+          "id": "tool-stamped-model",
+          "version": "1.0.0",
+          "sha256": "b0e681d63ceb5774d81bbc73becfa288744277ce98fba6c70d293972130e4620"
+        }
+      ]
+    },
+    {
+      "equipmentInstanceId": "nutrunner2",
+      "primPaths": [
+        "/World/Line2/Tools/Nutrunner2"
+      ],
+      "status": "match",
+      "authoredDefinitions": [
+        {
+          "id": "tool-model",
+          "version": "1.0.0",
+          "sha256": "2d06dafd4879485f535e3d9578b21df8e441ab5be09f4e390fd5a020e59ee7e3"
+        }
+      ],
+      "currentDefinitions": [
+        {
+          "id": "tool-model",
+          "version": "1.0.0",
+          "sha256": "2d06dafd4879485f535e3d9578b21df8e441ab5be09f4e390fd5a020e59ee7e3"
+        }
+      ]
+    },
+    {
+      "equipmentInstanceId": "station1",
+      "primPaths": [
+        "/World/Line2/Station1"
+      ],
+      "status": "match",
+      "authoredDefinitions": [
+        {
+          "id": "station-stamped-model",
+          "version": "1.0.0",
+          "sha256": "21d614684291cb3c53bed4c8836cdb7a4be38b55d8526bae336c2425e215e4ca"
+        }
+      ],
+      "currentDefinitions": [
+        {
+          "id": "station-stamped-model",
+          "version": "1.0.0",
+          "sha256": "21d614684291cb3c53bed4c8836cdb7a4be38b55d8526bae336c2425e215e4ca"
+        }
+      ]
+    },
+    {
+      "equipmentInstanceId": "station2",
+      "primPaths": [
+        "/World/Line2/Station2"
+      ],
+      "status": "match",
+      "authoredDefinitions": [
+        {
+          "id": "station-model",
+          "version": "1.0.0",
+          "sha256": "4ebbf2b8284b9edb36fbdb75e984863a3968aea177eab2282ef6ef64795e6350"
+        }
+      ],
+      "currentDefinitions": [
+        {
+          "id": "station-model",
+          "version": "1.0.0",
+          "sha256": "4ebbf2b8284b9edb36fbdb75e984863a3968aea177eab2282ef6ef64795e6350"
+        }
+      ]
+    },
+    {
+      "equipmentInstanceId": "station3",
+      "primPaths": [
+        "/World/Line2/Station3"
+      ],
+      "status": "match",
+      "authoredDefinitions": [
+        {
+          "id": "station-model",
+          "version": "1.0.0",
+          "sha256": "4ebbf2b8284b9edb36fbdb75e984863a3968aea177eab2282ef6ef64795e6350"
+        }
+      ],
+      "currentDefinitions": [
+        {
+          "id": "station-model",
+          "version": "1.0.0",
+          "sha256": "4ebbf2b8284b9edb36fbdb75e984863a3968aea177eab2282ef6ef64795e6350"
+        }
+      ]
+    }
+  ]
+}

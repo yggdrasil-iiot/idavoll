@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- A scene is an outside file: nothing in it may load from another site. -->
+    <meta http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'" />
+    <title>Idavoll</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <main id="stage" aria-label="3D 장면"></main>
+    <aside>
+      <header>
+        <h1>Idavoll</h1>
+        <p>3D 장면의 설비가 승인된 정의와 맞는지 보여 줍니다.</p>
+      </header>
+      <div id="open">
+        <label>예제
+          <select id="example">
+            <option value="revised">정의가 개정된 릴리스</option>
+            <option value="republished">정의는 그대로 다시 발행한 릴리스</option>
+            <option value="" hidden>직접 연 파일</option>
+          </select>
+        </label>
+        <label class="file">장면과 판정 파일 열기
+          <input id="files" type="file" accept=".usda,.json" multiple />
+        </label>
+      </div>
+      <section id="verdict" role="status"></section>
+      <ul id="equipment" aria-label="설비"></ul>
+      <section id="detail" aria-live="polite"></section>
+    </aside>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

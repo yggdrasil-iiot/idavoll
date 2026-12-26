@@ -1,0 +1,152 @@
+import "./style.css";
+import { type Definition, type Mark, type Report, type Row, type View, parseReport, sha256, viewOf } from "./report";
+import { openScene, paint } from "./scene";
+import { Stage } from "./stage";
+
+const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const stage = newStage();
+let shown: Row[] = [];
+let latest = 0;
+
+const STATE: Record<string, string> = {
+  match: "일치", "definition-changed": "정의가 바뀜", missing: "장면에 없음", unresolved: "등록되지 않은 설비",
+  unverifiable: "확인 불가", "no-definition": "비교할 정의 없음",
+};
+const WITHHELD: Record<NonNullable<View["withheld"]>, [string, string]> = {
+  "other-scene": ["이 장면의 판정이 아닙니다", "판정 파일에 적힌 장면 해시가 지금 연 장면과 다릅니다."],
+  expired: ["판정의 유효 기간이 지났습니다", "검사기를 다시 실행해 새 판정 파일을 만들어야 합니다."],
+  "not-judged": ["판정하지 못한 장면입니다", "검사기가 장면이나 현재 릴리스를 확인하지 못했습니다."],
+};
+
+function node(tag: string, text = "", className = ""): HTMLElement {
+  const e = document.createElement(tag);
+  e.textContent = text;
+  e.className = className;
+  return e;
+}
+
+const stateOf = (row: Row) =>
+  row.findings.some((f) => f.code.endsWith(".equipment-duplicate")) ? "프림이 둘 이상" : (STATE[row.equipment.status] ?? row.equipment.status);
+const time = (iso: string) => new Date(iso).toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "short" });
+const named = (d: Definition) => `${d.id} ${d.version}`;
+
+function newStage(): Stage {
+  try {
+    return new Stage(el("stage"));
+  } catch (e) {
+    verdict("unknown", "3D 화면을 만들 수 없습니다", "이 브라우저에서 WebGL을 쓸 수 없습니다.");
+    throw e;
+  }
+}
+
+function verdict(mark: Mark, title: string, ...lines: string[]): void {
+  el("verdict").dataset.mark = mark;
+  el("verdict").replaceChildren(node("h2", title), ...lines.map((line) => node("p", line, "quiet")));
+}
+
+function select(id: string | null): void {
+  stage.select(id);
+  for (const b of el("equipment").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.id === id));
+  const row = shown.find((r) => r.equipment.equipmentInstanceId === id);
+  if (!row) return el("detail").replaceChildren();
+  const { equipment: e } = row;
+  const list = node("dl");
+  const add = (term: string, values: string[]) =>
+    list.append(node("dt", term), ...(values.length ? values : ["없음"]).map((v) => node("dd", v)));
+  add("상태", [stateOf(row)]);
+  add("작성 당시 정의", e.authoredDefinitions?.map(named) ?? ["확인 불가"]);
+  add("현재 정의", e.currentDefinitions.map(named));
+  add("프림", e.primPaths);
+  el("detail").replaceChildren(node("h2", e.equipmentInstanceId), list);
+}
+
+function describe(report: Report, view: View, absent: string[]): void {
+  const notes = [...view.general.map((f) => f.detail), ...(absent.length ? [`화면에 그릴 수 없는 프림: ${absent.join(", ")}`] : [])];
+  if (view.withheld) {
+    const [title, reason] = WITHHELD[view.withheld];
+    return verdict("unknown", title, reason, ...notes);
+  }
+  const problems = view.rows.filter((r) => r.mark === "problem").length;
+  const [mark, title]: [Mark, string] = report.exitCode === 0 ? ["match", "모든 설비가 승인된 정의와 일치합니다"]
+    : report.exitCode === 2 ? ["unknown", "일부를 확인하지 못했습니다"]
+    : ["problem", problems ? `설비 ${problems}대가 승인된 정의와 다릅니다` : "장면이 승인된 정의와 다릅니다"];
+  const releases = report.authoredAgainst && report.current
+    ? [`장면 작성 기준 ${named(report.authoredAgainst)}, 현재 릴리스 ${named(report.current)}`] : [];
+  verdict(mark, title, ...releases, `${time(report.head!.checkedAt)}에 검사, ${time(report.head!.expires)}까지 유효`, ...notes);
+}
+
+function list(rows: Row[]): void {
+  el("equipment").replaceChildren(...rows.map((row) => {
+    const button = node("button");
+    button.dataset.id = row.equipment.equipmentInstanceId;
+    button.dataset.mark = row.mark;
+    button.append(node("span", "", "dot"), node("span", row.equipment.equipmentInstanceId), node("span", stateOf(row), "state"));
+    button.addEventListener("click", () => select(row.equipment.equipmentInstanceId));
+    const item = node("li");
+    item.append(button);
+    return item;
+  }));
+}
+
+/** An example is a recorded run, so it is shown as of the moment it was checked. */
+async function open(load: () => Promise<[Uint8Array<ArrayBuffer>, string]>, recorded: boolean): Promise<void> {
+  const turn = ++latest;
+  try {
+    const [bytes, text] = await load();
+    const [root, hash] = [openScene(bytes), await sha256(bytes)];
+    if (turn !== latest) return;
+    const report = parseReport(text);
+    const view = viewOf(report, hash, recorded && report.head ? new Date(report.head.checkedAt) : new Date());
+    shown = view.withheld ? [] : view.rows;
+    const { placed, absent } = paint(root, shown);
+    stage.show(root, placed);
+    list(shown);
+    describe(report, view, absent);
+    select(shown.find((r) => r.mark === "problem")?.equipment.equipmentInstanceId ?? null);
+  } catch (e) {
+    if (turn !== latest) return;
+    shown = [];
+    stage.show(null, []);
+    list([]);
+    select(null);
+    verdict("unknown", "파일을 열 수 없습니다", e instanceof Error ? e.message : String(e));
+  }
+}
+
+async function fetched(path: string): Promise<Uint8Array<ArrayBuffer>> {
+  const response = await fetch(path);
+  if (!response.ok) throw new Error(`${path}: ${response.status}`);
+  return new Uint8Array(await response.arrayBuffer());
+}
+
+function openExample(name: string): void {
+  void open(async () => {
+    const [scene, report] = await Promise.all([fetched("examples/line2.usda"), fetched(`examples/${name}.json`)]);
+    return [scene, new TextDecoder().decode(report)];
+  }, true);
+}
+
+function openFiles(files: File[]): void {
+  example.value = "";
+  void open(async () => {
+    const scene = files.filter((f) => f.name.endsWith(".usda"));
+    const report = files.filter((f) => f.name.endsWith(".json"));
+    if (scene.length !== 1 || report.length !== 1) throw new Error("장면(.usda)과 판정(.json) 파일을 하나씩 함께 골라 주세요.");
+    return [new Uint8Array(await scene[0]!.arrayBuffer()), await report[0]!.text()];
+  }, false);
+}
+
+const example = el<HTMLSelectElement>("example");
+example.addEventListener("change", () => openExample(example.value));
+const input = el<HTMLInputElement>("files");
+input.addEventListener("change", () => {
+  if (input.files?.length) openFiles([...input.files]);
+  input.value = "";
+});
+document.addEventListener("dragover", (e) => e.preventDefault());
+document.addEventListener("drop", (e) => {
+  e.preventDefault();
+  if (e.dataTransfer?.files.length) openFiles([...e.dataTransfer.files]);
+});
+stage.onPick = select;
+openExample(example.value);
