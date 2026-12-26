@@ -123,6 +123,17 @@ python -m replay.build
 python -m replay.command 보고서폴더
 ```
 
+### 영상 만들기
+
+`video/record.py`는 실행 중인 뷰어에서 작업지시 없는 명령이 막히는 30초 영상을 만듭니다. Chrome과 파이썬 패키지 `playwright`, `imageio-ffmpeg`가 필요하며, 결과 MP4 파일은 저장소에 두지 않습니다.
+
+```bash
+npm run dev -- --port 5178
+python video/record.py http://localhost:5178 결과.mp4
+```
+
+스크립트가 페이지 시계를 한 프레임씩 넘기므로 어떤 컴퓨터에서도 프레임이 빠지지 않습니다. 브라우저 프로세스 4개가 900프레임(1920x1080, 초당 30프레임, H.264, 무음)을 나누어 처리합니다. 영상은 쓰기 경계로 카메라가 이동하는 3초 도입부, 실제 속도로 재생하는 24초 본편, 3초 마무리로 구성됩니다. 자막 시점, 체결 프로그램 이름, 작업지시, 제품 커밋은 `public/replay/command.jsonl`과 `command.manifest.json`에서 가져옵니다. `--frames N ...` 옵션을 주면 지정한 프레임만 출력 폴더에 이미지로 저장합니다.
+
 ## 3D 장면 만들기
 
 예제 화면은 `scene/hall/root.usda`에서 내보낸 `public/hall/hall.glb`를 그립니다. `root.usda`는 결속 레이어 `public/examples/line2.usda` 위에 형상 레이어를 얹은 장면입니다.
