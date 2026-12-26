@@ -2,7 +2,6 @@
 
 import type { Object3D, Vector3Tuple } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { placeBodies } from "./cars";
 import { sha256 } from "./report";
 
 /** A car body: its state of assembly, where its wheels would touch the ground, and its paint as linear RGB. */
@@ -13,6 +12,7 @@ export interface HallIndex {
   glbSha256: string;
   carSha256: string;
   bodies: Body[];
+  lineHeights: { skid: number; body: number };
   equipment: { equipmentInstanceId: string; primPath: string }[];
 }
 
@@ -30,8 +30,6 @@ export async function checkHall(indexText: string, binding: Bytes, glb: Bytes, c
 const parse = async (glb: Bytes) => (await new GLTFLoader().parseAsync(glb.buffer, "")).scene;
 
 export const openHall = (glb: Bytes): Promise<Object3D> => parse(glb);
-
-export const openBodies = async (car: Bytes, bodies: Body[]): Promise<Object3D> => placeBodies(await parse(car), bodies);
 
 /** GLTFLoader renames nodes, so a prim is found by the path the exporter wrote on its node. */
 export function findExported(root: Object3D, path: string): Object3D | null {

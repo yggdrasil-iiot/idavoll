@@ -1837,51 +1837,6 @@ def "World"
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
-        def Xform "Skid_001" (
-            instanceable = true
-            prepend references = @./kit/Skid.usda@
-        )
-        {
-            double3 xformOp:translate = (-6.5, 0.44, 0)
-            uniform token[] xformOpOrder = ["xformOp:translate"]
-        }
-
-        def Xform "Skid_002" (
-            instanceable = true
-            prepend references = @./kit/Skid.usda@
-        )
-        {
-            double3 xformOp:translate = (0, 0.44, 0)
-            uniform token[] xformOpOrder = ["xformOp:translate"]
-        }
-
-        def Xform "Skid_003" (
-            instanceable = true
-            prepend references = @./kit/Skid.usda@
-        )
-        {
-            double3 xformOp:translate = (6.5, 0.44, 0)
-            uniform token[] xformOpOrder = ["xformOp:translate"]
-        }
-
-        def Xform "Skid_004" (
-            instanceable = true
-            prepend references = @./kit/Skid.usda@
-        )
-        {
-            double3 xformOp:translate = (13, 0.44, 0)
-            uniform token[] xformOpOrder = ["xformOp:translate"]
-        }
-
-        def Xform "Skid_005" (
-            instanceable = true
-            prepend references = @./kit/Skid.usda@
-        )
-        {
-            double3 xformOp:translate = (19.5, 0.44, 0)
-            uniform token[] xformOpOrder = ["xformOp:translate"]
-        }
-
         def Xform "CableTray_001" (
             instanceable = true
             prepend references = @./kit/CableTray.usda@
@@ -3877,7 +3832,7 @@ def "World"
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
-        def Xform "Skid_006" (
+        def Xform "Skid_001" (
             instanceable = true
             prepend references = @./kit/Skid.usda@
         )
@@ -3886,7 +3841,7 @@ def "World"
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
-        def Xform "Skid_007" (
+        def Xform "Skid_002" (
             instanceable = true
             prepend references = @./kit/Skid.usda@
         )
@@ -3895,7 +3850,7 @@ def "World"
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
-        def Xform "Skid_008" (
+        def Xform "Skid_003" (
             instanceable = true
             prepend references = @./kit/Skid.usda@
         )
@@ -3904,7 +3859,7 @@ def "World"
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
-        def Xform "Skid_009" (
+        def Xform "Skid_004" (
             instanceable = true
             prepend references = @./kit/Skid.usda@
         )
@@ -3913,7 +3868,7 @@ def "World"
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
-        def Xform "Skid_010" (
+        def Xform "Skid_005" (
             instanceable = true
             prepend references = @./kit/Skid.usda@
         )
@@ -3922,7 +3877,7 @@ def "World"
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
-        def Xform "Skid_011" (
+        def Xform "Skid_006" (
             instanceable = true
             prepend references = @./kit/Skid.usda@
         )
@@ -3931,7 +3886,7 @@ def "World"
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
-        def Xform "Skid_012" (
+        def Xform "Skid_007" (
             instanceable = true
             prepend references = @./kit/Skid.usda@
         )
@@ -3940,7 +3895,7 @@ def "World"
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
-        def Xform "Skid_013" (
+        def Xform "Skid_008" (
             instanceable = true
             prepend references = @./kit/Skid.usda@
         )
@@ -3949,7 +3904,7 @@ def "World"
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
-        def Xform "Skid_014" (
+        def Xform "Skid_009" (
             instanceable = true
             prepend references = @./kit/Skid.usda@
         )
@@ -3958,7 +3913,7 @@ def "World"
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
-        def Xform "Skid_015" (
+        def Xform "Skid_010" (
             instanceable = true
             prepend references = @./kit/Skid.usda@
         )
@@ -3967,7 +3922,7 @@ def "World"
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
-        def Xform "Skid_016" (
+        def Xform "Skid_011" (
             instanceable = true
             prepend references = @./kit/Skid.usda@
         )
@@ -3976,7 +3931,7 @@ def "World"
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
-        def Xform "Skid_017" (
+        def Xform "Skid_012" (
             instanceable = true
             prepend references = @./kit/Skid.usda@
         )
@@ -3985,7 +3940,7 @@ def "World"
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
-        def Xform "Skid_018" (
+        def Xform "Skid_013" (
             instanceable = true
             prepend references = @./kit/Skid.usda@
         )
@@ -3994,7 +3949,7 @@ def "World"
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
-        def Xform "Skid_019" (
+        def Xform "Skid_014" (
             instanceable = true
             prepend references = @./kit/Skid.usda@
         )
@@ -4003,7 +3958,7 @@ def "World"
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
-        def Xform "Skid_020" (
+        def Xform "Skid_015" (
             instanceable = true
             prepend references = @./kit/Skid.usda@
         )
@@ -4012,7 +3967,7 @@ def "World"
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
-        def Xform "Skid_021" (
+        def Xform "Skid_016" (
             instanceable = true
             prepend references = @./kit/Skid.usda@
         )

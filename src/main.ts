@@ -1,7 +1,10 @@
 import "./style.css";
-import type { Object3D } from "three";
+import { type Object3D, Vector3 } from "three";
+import { Fleet, placeBodies } from "./cars";
 import { type Definition, type Mark, type Report, type Row, type View, headline, parseReport, sha256, viewOf } from "./report";
-import { checkHall, findExported, openBodies, openHall } from "./hall";
+import { checkHall, findExported, openHall } from "./hall";
+import { Player, shortName } from "./player";
+import { type CarAt, type Replay, lastPart, parseReplay } from "./replay";
 import { findPrim, openScene, paint } from "./scene";
 import { Stage } from "./stage";
 import { STOPS, nameIn, viewNamed } from "./views";
@@ -10,6 +13,7 @@ const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as
 const stage = newStage();
 let shown: Row[] = [];
 let latest = 0;
+const START = 800_000;  // a car at station 1 and one at station 3
 
 const STATE: Record<string, string> = {
   match: "일치", "definition-changed": "정의가 바뀜", missing: "장면에 없음", unresolved: "등록되지 않은 설비",
@@ -89,7 +93,7 @@ function list(rows: Row[]): void {
 }
 
 /** scene: the bytes the report was written for. root: what is drawn for them. */
-interface Loaded { scene: Uint8Array<ArrayBuffer>; report: string; root: Object3D; find: typeof findPrim; hall?: true }
+interface Loaded { scene: Uint8Array<ArrayBuffer>; report: string; root: Object3D; find: typeof findPrim; hall?: { fleet: Fleet; replay: Replay } }
 
 /** An example is a recorded run, so it is shown as of the moment it was checked. */
 async function open(load: () => Promise<Loaded>, recorded: boolean): Promise<void> {
@@ -103,7 +107,8 @@ async function open(load: () => Promise<Loaded>, recorded: boolean): Promise<voi
     shown = view.withheld ? [] : view.rows;
     const { placed, absent } = paint(root, shown, find);
     stage.show(root, placed, hall && viewNamed(location.hash));
-    el("stops").hidden = !hall;
+    el("stops").hidden = el("replay").hidden = !hall;
+    if (hall) startReplay(root, hall.fleet, hall.replay);
     list(shown);
     describe(report, view, absent);
     select(shown.find((r) => r.mark === "problem")?.equipment.equipmentInstanceId ?? null);
@@ -124,16 +129,36 @@ async function fetched(path: string): Promise<Uint8Array<ArrayBuffer>> {
 }
 
 type Bytes = Uint8Array<ArrayBuffer>;
-type Five = [Bytes, Bytes, Bytes, Bytes, Bytes];
+type Six = [Bytes, Bytes, Bytes, Bytes, Bytes, Bytes];
+
+let player: Player | null = null;
+
+function startReplay(root: Object3D, fleet: Fleet, replay: Replay): void {
+  const place = (path: string) => {
+    const machine = root.children.find((c) => typeof c.userData.primPath === "string" && c.userData.equipment === lastPart(path));
+    if (!machine) throw new Error(`장면에 ${lastPart(path)}이(가) 없습니다.`);
+    return machine.getWorldPosition(new Vector3());
+  };
+  player?.pause();
+  player = new Player(el("replay"), replay, START, (cars: CarAt[]) => stage.showCars(fleet, cars.map((car) => {
+    const at = place(car.station);
+    if (car.next) at.lerp(place(car.next), car.fraction);
+    return { unit: car.unit, name: shortName(car.unit), estimated: car.next !== null, x: at.x, z: at.z };
+  })));
+}
 
 function openExample(name: string): void {
   void open(async () => {
-    const [scene, report, index, glb, car] = await Promise.all(
-      ["examples/line2.usda", `examples/${name}.json`, "hall/hall.json", "hall/hall.glb", "hall/car.glb"].map(fetched)) as Five;
+    const [scene, report, index, glb, car, visits] = await Promise.all(
+      ["examples/line2.usda", `examples/${name}.json`, "hall/hall.json", "hall/hall.glb", "hall/car.glb", "examples/line2-visits.json"].map(fetched)) as Six;
     const text = new TextDecoder();
-    const { bodies } = await checkHall(text.decode(index), scene, glb, car);
-    const [root, cars] = await Promise.all([openHall(glb), openBodies(car, bodies)]);
-    return { scene, report: text.decode(report), root: root.add(cars), find: findExported, hall: true };
+    const { bodies, equipment, lineHeights } = await checkHall(text.decode(index), scene, glb, car);
+    const [root, model] = await Promise.all([openHall(glb), openHall(car)]);
+    for (const { equipmentInstanceId, primPath } of equipment) findExported(root, primPath)!.userData.equipment = equipmentInstanceId;
+    const replay = parseReplay(text.decode(visits));
+    const fleet = new Fleet(model, root.getObjectByName("Skid")!, [...replay.units.keys()], lineHeights);
+    root.add(placeBodies(model, bodies), fleet.group);
+    return { scene, report: text.decode(report), root, find: findExported, hall: { fleet, replay } };
   }, true);
 }
 

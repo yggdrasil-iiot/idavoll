@@ -5,13 +5,16 @@ import { Box3, Box3Helper, Color, DirectionalLight, HemisphereLight, Mesh, Neutr
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { CSS2DObject, CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js";
+import type { Fleet } from "./cars";
 import { fitting } from "./labels";
 import type { Mark } from "./report";
 import type { Placed } from "./scene";
 import type { View } from "./views";
 
 /** Parts above the light: a roof that shaded the hall would leave it dark. */
-const OVERHEAD = /^(Roof|Truss|Purlin|Luminaire|BackWall|EndWall)/;
+const OVERHEAD = /^(Roof|Truss|Purlin|Luminaire|BackWall|EndWall|Duct|CableTray)/;
+/** Storage behind the line. Its shadows fall away from every view, and it has a large share of the triangles. */
+const BEHIND = /^Pallet/;
 
 export class Stage {
   onPick: (equipmentId: string) => void = () => {};
@@ -24,6 +27,8 @@ export class Stage {
   private placed: Placed[] = [];
   private content: Object3D[] = [];
   private tags: { id: string; mark: Mark; object: CSS2DObject; element: HTMLElement }[] = [];
+  private carTags = new Map<string, CSS2DObject>();
+  private carPlaces = "";
   private selected: string | null = null;
   private flight = 0;
   private outlines = new Map<string, Box3Helper[]>();
@@ -41,7 +46,7 @@ export class Stage {
     this.sun.shadow.mapSize.set(4096, 4096);
     this.sun.shadow.radius = 4;
     this.sun.shadow.normalBias = 0.03;
-    // The scene stands still, so its shadows are drawn once.
+    // Shadows are drawn once, and again when a car moves.
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
     this.renderer.shadowMap.autoUpdate = false;
@@ -64,6 +69,8 @@ export class Stage {
     this.scene.remove(...this.content);
     this.labels.domElement.replaceChildren();
     this.tags = [];
+    this.carTags.clear();
+    this.carPlaces = "";
     this.selected = null;
     cancelAnimationFrame(this.flight);
     this.outlines.clear();
@@ -96,6 +103,37 @@ export class Stage {
     this.resize();
     if (view) this.look(view);
     else if (root) this.frame(root);
+  }
+
+  /** Puts the cars of the line where the replay has them. An estimated place is marked on the label. */
+  showCars(fleet: Fleet, cars: { unit: string; name: string; estimated: boolean; x: number; z: number }[]): void {
+    fleet.place(cars);
+    for (const [unit, tag] of this.carTags) {
+      if (cars.some((c) => c.unit === unit)) continue;
+      tag.removeFromParent();
+      this.carTags.delete(unit);
+      this.tags = this.tags.filter((t) => t.object !== tag);
+    }
+    for (const { unit, name, estimated, x, z } of cars) {
+      let tag = this.carTags.get(unit);
+      if (!tag) {
+        const element = document.createElement("div");
+        element.className = "tag car";
+        element.textContent = name;
+        tag = new CSS2DObject(element);
+        this.carTags.set(unit, tag);
+        this.tags.push({ id: unit, mark: "none", object: tag, element });
+        this.scene.add(tag);
+        this.content.push(tag);
+      }
+      tag.position.set(x, 2.25, z);
+      tag.element.classList.toggle("estimated", estimated);
+    }
+    // Shadows cost about as much as the picture, so they are drawn again only when a car moved.
+    const places = cars.map((c) => `${c.unit} ${c.x} ${c.z}`).join();
+    if (places !== this.carPlaces) this.renderer.shadowMap.needsUpdate = true;
+    this.carPlaces = places;
+    this.draw();
   }
 
   select(equipmentId: string | null): void {
@@ -139,7 +177,7 @@ export class Stage {
       o.receiveShadow = true;
       let part: Object3D = o;
       while (part.parent && part.parent !== root) part = part.parent;
-      o.castShadow = !OVERHEAD.test(part.name);
+      o.castShadow = !OVERHEAD.test(part.name) && !BEHIND.test(part.name);
     });
     // Shadows are drawn around the machines; the rest of the hall is too far away to need them.
     const box = new Box3();

@@ -2,7 +2,7 @@
   "kind": "idavoll-scene",
   "formatVersion": 1,
   "bindingLayerSha256": "f231f9a92f2e7edc0dac3ad1f662def20f92cbffc755824058270ec5c820622e",
-  "glbSha256": "d969d08ab1e7350e94565855d9ab008fc1f259b9f64ee5ccac6f6053adf007a0",
+  "glbSha256": "96c4cbf0915f5d36f9f6a22cd1fb10b17f40a54929947db9bb0fe674e8cf3432",
   "equipment": [
     {
       "equipmentInstanceId": "station1",
@@ -27,71 +27,6 @@
   ],
   "carSha256": "639ff913c99a24f546128e646f28848fca05884e03646d8ee4d85debf128504b",
   "bodies": [
-    {
-      "state": "doors-off",
-      "position": [
-        -6.5,
-        0.589,
-        0
-      ],
-      "color": [
-        0.62,
-        0.63,
-        0.62
-      ]
-    },
-    {
-      "state": "doors-off",
-      "position": [
-        0.0,
-        0.589,
-        0
-      ],
-      "color": [
-        0.3,
-        0.32,
-        0.33
-      ]
-    },
-    {
-      "state": "doors-off",
-      "position": [
-        6.5,
-        0.589,
-        0
-      ],
-      "color": [
-        0.022,
-        0.024,
-        0.027
-      ]
-    },
-    {
-      "state": "doors-off",
-      "position": [
-        13.0,
-        0.589,
-        0
-      ],
-      "color": [
-        0.035,
-        0.1,
-        0.075
-      ]
-    },
-    {
-      "state": "finished",
-      "position": [
-        19.5,
-        0.589,
-        0
-      ],
-      "color": [
-        0.21,
-        0.018,
-        0.022
-      ]
-    },
     {
       "state": "painted",
       "position": [
@@ -300,5 +235,9 @@
         0.62
       ]
     }
-  ]
+  ],
+  "lineHeights": {
+    "skid": 0.44,
+    "body": 0.589
+  }
 }
