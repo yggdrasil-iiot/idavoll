@@ -6,7 +6,7 @@
 
 ## 동작 방식
 
-판정은 다른 저장소인 [resequence-twin-lab](https://github.com/yggdrasil-iiot/resequence-twin-lab)의 `viz/check_binding.py`가 수행합니다. 이 검사기가 `usd-binding-report.json`을 생성합니다. Idavoll은 장면 파일과 이 판정 파일만 읽습니다. 검사기나 Bifrost와 코드를 공유하지 않습니다.
+판정은 검사기(`checker/`)가 수행하고 `usd-binding-report.json`을 생성합니다. 뷰어(`src/`)는 장면 파일과 이 판정 파일만 읽습니다. 검사기는 Bifrost가 발행한 파일을 읽으며 Bifrost와 코드를 공유하지 않습니다.
 
 장면은 three.js의 `USDLoader`로 엽니다. 판정된 설비는 판정 파일에 적힌 USD 프림 경로로 찾아 색을 입힙니다. 설비 ID가 없는 프림은 원래 색을 유지합니다.
 
@@ -23,7 +23,36 @@
 - 판정 파일에 적힌 레지스트리 헤드의 신뢰 기간이 지났을 때
 - 검사기가 장면을 판정하지 못했을 때
 
-## 실행
+## 검사기
+
+이 검사기는 `.usda` 장면이 작성 당시 기준으로 삼은 Bifrost 승인 릴리스와 레지스트리의 현재 릴리스를 비교합니다. 비교 결과 연결된 의미 정의가 바뀐 설비만 불일치로 보고합니다. 장면에서 설비 프림에는 `yggdrasil:equipmentInstanceId` 속성 하나를 적고, 기본 프림에는 규칙 버전, 스트림, 설비 계층과 작성 기준 릴리스의 `id`, `version`, `sha256`을 적습니다.
+
+검사 시 Bifrost 코드는 쓰지 않고 발행된 파일만 읽어 SHA-256을 다시 계산합니다. 입력으로는 서브레이어, 참조, 페이로드, 변형이 없는 단일 `.usda` 파일만 받습니다. 식별자의 누락, 중복, 미등록도 함께 보고하며, 필수 설비 목록은 장면이 아니라 현재 릴리스와 `--scope-root` 인자에서 뽑습니다.
+
+검사 결과는 `usd-binding-report.json`에 씁니다. 종료 코드는 일치할 때 `0`, 불일치할 때 `1`, 확인할 수 없을 때 `2`를 반환합니다.
+
+```bash
+python -m pip install -e './checker'
+python -m checker.check_binding scene.usda --registry REGISTRY --scope-root line2 \
+  --head-trust head-trust.json --trusted-heads trusted-heads.json --out usd-binding-report.json
+```
+
+비교를 시작하기 전에 검사기는 레지스트리의 현재 헤드를 신뢰할 수 있는지 확인합니다(`checker/bifrost_head.py`). 게시자와 승인자 두 사람이 서로 다른 키로 만든 Ed25519 서명을 검증합니다. 서명된 내용이 바로 이 헤드 파일과 해당 릴리스를 가리키는지도 확인합니다. 또한 헤드 버전이 이전에 신뢰한 버전보다 낮지 않은지, 만료 시각이 지나지 않았는지 점검합니다. 이 가운데 하나라도 통과하지 못하면 설비를 판정하지 않고 종료 코드 `2`를 반환합니다.
+
+키와 서명자 정보는 운영자가 작성한 신뢰 파일(`--head-trust`)에서 읽습니다. 레지스트리 안의 `identity/`는 읽지 않습니다. 레지스트리의 헤드를 바꿀 수 있는 사람이라면 그 안의 키도 바꿀 수 있기 때문입니다. `authorizedKeys`는 신뢰 파일 위치를 기준으로 한 상대 경로이며, 운영자가 따로 보관한 키 목록 파일을 가리킵니다. 지금까지 신뢰한 가장 높은 버전은 상태 파일(`--trusted-heads`)에 기록합니다. 검사기가 이 파일을 직접 만들고 갱신하며, 처음 실행할 때는 그때 확인한 버전부터 시작합니다.
+
+```json
+{
+  "authorizedKeys": "authorized-keys.jsonl",
+  "streams": {
+    "line2": { "publishers": ["proposer"], "approvers": ["approver"] }
+  }
+}
+```
+
+유효한 두 식별자를 맞바꾼 장면은 통과합니다. 프림과 설비의 대응을 승인한 문서가 아직 없기 때문입니다.
+
+## 뷰어 실행
 
 Node.js 24 이상이 필요합니다.
 
@@ -37,6 +66,8 @@ npm run dev
 ```bash
 npm test
 npm run build
+python -m pip install -e './checker[dev]'
+python -m pytest checker -q
 ```
 
 첫 화면에는 예제가 표시됩니다. 다른 파일을 보려면 `.usda` 파일과 판정 파일(`.json`)을 함께 선택하거나 페이지에 끌어다 놓습니다. 파일은 브라우저 안에서만 처리하며 외부로 전송하지 않습니다.
@@ -45,14 +76,14 @@ npm run build
 
 `public/examples/line2.usda`는 설비 다섯 개로 구성한 가상 라인입니다. 실제 공장이 아닙니다.
 
-`revised.json`과 `republished.json`은 resequence-twin-lab 커밋 `646bbf9`와 해당 저장소의 서명된 테스트 레지스트리로 이 장면을 판정해 만든 판정 파일입니다.
+`revised.json`과 `republished.json`은 `checker/tests/fixtures`의 서명된 테스트 레지스트리로 이 장면을 판정해 만든 판정 파일입니다.
 
 - `revised`: 체결 공구의 정의를 개정한 릴리스입니다. `nutrunner2`만 다릅니다.
 - `republished`: 같은 정의로 다시 발행한 릴리스입니다. 다섯 개 모두 일치합니다.
 
 예제는 판정한 시점을 기준으로 표시합니다. 사용자가 직접 연 파일은 현재 시점을 기준으로 표시합니다.
 
-판정 파일은 장면을 해시로 가리킵니다. 장면을 수정하면 판정 파일도 다시 만들어야 합니다.
+판정 파일은 장면을 해시로 가리킵니다. 장면을 수정하면 `python -m checker.tests.make_examples`로 판정 파일도 다시 만들어야 합니다.
 
 ## 라이선스
 

@@ -1,5 +1,5 @@
 // Reads a usd-binding-report and decides what of it may be shown on a scene.
-// It judges nothing itself: the report is written by viz/check_binding.py in resequence-twin-lab.
+// It judges nothing itself: the report is written by checker/check_binding.py.
 
 export interface Definition { id: string; version: string; sha256: string }
 
