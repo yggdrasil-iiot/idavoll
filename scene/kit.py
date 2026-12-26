@@ -235,13 +235,14 @@ def _supplies():
 
 STAND = (-20.5, -11.4)  # a bare body kept as a reference
 SEAT = 0.149  # from the foot of a skid to where the wheels of the body on it would touch the ground
+SUV_SEAT = 0.0755  # the sills of the second car are higher above its wheels
 
 # Linear paint colours. None is near a judgement colour.
 PAINTS = [(0.62, 0.63, 0.62), (0.3, 0.32, 0.33), (0.022, 0.024, 0.027), (0.035, 0.1, 0.075), (0.21, 0.018, 0.022), (0.42, 0.38, 0.3)]
 
 
 # Heights of a moving skid and of the wheels of the body on it.
-LINE_HEIGHTS = {"skid": SKID_HEIGHT, "body": round(SKID_HEIGHT + SEAT, 4)}
+LINE_HEIGHTS = {"skid": SKID_HEIGHT, "body": round(SKID_HEIGHT + SEAT, 4), "suv": round(SKID_HEIGHT + SUV_SEAT, 4)}
 
 
 def bodies() -> Iterator[dict]:

@@ -4,7 +4,7 @@ import { clock } from "./player";
 import { type Command, type State, lastPart } from "./replay";
 
 const SIGNER: Record<string, string> = { "line-controller": "라인 제어기", operator: "사람 승인자", sindri: "Sindri" };
-const REASON: Record<string, string> = { "command.workorder.required": "작업지시 없음" };
+const REASON: Record<string, string> = { "command.workorder.required": "작업지시 없음", "command.workorder.mismatch": "작업지시와 다른 프로그램" };
 const OUTCOME: Record<string, string> = { denied: "막힘", reserved: "통과, 실행 중", applied: "적용됨" };
 
 /** Time a command takes on the screen from the controller to the boundary, and from there to the tool. */

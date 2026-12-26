@@ -86,7 +86,7 @@ SUV_STATES = {
 }
 
 
-def convert_suv(data: bytes, baked: bool = True) -> bytes:
+def convert_suv(data: bytes, baked: bool = True, states: tuple[str, ...] = tuple(SUV_STATES)) -> bytes:
     """The second car, from the reduced copy that scene/slim.py makes. Its black trim is part of the paint's picture."""
     model, glb = Model(data), Glb()
 
@@ -95,12 +95,13 @@ def convert_suv(data: bytes, baked: bool = True) -> bytes:
         surface = copy["pbrMetallicRoughness"]
         if copy["name"] == "body":
             copy |= {"name": "Paint", "extensions": PAINT["extensions"]}
+            surface["metallicFactor"] = PAINT["pbrMetallicRoughness"]["metallicFactor"]
         for slot in (surface.get("baseColorTexture"), surface.get("metallicRoughnessTexture"), copy.get("normalTexture")):
             if slot:
                 slot["index"] = glb.texture(model.image(slot["index"]))
         return glb.material(copy)
 
-    for state, present in SUV_STATES.items():
+    for state, present in ((s, SUV_STATES[s]) for s in states):
         groups: dict[int, list] = defaultdict(list)
         for name, (_, primitive) in sorted(model.parts.items()):
             if present(name):

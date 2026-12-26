@@ -27,7 +27,7 @@ from checker.composition import INDEX_FORMAT, Unreadable, compare_layers
 
 from .author import author
 from .bake import Voxels, part_light, refine, samples, srgb, webp
-from .car import SOURCE, convert
+from .car import SOURCE, SUV, convert, convert_suv
 from .fetch import fetch
 from .glb import Glb
 from .kit import LINE_HEIGHTS, bodies
@@ -307,9 +307,14 @@ def export(stage_file: Path = STAGE, bindings: dict[str, Path] | None = None, ba
     return glb, index
 
 
-def export_car() -> tuple[bytes, dict]:
-    car = convert(SOURCE.read_bytes())
-    return car, {"carSha256": hashlib.sha256(car).hexdigest(), "bodies": list(bodies()), "lineHeights": LINE_HEIGHTS}
+def export_cars() -> tuple[dict[str, bytes], dict]:
+    """By file name, and what the index says about them. Of the second car only the states that the viewer draws are written."""
+    with ProcessPoolExecutor(2) as pool:
+        car = pool.submit(convert, SOURCE.read_bytes())
+        suv = pool.submit(convert_suv, SUV.read_bytes(), states=("painted", "doors-off"))
+        files = {"car.glb": car.result(), "suv.glb": suv.result()}
+    hashes = {f"{name.removesuffix('.glb')}Sha256": hashlib.sha256(data).hexdigest() for name, data in files.items()}
+    return files, hashes | {"bodies": list(bodies()), "lineHeights": LINE_HEIGHTS}
 
 
 def index_bytes(index: dict) -> bytes:
@@ -320,13 +325,14 @@ def main() -> None:
     fetch()
     author()
     glb, index = export()
-    car, listed = export_car()
+    cars, listed = export_cars()
     index |= listed
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "hall.glb").write_bytes(glb)
-    (OUT / "car.glb").write_bytes(car)
+    for name, data in cars.items():
+        (OUT / name).write_bytes(data)
     (OUT / "hall.json").write_bytes(index_bytes(index))
-    print(f"hall.glb {len(glb):,} bytes, car.glb {len(car):,} bytes, {sum(len(b['equipment']) for b in index['bindings'])} machines")
+    print(", ".join(f"{name} {len(data):,} bytes" for name, data in {"hall.glb": glb, **cars}.items()), f"{sum(len(b['equipment']) for b in index['bindings'])} machines", sep=", ")
 
 
 if __name__ == "__main__":

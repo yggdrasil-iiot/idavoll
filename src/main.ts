@@ -1,14 +1,15 @@
 import "./style.css";
 import { type Object3D, Vector3 } from "three";
 import { Fleet, placeBodies } from "./cars";
-import { type Definition, type Mark, type Report, type Row, type View, headline, parseReport, sha256, viewOf } from "./report";
+import { type Definition, type Mark, type Report, type Row, type View, headline, parseReport, sha256, together, viewOf } from "./report";
 import { drawCommands, flightAt } from "./commands";
-import { checkHall, findExported, openHall } from "./hall";
+import { type HallIndex, checkHall, findExported, openHall } from "./hall";
 import { drawIncidents, rowsOf } from "./incidents";
 import { type Moment, Player, type PlayerOptions } from "./player";
 import { Replay, lastPart, parseEvents, shortName } from "./replay";
 import { findPrim, openScene, paint } from "./scene";
 import { Stage } from "./stage";
+import { Store, clearSkids, drawStore, spotOf, storeRows } from "./store";
 import { STOPS, nameIn, viewNamed } from "./views";
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -19,14 +20,18 @@ const TOOL = "nutrunner1";
 /** The judged layers of the hall, by the scene id of their approved prim table. */
 const LAYERS = { "line2-cell": "examples/line2.usda", "pbs-exit": "examples/pbs.usda" };
 
-/** What an example shows: the report of the scene, and a record to play back. */
-interface Example { report: string; manifest: string; player: (from: number) => PlayerOptions }
+/** What an example shows: the reports of the judged layers, a record to play back, and where to look first. store: the lanes hold only recorded bodies. */
+interface Example { reports: Partial<Record<keyof typeof LAYERS, string>>; manifest: string; player: (from: number) => PlayerOptions; view?: string; store?: boolean }
 // 200 s after the first arrival there is a car at station 1 and one at station 3.
 const LINE = { manifest: "manifest.json", player: (from: number) => ({ start: from + 200_000, speed: 30, modes: true }) };
 const EXAMPLES: Record<string, Example> = {
-  revised: { report: "revised", ...LINE },
-  republished: { report: "republished", ...LINE },
-  command: { report: "republished", manifest: "command.manifest.json", player: (from) => ({ start: from, speed: 1, modes: false }) },
+  revised: { reports: { "line2-cell": "revised" }, ...LINE },
+  republished: { reports: { "line2-cell": "republished" }, ...LINE },
+  command: { reports: { "line2-cell": "republished" }, manifest: "command.manifest.json", player: (from) => ({ start: from, speed: 1, modes: false }), view: "boundary" },
+  store: {
+    reports: { "line2-cell": "store-line2-cell", "pbs-exit": "store-pbs-exit" }, manifest: "store.manifest.json", view: "storage", store: true,
+    player: (from) => ({ start: from + 5000, speed: 15, modes: false, mode: "hindsight", note: "레인 안의 자리와 이동 중인 위치는 기록된 순서와 시각으로 추정했습니다." }),
+  },
 };
 
 const STATE: Record<string, string> = {
@@ -85,16 +90,23 @@ function select(id: string | null): void {
   el("detail").replaceChildren(node("h2", e.equipmentInstanceId), list);
 }
 
-function describe(report: Report, view: View, absent: string[]): void {
-  const notes = [...view.general.map((f) => f.detail), ...(absent.length ? [`화면에 그릴 수 없는 프림: ${absent.join(", ")}`] : [])];
-  if (view.withheld) {
-    const [title, reason] = WITHHELD[view.withheld];
+/** One judged layer: what the report says, and the paths of it that could not be drawn. */
+interface Judged { report: Report; view: View; absent: string[] }
+
+function describe(judged: Judged[]): void {
+  const notes = judged.flatMap(({ view, absent }) =>
+    [...view.general.map((f) => f.detail), ...(absent.length ? [`화면에 그릴 수 없는 프림: ${absent.join(", ")}`] : [])]);
+  const withheld = judged.find((j) => j.view.withheld)?.view.withheld;
+  if (withheld) {
+    const [title, reason] = WITHHELD[withheld];
     return verdict("unknown", title, reason, ...notes);
   }
-  const [mark, title] = headline(report, view, absent.length);
-  const releases = report.authoredAgainst && report.current
-    ? [`장면 작성 기준 ${named(report.authoredAgainst)}, 현재 릴리스 ${named(report.current)}`] : [];
-  verdict(mark, title, ...releases, `${time(report.head!.checkedAt)}에 검사, ${time(report.head!.expires)}까지 유효`, ...notes);
+  const [mark, [title, ...others]] = together(judged.map((j) => headline(j.report, j.view, j.absent.length)));
+  const facts = judged.flatMap(({ report }) => [
+    ...(report.authoredAgainst && report.current ? [`장면 작성 기준 ${named(report.authoredAgainst)}, 현재 릴리스 ${named(report.current)}`] : []),
+    `${time(report.head!.checkedAt)}에 검사, ${time(report.head!.expires)}까지 유효`,
+  ]);
+  verdict(mark, title!, ...others, ...new Set(facts), ...notes);
 }
 
 function list(rows: Row[]): void {
@@ -110,36 +122,43 @@ function list(rows: Row[]): void {
   }));
 }
 
-/** scene: the bytes the report was written for. root: what is drawn for them. */
-interface Loaded { scene: Uint8Array<ArrayBuffer>; report: string; root: Object3D; find: typeof findPrim; hall?: { fleet: Fleet; replay: Replay; options: PlayerOptions } }
+/** The replay in the exported hall. more: fetches what is drawn after the first picture. */
+interface Hall { fleet: Fleet; replay: Replay; options: PlayerOptions; store: Store | null; more: (() => Promise<void>) | null }
+/** judged: each layer with the report written for its bytes. root: what is drawn for them. */
+interface Loaded { judged: { scene: Bytes; report: string }[]; root: Object3D; find: typeof findPrim; hall?: Hall }
 
 /** An example is a recorded run, so it is shown as of the moment it was checked. */
 async function open(load: () => Promise<Loaded>, recorded: boolean): Promise<void> {
   const turn = ++latest;
+  const failed = (title: string, e: unknown) => verdict("unknown", title, e instanceof Error ? e.message : String(e));
   try {
-    const { scene, report: text, root, find, hall } = await load();
-    const hash = await sha256(scene);
+    const { judged: given, root, find, hall } = await load();
+    const views = await Promise.all(given.map(async ({ scene, report: text }) => {
+      const report = parseReport(text);
+      return { report, view: viewOf(report, await sha256(scene), recorded && report.head ? new Date(report.head.checkedAt) : new Date()) };
+    }));
     if (turn !== latest) return;
-    const report = parseReport(text);
-    const view = viewOf(report, hash, recorded && report.head ? new Date(report.head.checkedAt) : new Date());
-    shown = view.withheld ? [] : view.rows;
-    const { placed, absent } = paint(root, shown, find);
-    stage.show(root, placed, hall && viewNamed(location.hash));
+    const usable = views.every(({ view }) => !view.withheld);
+    const painted = views.map((v) => ({ ...v, ...paint(root, usable ? v.view.rows : [], find) }));
+    shown = usable ? views.flatMap(({ view }) => view.rows) : [];
+    stage.show(root, painted.flatMap((p) => p.placed), hall && viewNamed(location.hash));
     el("stops").hidden = el("replay").hidden = !hall;
     const commands = Boolean(hall?.replay.all.commands.size);
-    el("incidents").hidden = !hall || commands;
+    el("incidents").hidden = !hall || commands || Boolean(hall.store);
     el("commands").hidden = !commands;
-    if (hall) startReplay(root, hall.fleet, hall.replay, hall.options);
+    el("store").hidden = !hall?.store;
+    if (hall) startReplay(root, hall);
     list(shown);
-    describe(report, view, absent);
+    describe(painted);
     select(shown.find((r) => r.mark === "problem")?.equipment.equipmentInstanceId ?? null);
+    hall?.more?.().then(() => { if (turn === latest) player?.refresh(); }, (e: unknown) => { if (turn === latest) failed("차체 모델을 열 수 없습니다", e); });
   } catch (e) {
     if (turn !== latest) return;
     shown = [];
     stage.show(null, []);
     list([]);
     select(null);
-    verdict("unknown", "파일을 열 수 없습니다", e instanceof Error ? e.message : String(e));
+    failed("파일을 열 수 없습니다", e);
   }
 }
 
@@ -150,11 +169,11 @@ async function fetched(path: string): Promise<Uint8Array<ArrayBuffer>> {
 }
 
 type Bytes = Uint8Array<ArrayBuffer>;
-type Seven = [Bytes, Bytes, Bytes, Bytes, Bytes, Bytes, Bytes];
+type Six = [Bytes, Bytes, Bytes, Bytes, Bytes, Bytes];
 
 let player: Player | null = null;
 
-function startReplay(root: Object3D, fleet: Fleet, replay: Replay, options: PlayerOptions): void {
+function startReplay(root: Object3D, { fleet, replay, options, store }: Hall): void {
   const place = (path: string) => {
     const machine = root.children.find((c) => typeof c.userData.primPath === "string" && c.userData.equipment === lastPart(path));
     if (!machine) throw new Error(`장면에 ${lastPart(path)}이(가) 없습니다.`);
@@ -165,11 +184,25 @@ function startReplay(root: Object3D, fleet: Fleet, replay: Replay, options: Play
   let still: string | null = null;
   const onMoment = ({ mode, time: now, state, cars, version }: Moment) => {
     const verdicts = state.verdicts.get(chosen ?? "");
-    stage.showCars(fleet, cars.map((car) => {
-      const at = place(car.station);
-      if (car.next) at.lerp(place(car.next), car.fraction);
-      return { unit: car.unit, name: shortName(car.unit), verdict: verdicts?.get(car.unit)?.status ?? null, estimated: car.next !== null, x: at.x, z: at.z };
-    }));
+    const visits = [...state.visits.values()];
+    const spots = cars.map((car) => store && spotOf(store.floor, visits, car, now));
+    const moved = store?.move(visits, spots.filter((s) => s !== null), now);
+    stage.showCars(fleet, cars.map((car, i) => {
+      const at = spots[i] ?? place(car.station);
+      if (!spots[i] && car.next) (at as Vector3).lerp(place(car.next), car.fraction);
+      const inStore = store && (store.floor.lanes.has(lastPart(car.station)) || lastPart(car.station) === store.floor.lift.id);
+      return {
+        unit: car.unit, name: shortName(car.unit), verdict: verdicts?.get(car.unit)?.status ?? null, estimated: car.next !== null,
+        x: at.x, z: at.z, lift: spots[i]?.lift, state: inStore ? "painted" : "doors-off", ...state.bodies.get(car.unit),
+      };
+    }), moved);
+    if (store) {
+      const rows = storeRows(store.floor, state, cars, now);
+      const text = JSON.stringify(rows);
+      if (drawn !== text) drawStore(el("store"), rows);
+      drawn = text;
+      return;
+    }
     if (replay.all.commands.size) {
       const flight = flightAt(state, now);
       const picture = JSON.stringify(flight);
@@ -211,22 +244,40 @@ function startReplay(root: Object3D, fleet: Fleet, replay: Replay, options: Play
   player.refresh();
 }
 
+/** A second car model is large and most records do without it, so it comes after the first picture. */
+async function addSuv(fleet: Fleet, index: HallIndex): Promise<void> {
+  const glb = await fetched("hall/suv.glb");
+  if ((await sha256(glb)) !== index.suvSha256) throw new Error("차체 모델 파일이 색인에 적힌 파일과 다릅니다.");
+  fleet.add("suv", await openHall(glb), index.lineHeights.suv);
+}
+
 function openExample(name: string): void {
-  const { report: judged, manifest: index, player: options } = EXAMPLES[name]!;
+  const { reports, manifest: listed, player: options, store } = EXAMPLES[name]!;
   void open(async () => {
-    const [scene, store, report, hallIndex, glb, car, manifest] = await Promise.all(
-      [LAYERS["line2-cell"], LAYERS["pbs-exit"], `examples/${judged}.json`, "hall/hall.json", "hall/hall.glb", "hall/car.glb", `replay/${index}`].map(fetched)) as Seven;
     const text = new TextDecoder();
-    const { bodies, bindings, lineHeights } = await checkHall(text.decode(hallIndex), { "line2-cell": scene, "pbs-exit": store }, glb, car);
+    const [[line, pbs, hallIndex, glb, car, manifest], ...judged] = await Promise.all([
+      Promise.all([LAYERS["line2-cell"], LAYERS["pbs-exit"], "hall/hall.json", "hall/hall.glb", "hall/car.glb", `replay/${listed}`].map(fetched)) as Promise<Six>,
+      ...Object.entries(reports).map(async ([id, report]) => ({ id: id as keyof typeof LAYERS, report: text.decode(await fetched(`examples/${report}.json`)) })),
+    ]);
+    const layers = { "line2-cell": line, "pbs-exit": pbs };
+    const index = await checkHall(text.decode(hallIndex), layers, glb, car);
+    const { bodies, bindings, lineHeights } = index;
     const [root, model] = await Promise.all([openHall(glb), openHall(car)]);
     for (const { equipmentInstanceId, primPath } of bindings.flatMap((b) => b.equipment)) findExported(root, primPath)!.userData.equipment = equipmentInstanceId;
     const { events: named } = JSON.parse(text.decode(manifest)) as { events: { file: string; sha256: string } };
     const events = await fetched(`replay/${named.file}`);
     if ((await sha256(events)) !== named.sha256) throw new Error("재생 기록이 목록에 적힌 파일과 다릅니다.");
     const replay = new Replay(parseEvents(text.decode(events)));
-    const fleet = new Fleet(model, root.getObjectByName("Skid")!, [...new Set([...replay.all.visits.values()].map((v) => v.unit))], lineHeights);
-    root.add(placeBodies(model, bodies), fleet.group);
-    return { scene, report: text.decode(report), root, find: findExported, hall: { fleet, replay, options: options(replay.from) } };
+    const fleet = new Fleet(root.getObjectByName("Skid")!, [...new Set([...replay.all.visits.values()].map((v) => v.unit))], lineHeights.skid);
+    fleet.add("sedan", model, lineHeights.body);
+    const stored = bodies.filter((b) => b.state === "painted");
+    if (store) clearSkids(root, stored);
+    root.add(placeBodies(model, store ? bodies.filter((b) => !stored.includes(b)) : bodies), fleet.group);
+    const hasSuv = [...replay.all.bodies.values()].some((b) => b.model === "suv");
+    return {
+      judged: judged.map(({ id, report }) => ({ scene: layers[id], report })), root, find: findExported,
+      hall: { fleet, replay, options: options(replay.from), store: store ? new Store(root) : null, more: hasSuv ? () => addSuv(fleet, index) : null },
+    };
   }, true);
 }
 
@@ -237,13 +288,14 @@ function openFiles(files: File[]): void {
     const report = files.filter((f) => f.name.endsWith(".json"));
     if (scene.length !== 1 || report.length !== 1) throw new Error("장면(.usda)과 판정(.json) 파일을 하나씩 함께 골라 주세요.");
     const bytes = new Uint8Array(await scene[0]!.arrayBuffer());
-    return { scene: bytes, report: await report[0]!.text(), root: openScene(bytes), find: findPrim };
+    return { judged: [{ scene: bytes, report: await report[0]!.text() }], root: openScene(bytes), find: findPrim };
   }, false);
 }
 
 const example = el<HTMLSelectElement>("example");
 example.addEventListener("change", () => {
-  if (example.value === "command") location.hash = "view=boundary";
+  const { view } = EXAMPLES[example.value]!;
+  if (view) location.hash = `view=${view}`;
   openExample(example.value);
 });
 const input = el<HTMLInputElement>("files");

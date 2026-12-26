@@ -41,6 +41,11 @@ body { margin: 0; height: 100dvh; display: grid; grid-template-columns: minmax(0
 #incidents .cars { padding: 4px 0 8px 8px; }
 #incidents .cars button { padding: 5px 8px; font-size: 13px; }
 #incidents [data-verdict="affected-candidate"] .state { color: var(--affected); font-weight: 600; }
+#store ol { margin: 8px 0 0; padding-left: 22px; }
+#store li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+#store li > * { margin-right: 10px; }
+#store .state { float: right; margin: 0; font-size: 13px; }
+#store small { display: block; }
 .tag.car { border-left: 3px solid var(--ink); }
 .tag.car.estimated { border-left-style: dashed; }
 .tag.car[data-verdict="affected-candidate"] { background: var(--affected); border-color: var(--affected); color: #fff; font-weight: 600; }

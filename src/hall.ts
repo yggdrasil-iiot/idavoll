@@ -14,8 +14,11 @@ export interface HallIndex {
   bindings: Binding[];
   glbSha256: string;
   carSha256: string;
+  /** The second car model, which is fetched only when a record has one. */
+  suvSha256: string;
   bodies: Body[];
-  lineHeights: { skid: number; body: number };
+  /** Of a skid on the rollers, and of the wheels of each car model on it. */
+  lineHeights: { skid: number; body: number; suv: number };
 }
 
 type Bytes = Uint8Array<ArrayBuffer>;

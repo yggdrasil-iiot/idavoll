@@ -1,4 +1,4 @@
-"""Records the 30 second video of the refused command from the running viewer.
+"""Records the video of the two refused commands from the running viewer.
 
     npm run dev -- --port 5178
     python video/record.py http://localhost:5178 OUT.mp4 [--frames N ...]
@@ -39,21 +39,24 @@ def script() -> tuple[float, list[tuple[float, str, str]]]:
     """The length in seconds, and from when each text stands. The times are those of the record."""
     events = [json.loads(line) for line in (PUBLIC / "command.jsonl").read_text(encoding="utf-8").splitlines()]
     commits = json.loads((PUBLIC / "command.manifest.json").read_text(encoding="utf-8"))["origin"]["commits"]
-    begin = datetime.fromisoformat(events[0]["time"])
+    begin = datetime.fromisoformat(next(e for e in events if ".body." not in e["type"])["time"])
     at = lambda e: INTRO + (datetime.fromisoformat(e["knownat"]) - begin).total_seconds()
     of = lambda kind: [e for e in events if e["type"].endswith(f".{kind}.v1")]
-    sent, _ = of("command.proposed")
-    denied, = (e for e in of("command.recorded") if e["data"]["outcome"] == "denied")
+    sent, other, again = of("command.proposed")
+    denied, mismatched = (e for e in of("command.recorded") if e["data"]["outcome"] == "denied")
     applied, = (e for e in of("command.recorded") if e["data"]["outcome"] == "applied")
     permit, = of("permit.issued")
     value, before = sent["data"]["value"], of("tool.read")[0]["data"]["selected"]
     end = INTRO + int(-(-(at(events[-1]) - INTRO) // 1))
     return end + OUTRO, [
-        (0, "작업지시 없는 명령은 설비에 닿지 않습니다", "합성 조립 라인 2, 스테이션 1"),
+        (0, "작업지시에 없는 명령은 설비에 닿지 않습니다", "합성 조립 라인 2, 스테이션 1"),
         (INTRO, "차량 001이 스테이션 1에 섰습니다", f"체결기에는 {before}이 선택돼 있습니다"),
         (at(sent), f"{value}로 바꾸라는 명령이 출발합니다", "라인 제어기와 사람 승인자가 서명했습니다"),
         (at(denied), "작업지시가 없어 쓰기 경계에서 막힙니다", f"체결기는 {before}으로 계속 돕니다"),
-        (at(permit), f"작업지시 {permit['data']['orderId']}이 붙은 명령이 다시 출발합니다", "Sindri가 작업 허가를 내고 함께 서명했습니다"),
+        (at(permit), f"Sindri가 작업지시 {permit['data']['orderId']}의 작업 허가를 냅니다", f"이 차량은 SUV이고 체결 프로그램은 {value}입니다"),
+        (at(other), f"같은 허가로 {other['data']['value']}을 고르는 명령이 출발합니다", "다른 차종의 체결 프로그램입니다"),
+        (at(mismatched), "작업지시와 다른 프로그램이라 쓰기 경계에서 막힙니다", "Sindri도 이 명령에는 서명하지 않았습니다"),
+        (at(again), f"작업지시대로 {value}을 고르는 명령이 출발합니다", "라인 제어기와 Sindri가 서명했습니다"),
         (at(applied), f"경계를 통과해 {value}이 적용됩니다", "선택은 한 번만 바뀝니다"),
         (end, "막힌 이유와 결과는 Heimdall 원장에 적힌 그대로입니다", f"실제 실행 기록: Bifrost {commits['bifrost'][:7]}, Sindri {commits['sindri'][:7]}"),
     ]
@@ -70,7 +73,8 @@ def frames(url: str, folder: Path, wanted: list[int]) -> None:
         page.select_option("#example", "command")
         page.wait_for_selector("#commands:not([hidden]) h2", state="attached")
         page.evaluate("location.hash = 'view=line'")
-        page.wait_for_timeout(300)
+        page.wait_for_load_state("networkidle")  # the car model comes after the first picture
+        page.wait_for_timeout(1000)
         page.add_style_tag(content=STYLE)
         page.evaluate("const c = document.createElement('div'); c.id = 'caption'; document.getElementById('stage').append(c); for (let i = 0; i < 60; i++) tick(33)")
         shown = None

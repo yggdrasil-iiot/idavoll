@@ -1,11 +1,14 @@
 {
-  "begun": "2026-12-26T17:02:22.007Z",
-  "blockedSent": "2026-12-26T17:02:28.468Z",
+  "begun": "2026-12-26T22:35:36.854Z",
+  "blockedSent": "2026-12-26T22:35:43.820Z",
   "sindriOnNoPermit": "refused: the command carries no work permit",
-  "orderedSent": "2026-12-26T17:02:36.634Z",
-  "proposeToAppliedSeconds": 2.2,
+  "sindriOnOtherProgram": "refused: the permit is for TP-17",
+  "mismatchedSent": "2026-12-26T22:35:52.039Z",
+  "orderedSent": "2026-12-26T22:35:58.886Z",
+  "proposeToAppliedSeconds": 2.3,
   "sindriOnUsedPermit": "refused: another command was co-signed for this permit",
-  "ended": "2026-12-26T17:02:47.001Z",
-  "blockedCmdId": "c28fdb77-e2eb-44f9-89d4-05456914ff49",
-  "orderedCmdId": "b5b617ef-573a-4a7b-b541-197f5b75892a"
+  "ended": "2026-12-26T22:36:08.889Z",
+  "blockedCmdId": "bd37905d-64f8-4002-bc26-237089124345",
+  "mismatchedCmdId": "49d774a3-7db2-4f2f-84e0-85bf6ee96458",
+  "orderedCmdId": "160d4986-7229-42de-a434-859299295f26"
 }

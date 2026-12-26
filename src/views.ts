@@ -11,7 +11,7 @@ export const VIEWS: Record<string, View> = {
   tools: { from: [-8.9, 2.55, 2.9], to: [-6.3, 2.45, -0.2] },
   aisle: { from: [-24, 1.7, 6.3], to: [4, 1.6, 0.5] },
   end: { from: [27, 3.6, 7.5], to: [2, 1, -1] },
-  storage: { from: [-14.5, 5, 9.6], to: [-28, 0.8, -4] },
+  storage: { from: [-9.4, 4.5, 8.6], to: [-23.5, 0.7, -2.8] },
 };
 
 /** The stops that have a button. */
