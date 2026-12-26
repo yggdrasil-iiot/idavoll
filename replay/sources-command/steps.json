@@ -1,0 +1,11 @@
+{
+  "begun": "2026-12-26T17:02:22.007Z",
+  "blockedSent": "2026-12-26T17:02:28.468Z",
+  "sindriOnNoPermit": "refused: the command carries no work permit",
+  "orderedSent": "2026-12-26T17:02:36.634Z",
+  "proposeToAppliedSeconds": 2.2,
+  "sindriOnUsedPermit": "refused: another command was co-signed for this permit",
+  "ended": "2026-12-26T17:02:47.001Z",
+  "blockedCmdId": "c28fdb77-e2eb-44f9-89d4-05456914ff49",
+  "orderedCmdId": "b5b617ef-573a-4a7b-b541-197f5b75892a"
+}

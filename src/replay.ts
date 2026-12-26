@@ -7,32 +7,47 @@ export interface Revision {
   detectedAt: number; suspectFrom: number; suspectTo: number | null;
 }
 export interface Verdict { incidentId: string; revision: number; status: string; reason: string; basis: string[] }
-/** Where an event comes from in the Forseti record. */
+/** What was signed. orderId: the work order its permit names, or null when it carries none. */
+export interface Proposal { device: string; value: string; signers: string[]; orderId: string | null }
+/** A line Heimdall wrote in its ledger. */
+export interface Answer { phase: string; outcome: string; reason: string | null }
+export interface Permit { orderId: string; equipment: string; joiningProcessId: string }
+export interface Reading { running: boolean; torque: number; unitId: string; selected: string; selections: number }
+/** Where an event comes from in the record. */
 export interface Origin { file: string; line: number }
 interface Base { subject: string; at: number; known: number; origin: Origin }
 export type ReplayEvent = Base & (
   | { kind: "visit.arrived"; data: { station: string; arrivalEventId: string } }
   | { kind: "visit.departed"; data: { station: string; arrivalEventId: string } }
   | { kind: "incident.revised"; data: Revision }
-  | { kind: "verdict.recorded"; data: Verdict });
+  | { kind: "verdict.recorded"; data: Verdict }
+  | { kind: "permit.issued"; data: Permit }
+  | { kind: "command.proposed"; data: Proposal }
+  | { kind: "command.recorded"; data: Answer }
+  | { kind: "tool.read"; data: Reading });
 
 export interface Visit { id: string; unit: string; station: string; enter: number; leave: number | null }
+export interface Command extends Proposal { id: string; sent: number; answers: (Answer & { at: number; origin: Origin })[] }
 export interface State {
   visits: Map<string, Visit>;
   incidents: Map<string, (Revision & { known: number })[]>;
   /** By incident, then by unit. */
   verdicts: Map<string, Map<string, Verdict & { origin: Origin }>>;
+  /** In the order in which they were sent. */
+  commands: Map<string, Command>;
+  permits: (Permit & { at: number })[];
+  tool: Reading | null;
 }
 
 /** fraction is 0 in a visit. Between two visits it runs from 0 to 1, and the place is an estimate, not a record. */
 export interface CarAt { unit: string; station: string; next: string | null; fraction: number }
 
-const TYPE = /^yggdrasil\.forseti\.(visit\.arrived|visit\.departed|incident\.revised|verdict\.recorded)\.v1$/;
+const TYPE = /^yggdrasil\.(?:forseti\.(visit\.arrived|visit\.departed|incident\.revised|verdict\.recorded)|sindri\.(visit\.arrived|visit\.departed|permit\.issued)|bifrost\.(command\.proposed|command\.recorded)|integration\.(tool\.read))\.v1$/;
 
 export function parseEvents(text: string): ReplayEvent[] {
   const events = text.split("\n").filter(Boolean).map((line, i) => {
     const e = JSON.parse(line) as Record<string, string> & { sourceline: number; data: never };
-    const kind = TYPE.exec(e.type!)?.[1];
+    const kind = TYPE.exec(e.type!)?.slice(1).find(Boolean);
     const [at, known] = [Date.parse(e.time!), Date.parse(e.knownat!)];
     if (e.specversion !== "1.0" || !kind || !(at <= known)) throw new Error(`재생 기록 ${i + 1}번째 줄을 읽을 수 없습니다.`);
     return { kind, subject: e.subject, at, known, origin: { file: e.sourcefile, line: e.sourceline }, data: e.data } as ReplayEvent;
@@ -41,7 +56,7 @@ export function parseEvents(text: string): ReplayEvent[] {
   return events;
 }
 
-export const emptyState = (): State => ({ visits: new Map(), incidents: new Map(), verdicts: new Map() });
+export const emptyState = (): State => ({ visits: new Map(), incidents: new Map(), verdicts: new Map(), commands: new Map(), permits: [], tool: null });
 
 export function apply(state: State, e: ReplayEvent): void {
   if (e.kind === "visit.arrived") {
@@ -52,6 +67,16 @@ export function apply(state: State, e: ReplayEvent): void {
     state.visits.set(visit.id, { ...visit, leave: e.at });
   } else if (e.kind === "incident.revised") {
     state.incidents.set(e.subject, [...(state.incidents.get(e.subject) ?? []), { ...e.data, known: e.known }]);
+  } else if (e.kind === "permit.issued") {
+    state.permits = [...state.permits, { ...e.data, at: e.at }];
+  } else if (e.kind === "command.proposed") {
+    state.commands.set(e.subject, { ...e.data, id: e.subject, sent: e.at, answers: [] });
+  } else if (e.kind === "command.recorded") {
+    const command = state.commands.get(e.subject);
+    if (!command) throw new Error(`보낸 기록이 없는 명령입니다: ${e.subject}`);
+    state.commands.set(command.id, { ...command, answers: [...command.answers, { ...e.data, at: e.at, origin: e.origin }] });
+  } else if (e.kind === "tool.read") {
+    state.tool = e.data;
   } else {
     state.verdicts.set(e.data.incidentId, new Map(state.verdicts.get(e.data.incidentId)).set(e.subject, { ...e.data, origin: e.origin }));
   }

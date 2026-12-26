@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "description": "The versions an integration run uses. Every repository is checked out at its full commit; every image is pulled by digest. Jars are built from the locked commits by the named command and their SHA-256 is recorded in reports/<run-id>/versions.json.",
+  "repos": {
+    "bifrost": {
+      "url": "https://github.com/yggdrasil-iiot/bifrost",
+      "commit": "f17940e8135efd52bdb9e3ac36432ff9b15fd4ad"
+    },
+    "forseti": {
+      "url": "https://github.com/yggdrasil-iiot/forseti",
+      "commit": "a020c4005c95875d9792d54cb82d87847cd18d9d"
+    },
+    "hermod": {
+      "url": "https://github.com/yggdrasil-iiot/hermod",
+      "commit": "8fb85bb267ca53d471c5b163b4c3187798ef6dec"
+    },
+    "huginn": {
+      "url": "https://github.com/yggdrasil-iiot/huginn",
+      "commit": "2a77cd5a1c03827ca5cbee0f22ed1dc459901ffe"
+    },
+    "mimir": {
+      "url": "https://github.com/yggdrasil-iiot/mimir",
+      "commit": "0ac2ceea9690630b4ad12302ea08a47a57adbc44"
+    },
+    "muninn": {
+      "url": "https://github.com/yggdrasil-iiot/muninn",
+      "commit": "9796df19989dcb6808404eb82e1d3fce35c5b21e"
+    },
+    "resequence-twin-lab": {
+      "url": "https://github.com/yggdrasil-iiot/resequence-twin-lab",
+      "commit": "5f920502894dc00effc7a827d04983e17dd93000"
+    },
+    "sindri": {
+      "url": "https://github.com/yggdrasil-iiot/sindri",
+      "commit": "87181e4b38048097c208d292edb9813585a6d1cb"
+    },
+    "sparkplug-governance-lab": {
+      "url": "https://github.com/yggdrasil-iiot/sparkplug-governance-lab",
+      "commit": "caaece73cbc7ea9251b1e542a636e6df63292749"
+    },
+    "tyr": {
+      "url": "https://github.com/yggdrasil-iiot/tyr",
+      "commit": "33c1c015ba13d6dff3601c665be41072e634053c"
+    },
+    "vor": {
+      "url": "https://github.com/yggdrasil-iiot/vor",
+      "commit": "61c849d842e2846ce2be40e08e0e28029a1ff457"
+    }
+  },
+  "images": {
+    "conductor-standalone": "conductoross/conductor-standalone@sha256:099e36a7840616a979559fa0b2aebbcfada2c7b4b8c4c99cdc4679e8a26a7592",
+    "hivemq-ce": "hivemq/hivemq-ce@sha256:bac6d4d1d815bffe4bc9a7fca8d06ea12b32d34f84ef2f1851ff4548560ee67b",
+    "kafka": "apache/kafka@sha256:1213eb3943d551e5ed1fca7a4e109001cee35770b66a02a0c37a8964efe09b69",
+    "mosquitto": "eclipse-mosquitto@sha256:75d6662dee52c947dc9dd9c29f1d8d7ffef78ddaf38001caa09755681e8bbc98",
+    "postgres": "postgres@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a",
+    "temporal-auto-setup": "temporalio/auto-setup@sha256:b1edc1e20002d958c8182f2ae08dee877a125083683a627a44917683419ba6a8"
+  },
+  "jars": {
+    "bifrost-gates": {
+      "repo": "bifrost",
+      "path": "gates/target/bifrost-gates.jar",
+      "build": "mvn -q -pl core,sim,gates -am install -DskipTests"
+    },
+    "bifrost-sim": {
+      "repo": "bifrost",
+      "path": "sim/target/bifrost-sim.jar",
+      "build": "mvn -q -pl core,sim,gates -am install -DskipTests"
+    },
+    "muninn": {
+      "repo": "muninn",
+      "path": "target/muninn.jar",
+      "build": "mvn -q package -DskipTests"
+    },
+    "hermod-authoring-api": {
+      "repo": "hermod",
+      "path": "authoring-api/build/install/authoring-api/lib/authoring-api.jar",
+      "build": "./gradlew -q --no-daemon :authoring-api:installDist :opcua:installDist"
+    },
+    "hermod-opcua": {
+      "repo": "hermod",
+      "path": "opcua/build/install/opcua/lib/opcua.jar",
+      "build": "./gradlew -q --no-daemon :authoring-api:installDist :opcua:installDist"
+    },
+    "resequence-twin-control": {
+      "repo": "resequence-twin-lab",
+      "path": "control/target/resequence-twin-control-*.jar",
+      "build": "mvn -q -f control/pom.xml package -DskipTests"
+    }
+  }
+}

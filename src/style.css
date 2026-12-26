@@ -78,6 +78,21 @@ select, .file { font: inherit; color: var(--ink); padding: 8px 10px; border: 1px
 #detail dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 8px 0 0; }
 #detail dt { color: var(--quiet); }
 #detail dd { margin: 0; overflow-wrap: anywhere; }
+#commands[hidden], #incidents[hidden], .modes[hidden] { display: none; }
+#commands ul { list-style: none; margin: 0; padding: 0; }
+#commands li { padding: 8px 0 12px; border-top: 1px solid var(--line); }
+#commands dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 6px 0 16px; }
+#commands li dl { margin-bottom: 0; font-size: 13px; }
+#commands dt { color: var(--quiet); }
+#commands dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.command { display: flex; }
+.command .state { margin-left: auto; font-weight: 600; }
+.command[data-outcome="denied"] .state { color: var(--problem); }
+.command[data-outcome="applied"] .state { color: var(--match); }
+.tag.command { border-left: 3px solid var(--ink); font-weight: 600; z-index: 1001 !important; }
+.tag.command[data-mark="denied"] { background: var(--problem); border-color: var(--problem); color: #fff; }
+.tag.command[data-mark="applied"] { background: var(--match); border-color: var(--match); color: #fff; }
+.tag.boundary { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .tag { background: var(--paper); border: 1px solid var(--line); border-radius: 3px; padding: 1px 7px; font-size: 13px; white-space: nowrap; }
 .tag[data-mark="match"] { border-left: 3px solid var(--match); }
 .tag[data-mark="unknown"] { border-left: 3px solid var(--unknown); }

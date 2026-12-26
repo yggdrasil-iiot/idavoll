@@ -2,14 +2,15 @@
 
 import { type CarAt, type Mode, type Replay, STEP, type State, shortName } from "./replay";
 
-export const SPEED = 30;
+/** modes: whether the reader chooses what to know. Without that choice only what had arrived is shown. */
+export interface PlayerOptions { start: number; speed: number; modes: boolean }
 export const clock = (ms: number): string => new Date(ms).toLocaleTimeString("ko-KR", { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
 export interface Moment { time: number; mode: Mode; state: State; cars: CarAt[]; version: string }
 const MODES: Record<Mode, string> = { hindsight: "사후 분석", observed: "당시 관측" };
 
 export class Player {
-  mode: Mode = "hindsight";
+  mode: Mode;
   private time: number;
   private last = 0;
   private playing = false;
@@ -21,8 +22,10 @@ export class Player {
   private note = document.createElement("p");
   private modes = document.createElement("div");
 
-  constructor(host: HTMLElement, private replay: Replay, start: number, private onMoment: (moment: Moment) => void) {
-    this.time = start;
+  constructor(host: HTMLElement, private replay: Replay, private options: PlayerOptions, private onMoment: (moment: Moment) => void) {
+    this.time = options.start;
+    this.mode = options.modes ? "hindsight" : "observed";
+    this.modes.hidden = !options.modes;
     this.button.type = "button";
     this.button.className = "play";
     Object.assign(this.slider, { type: "range", min: String(replay.from), max: String(replay.to), step: String(STEP) });
@@ -44,7 +47,7 @@ export class Player {
     this.slider.addEventListener("input", () => this.show(+this.slider.value));
     host.replaceChildren(this.button, this.track, this.output, this.modes, this.note);
     this.pause();
-    this.show(start);
+    this.show(options.start);
   }
 
   show(time: number, mode = this.mode): void {
@@ -58,7 +61,7 @@ export class Player {
     const between = moment.cars.filter((c) => c.next).map((c) => shortName(c.unit));
     const known = mode === "hindsight" ? "모든 기록이 도착한 뒤의 판정입니다." : "이 시각까지 도착한 기록만 보여 줍니다.";
     const place = between.length ? `스테이션 사이의 위치는 추정입니다(${between.join(", ")}).` : moment.cars.length ? "" : "이 시각에는 스테이션에 있는 차량 기록이 없습니다.";
-    this.note.textContent = `합성 기록 ${SPEED}배속. ${known} ${place}`;
+    this.note.textContent = `합성 기록 ${this.options.speed === 1 ? "실제 속도" : `${this.options.speed}배속`}. ${known} ${place}`;
     this.onMoment(moment);
   }
 
@@ -93,7 +96,7 @@ export class Player {
     this.button.textContent = "일시 정지";
     const step = (now: number) => {
       if (!this.playing) return;
-      this.show(this.time + Math.max(0, now - this.last) * SPEED);
+      this.show(this.time + Math.max(0, now - this.last) * this.options.speed);
       this.last = now;
       if (this.time >= this.replay.to) this.pause();
       else requestAnimationFrame(step);
