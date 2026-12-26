@@ -93,6 +93,14 @@ python -m scene.export
 
 `public/hall/hall.json`은 저장소에 넣습니다. 다시 만든 결과와 다르면 테스트가 실패합니다.
 
+## 외부 모델
+
+차체는 Daniel Zhabotinsky의 [City Compact '95](https://sketchfab.com/3d-models/122a22d210234596ad23623588d0d166)를 고쳐 씁니다. 라이선스는 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)입니다. 배지와 번호판을 지우고, 조립 상태 네 가지로 나눈 뒤 색을 바꿨습니다. 나머지 건물과 설비 형상은 이 저장소의 코드로 만듭니다.
+
+모델 파일은 저장소에 넣지 않습니다. `python -m scene.export`를 실행하면 정해진 주소에서 파일을 내려받습니다. 내려받은 파일의 SHA-256 값이 `scene/assets.json`과 다르면 실행을 멈춥니다.
+
+외부 모델을 추가할 때는 `scene/assets.json`에 출처, 저자, 라이선스, 해시, 변경 내용을 적어야 합니다. 하나라도 빠지면 테스트가 실패합니다.
+
 ## 예제
 
 `public/examples/line2.usda`는 설비 다섯 개로 구성한 가상 라인입니다. 실제 공장이 아닙니다.

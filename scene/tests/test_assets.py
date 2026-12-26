@@ -11,9 +11,9 @@ from scene.equipment import MACHINES
 from scene.kit import KIT, MATERIALS, placements
 
 ROOT = Path(__file__).parents[2]
-FOLDER = ROOT / "public" / "assets" / "third-party"
+FOLDER = ROOT / "scene" / "third-party"
 LICENSES = {"CC0-1.0", "CC-BY-4.0", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "MIT"}
-FIELDS = {"file", "title", "author", "source", "license", "retrieved", "originalSha256", "sha256", "changes"}
+FIELDS = {"file", "title", "author", "source", "license", "retrieved", "download", "sha256", "changes"}
 MODELS = {".glb", ".gltf", ".fbx", ".obj", ".usdc", ".usdz", ".hdr", ".exr", ".ktx2"}
 
 
@@ -30,6 +30,8 @@ def problems(record: dict, root: Path = ROOT) -> list[str]:
             found.append(f"{name}: missing {missing}")
         elif entry["license"] not in LICENSES:
             found.append(f"{name}: license {entry['license']} is not allowed")
+        elif not entry["download"].startswith("https://"):
+            found.append(f"{name}: downloads only over https")
         elif not (root / name).is_file():
             found.append(f"{name}: no such file")
         elif hashlib.sha256((root / name).read_bytes()).hexdigest() != entry["sha256"]:
@@ -44,12 +46,12 @@ def test_every_third_party_file_is_recorded():
 def test_models_live_only_in_the_third_party_folder():
     ignored = {"node_modules", "dist", ".venv", ".git"}
     stray = [p for p in ROOT.rglob("*") if p.suffix.lower() in MODELS and not ignored & set(p.relative_to(ROOT).parts)
-             and FOLDER not in p.parents and p != ROOT / "public" / "hall" / "hall.glb"]
+             and FOLDER not in p.parents and p.parent != ROOT / "public" / "hall"]
     assert stray == []
 
 
-ENTRY = {"file": "public/assets/third-party/x/a.glb", "title": "A", "author": "B", "source": "https://example.com", "license": "CC-BY-4.0",
-         "retrieved": "2026-12-26", "originalSha256": "0", "sha256": hashlib.sha256(b"model").hexdigest(), "changes": "none"}
+ENTRY = {"file": "scene/third-party/x/a.glb", "title": "A", "author": "B", "source": "https://example.com", "license": "CC-BY-4.0",
+         "retrieved": "2026-12-26", "download": "https://example.com/a.glb", "sha256": hashlib.sha256(b"model").hexdigest(), "changes": "none"}
 
 
 @pytest.fixture
@@ -66,7 +68,7 @@ def test_a_complete_record_passes(repository):
 
 @pytest.mark.parametrize(("change", "message"), [
     ({"file": None}, "not recorded"), ({"author": ""}, "missing ['author']"), ({"license": "CC-BY-NC-4.0"}, "not allowed"),
-    ({"sha256": "1" * 64}, "hash differs"), ({"file": "public/assets/third-party/x/b.glb"}, "no such file"),
+    ({"sha256": "1" * 64}, "hash differs"), ({"download": "http://example.com/a.glb"}, "only over https"), ({"file": "scene/third-party/x/b.glb"}, "no such file"),
 ])
 def test_an_incomplete_record_is_reported(repository, change, message):
     assert message in "\n".join(problems({"thirdParty": [copy.copy(ENTRY) | change]}, repository))

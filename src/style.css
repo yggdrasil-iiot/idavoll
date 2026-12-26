@@ -12,7 +12,9 @@ aside { background: var(--paper); border-left: 1px solid var(--line); padding: 2
 h1 { font-size: 20px; margin: 0; }
 h2 { font-size: 16px; margin: 0 0 4px; }
 p { margin: 0; }
-header p, .quiet { color: var(--quiet); }
+header p, .quiet, footer { color: var(--quiet); }
+footer { margin-top: auto; font-size: 12px; }
+footer a { color: inherit; }
 #open { display: grid; gap: 10px; }
 #open label { display: grid; gap: 4px; font-size: 13px; color: var(--quiet); }
 select, .file { font: inherit; color: var(--ink); padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); }

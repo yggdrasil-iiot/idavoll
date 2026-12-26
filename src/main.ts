@@ -1,7 +1,7 @@
 import "./style.css";
 import type { Object3D } from "three";
 import { type Definition, type Mark, type Report, type Row, type View, headline, parseReport, sha256, viewOf } from "./report";
-import { checkHall, findExported, openHall } from "./hall";
+import { checkHall, findExported, openBodies, openHall } from "./hall";
 import { findPrim, openScene, paint } from "./scene";
 import { Stage } from "./stage";
 import { viewNamed } from "./views";
@@ -123,15 +123,16 @@ async function fetched(path: string): Promise<Uint8Array<ArrayBuffer>> {
 }
 
 type Bytes = Uint8Array<ArrayBuffer>;
-type Four = [Bytes, Bytes, Bytes, Bytes];
+type Five = [Bytes, Bytes, Bytes, Bytes, Bytes];
 
 function openExample(name: string): void {
   void open(async () => {
-    const [scene, report, index, glb] = await Promise.all(
-      ["examples/line2.usda", `examples/${name}.json`, "hall/hall.json", "hall/hall.glb"].map(fetched)) as Four;
+    const [scene, report, index, glb, car] = await Promise.all(
+      ["examples/line2.usda", `examples/${name}.json`, "hall/hall.json", "hall/hall.glb", "hall/car.glb"].map(fetched)) as Five;
     const text = new TextDecoder();
-    await checkHall(text.decode(index), scene, glb);
-    return { scene, report: text.decode(report), root: await openHall(glb), find: findExported, hall: true };
+    const { bodies } = await checkHall(text.decode(index), scene, glb, car);
+    const [root, cars] = await Promise.all([openHall(glb), openBodies(car, bodies)]);
+    return { scene, report: text.decode(report), root: root.add(cars), find: findExported, hall: true };
   }, true);
 }
 

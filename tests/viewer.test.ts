@@ -1,10 +1,11 @@
 // Real files throughout: the example scene and the reports check_binding wrote for it.
 
 import { readFileSync } from "node:fs";
-import { type Mesh, type MeshStandardMaterial, type Object3D, Texture } from "three";
+import { BoxGeometry, Group, type InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, type Object3D, Texture, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { type Report, headline, parseReport, sha256, viewOf } from "../src/report";
-import { checkHall, findExported, openHall } from "../src/hall";
+import { placeBodies } from "../src/cars";
+import { type HallIndex, checkHall, findExported, openHall } from "../src/hall";
 import { COLORS, findPrim, openScene, paint } from "../src/scene";
 
 const file = (name: string) => new Uint8Array(readFileSync(new URL(`../public/examples/${name}`, import.meta.url)));
@@ -146,10 +147,10 @@ describe("prims", () => {
 
 describe("the exported hall", () => {
   const hall = (name: string) => new Uint8Array(readFileSync(new URL(`../public/hall/${name}`, import.meta.url)));
-  const [index, glb] = [new TextDecoder().decode(hall("hall.json")), hall("hall.glb")];
+  const [index, glb, car] = [new TextDecoder().decode(hall("hall.json")), hall("hall.glb"), hall("car.glb")];
 
   it("draws every judged machine of both examples", async () => {
-    const listed = (await checkHall(index, scene, glb)).equipment;
+    const listed = (await checkHall(index, scene, glb, car)).equipment;
     for (const name of ["revised.json", "republished.json"]) {
       const r = report(undefined, name);
       expect(listed.map((e) => [e.equipmentInstanceId, [e.primPath]]).sort())
@@ -178,9 +179,38 @@ describe("the exported hall", () => {
 
   it("is refused when the layer, the GLB or the index is another one", async () => {
     const changed = (b: Uint8Array) => new Uint8Array([...b, 10]);
-    await expect(checkHall(index, changed(scene), glb)).rejects.toThrow("결속 레이어");
-    await expect(checkHall(index, scene, changed(glb))).rejects.toThrow("형상 파일");
-    await expect(checkHall(index.replace("idavoll-scene", "other"), scene, glb)).rejects.toThrow("색인");
+    await expect(checkHall(index, changed(scene), glb, car)).rejects.toThrow("결속 레이어");
+    await expect(checkHall(index, scene, changed(glb), car)).rejects.toThrow("형상 파일");
+    await expect(checkHall(index, scene, glb, changed(car))).rejects.toThrow("형상 파일");
+    await expect(checkHall(index.replace("idavoll-scene", "other"), scene, glb, car)).rejects.toThrow("색인");
+  });
+});
+
+describe("car bodies", () => {
+  const model = new Group();
+  for (const state of ["painted", "finished"]) {
+    const part = new Group();
+    part.userData.state = state;
+    part.add(new Mesh(new BoxGeometry(), new MeshStandardMaterial({ name: "Paint" })), new Mesh(new BoxGeometry(), new MeshStandardMaterial({ name: "Glass" })));
+    model.add(part);
+  }
+  const at = (state: string, x: number) => ({ state, position: [x, 1, 2] as [number, number, number], color: [0.1, 0.2, 0.3] as [number, number, number] });
+
+  it("draws every body of a state together, where and in the colour the list says", () => {
+    const meshes = placeBodies(model, [at("painted", 3), at("painted", 7)]).children as InstancedMesh[];
+    expect(meshes.map((m) => m.count)).toEqual([2, 2]);
+    const matrix = new Matrix4();
+    meshes[0]!.getMatrixAt(1, matrix);
+    expect(new Vector3().setFromMatrixPosition(matrix).toArray()).toEqual([7, 1, 2]);
+    expect([...meshes[0]!.instanceColor!.array.slice(3)].map((v) => +v.toFixed(2))).toEqual([0.1, 0.2, 0.3]);
+    expect(meshes[1]!.instanceColor).toBeNull();
+  });
+
+  it("uses only states the model has", () => {
+    const states = readFileSync(new URL("../scene/car.py", import.meta.url), "utf8");
+    const bodies = (JSON.parse(readFileSync(new URL("../public/hall/hall.json", import.meta.url), "utf8")) as HallIndex).bodies;
+    expect(bodies.length).toBeGreaterThan(0);
+    for (const { state } of bodies) expect(states).toContain(`"${state}": (`);
   });
 });
 

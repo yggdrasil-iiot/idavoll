@@ -8,6 +8,8 @@ __pycache__/
 .DS_Store
 Thumbs.db
 # Built from the USD layers by python -m scene.export; hall.json pins its hash.
-public/hall/hall.glb
+public/hall/*.glb
 # Built from scene/kit.py by the same command.
 scene/hall/kit/
+# Fetched by the same command; scene/assets.json has the source and hash.
+scene/third-party/

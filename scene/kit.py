@@ -58,6 +58,7 @@ HALL = "/World/Hall"
 
 # The judged layer draws its scene with plain boxes; they stay in the file and are not rendered.
 PLACEHOLDERS = ["/World/Building/Floor", "/World/Building/Conveyor",
+                *(f"/World/Building/{part}{n}" for n in (1, 2, 3) for part in ("Body", "Cabin")),
                 *(f"/World/Line2/Station{n}/{part}" for n in (1, 2, 3) for part in ("PostLeft", "PostRight", "Beam", "Panel")),
                 *(f"/World/Line2/Tools/Nutrunner{n}/{part}" for n in (1, 2) for part in ("Arm", "Column", "Head"))]
 
@@ -224,6 +225,32 @@ def _supplies():
 
 
 LANES = (-9.0, -5.6, -2.2, 1.2)
+STAND = (-20.5, -11.4)  # a bare body kept as a reference
+SEAT = 0.149  # from the foot of a skid to where the wheels of the body on it would touch the ground
+
+# Linear paint colours. None is near a judgement colour.
+PAINTS = [(0.62, 0.63, 0.62), (0.3, 0.32, 0.33), (0.022, 0.024, 0.027), (0.035, 0.1, 0.075), (0.21, 0.018, 0.022), (0.42, 0.38, 0.3)]
+
+
+def bodies() -> Iterator[dict]:
+    """Where the viewer puts car bodies, and in which state. They are not part of the USD layers, because they move."""
+    def body(state: str, x: float, y: float, z: float, paint: int) -> dict:
+        return {"state": state, "position": [round(x, 4), round(y, 4), z], "color": list(PAINTS[paint % len(PAINTS)])}
+
+    for i, x in enumerate(STATIONS):
+        yield body("doors-off", x, SKID_HEIGHT + SEAT, 0, i)
+    for i, x in enumerate((13.0, 19.5)):
+        yield body("doors-off" if i == 0 else "finished", x, SKID_HEIGHT + SEAT, 0, i + 3)
+    for lane, i, x, z in _stored():
+        yield body("painted", x, SKID_HEIGHT + SEAT, z, lane * 5 + i * 3)
+    yield body("welded", STAND[0], SEAT, STAND[1], 0)
+
+
+def _stored() -> Iterator[tuple[int, int, float, float]]:
+    for lane, z in enumerate(LANES):
+        for i in range(4):
+            if (lane, i) != (2, 3):
+                yield lane, i, -38.2 + 4.9 * i, z
 
 
 def _storage():
@@ -232,9 +259,9 @@ def _storage():
         for i in range(6):
             x = -39.4 + 3.25 * i
             yield "RollerBed", HALL, (x, 0, z), 0
-        for i in range(4):
-            if (lane, i) != (2, 3):
-                yield "Skid", HALL, (-38.2 + 4.9 * i, SKID_HEIGHT, z), 0
+    for _, _, x, z in _stored():
+        yield "Skid", HALL, (x, SKID_HEIGHT, z), 0
+    yield "Skid", HALL, (STAND[0], 0, STAND[1]), 0
     yield "Lift", HALL, (-17.2, 0, 0), 0
     yield "RollerBed", HALL, (-17.2, 0, 0), 0
     for i in range(12):
