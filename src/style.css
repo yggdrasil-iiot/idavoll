@@ -37,6 +37,8 @@ select, .file { font: inherit; color: var(--ink); padding: 8px 10px; border: 1px
 #detail dt { color: var(--quiet); }
 #detail dd { margin: 0; overflow-wrap: anywhere; }
 .tag { background: var(--paper); border: 1px solid var(--line); border-radius: 3px; padding: 1px 7px; font-size: 13px; white-space: nowrap; }
+.tag[data-mark="match"] { border-left: 3px solid var(--match); }
+.tag[data-mark="unknown"] { border-left: 3px solid var(--unknown); }
 .tag[data-mark="problem"] { background: var(--problem); border-color: var(--problem); color: #fff; font-weight: 600; }
 /* CSS2DRenderer writes z-index inline, by distance. */
 .tag[data-mark="problem"] { z-index: 1000 !important; }

@@ -1,6 +1,6 @@
 // The 3D view: camera, light, labels and picking. Draws only when something changed.
 
-import { Box3, Color, DirectionalLight, HemisphereLight, type Object3D, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3,
+import { Box3, Box3Helper, Color, DirectionalLight, HemisphereLight, type Object3D, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3,
   WebGLRenderer } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { CSS2DObject, CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js";
@@ -16,6 +16,7 @@ export class Stage {
   private placed: Placed[] = [];
   private content: Object3D[] = [];
   private tags = new Map<string, HTMLElement[]>();
+  private outlines = new Map<string, Box3Helper[]>();
 
   constructor(private host: HTMLElement) {
     this.scene.background = new Color(0xe9edef);
@@ -40,6 +41,7 @@ export class Stage {
     this.scene.remove(...this.content);
     this.labels.domElement.replaceChildren();
     this.tags.clear();
+    this.outlines.clear();
     this.placed = placed;
     this.content = root ? [root] : [];
     if (root) {
@@ -56,8 +58,12 @@ export class Stage {
         // Above a tall machine, below what hangs from it, so the labels of the two stay apart.
         tag.position.set((box.min.x + box.max.x) / 2, box.min.y > 0.5 ? box.min.y - 0.35 : box.max.y + 0.35, (box.min.z + box.max.z) / 2);
         this.scene.add(tag);
-        this.content.push(tag);
+        const outline = new Box3Helper(box, 0x1d2529);
+        outline.visible = false;
+        this.scene.add(outline);
+        this.content.push(tag, outline);
         const id = row.equipment.equipmentInstanceId;
+        this.outlines.set(id, [...(this.outlines.get(id) ?? []), outline]);
         this.tags.set(id, [...(this.tags.get(id) ?? []), element]);
       }
     }
@@ -67,6 +73,8 @@ export class Stage {
 
   select(equipmentId: string | null): void {
     for (const [id, elements] of this.tags) for (const e of elements) e.classList.toggle("selected", id === equipmentId);
+    for (const [id, boxes] of this.outlines) for (const b of boxes) b.visible = id === equipmentId;
+    this.draw();
   }
 
   private frame(root: Object3D): void {

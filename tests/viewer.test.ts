@@ -1,9 +1,9 @@
 // Real files throughout: the example scene and the reports check_binding wrote for it.
 
 import { readFileSync } from "node:fs";
-import { type Mesh, type MeshStandardMaterial, type Object3D } from "three";
+import { type Mesh, type MeshStandardMaterial, type Object3D, Texture } from "three";
 import { describe, expect, it } from "vitest";
-import { type Report, parseReport, sha256, viewOf } from "../src/report";
+import { type Report, headline, parseReport, sha256, viewOf } from "../src/report";
 import { COLORS, findPrim, openScene, paint } from "../src/scene";
 
 const file = (name: string) => new Uint8Array(readFileSync(new URL(`../public/examples/${name}`, import.meta.url)));
@@ -27,13 +27,13 @@ const colors = (prim: Object3D) => {
 };
 
 describe("the two examples", () => {
-  it("paints only nutrunner2 as a problem after the revision", () => {
-    const root = openScene(scene);
+  it("tints only nutrunner2 after the revision", () => {
+    const [root, untouched] = [openScene(scene), openScene(scene)];
     const { placed, absent } = paint(root, view(report()).rows);
     expect(absent).toEqual([]);
     expect(placed.filter((p) => p.row.mark === "problem").map((p) => p.path)).toEqual([TOOL2]);
     expect(colors(findPrim(root, TOOL2)!)).toEqual([COLORS.problem]);
-    for (const p of placed.filter((p) => p.path !== TOOL2)) expect(colors(p.prim)).toEqual([COLORS.match]);
+    for (const p of placed.filter((p) => p.path !== TOOL2)) expect(colors(p.prim)).toEqual(colors(findPrim(untouched, p.path)!));
     expect(placed).toHaveLength(5);
   });
 
@@ -47,6 +47,45 @@ describe("the two examples", () => {
     const [root, untouched] = [openScene(scene), openScene(scene)];
     paint(root, view(report()).rows);
     expect(colors(findPrim(root, "/World/Building")!)).toEqual(colors(findPrim(untouched, "/World/Building")!));
+  });
+});
+
+describe("materials", () => {
+  const meshes = (o: Object3D) => { const out: Mesh[] = []; o.traverse((c) => { if ((c as Mesh).isMesh) out.push(c as Mesh); }); return out; };
+
+  it("keep their texture and roughness when tinted, and the shared original stays as it was", () => {
+    const root = openScene(scene);
+    const mesh = meshes(findPrim(root, TOOL2)!)[0]!;
+    const original = mesh.material as MeshStandardMaterial;
+    original.map = new Texture();
+    original.roughness = 0.123;
+    const before = original.color.getHex();
+    paint(root, view(report()).rows);
+    const now = mesh.material as MeshStandardMaterial;
+    expect([now.map, now.roughness, now.color.getHex()]).toEqual([original.map, 0.123, COLORS.problem]);
+    expect(original.color.getHex()).toBe(before);
+  });
+
+  it("of matching equipment are the very objects the scene brought", () => {
+    const root = openScene(scene);
+    const before = meshes(root).map((m) => m.material);
+    paint(root, view(report(undefined, "republished.json")).rows);
+    expect(meshes(root).every((m, i) => m.material === before[i])).toBe(true);
+  });
+});
+
+describe("the headline", () => {
+  const good = () => report(undefined, "republished.json");
+
+  it("claims a full match only when every judged prim was drawn", () => {
+    expect(headline(good(), view(good()), 0)).toEqual(["match", "모든 설비가 승인된 정의와 일치합니다"]);
+    const [mark, title] = headline(good(), view(good()), 1);
+    expect(mark).toBe("unknown");
+    expect(title).toContain("표시 미완료");
+  });
+
+  it("still reports a problem first when a prim is not drawn", () => {
+    expect(headline(report(), view(report()), 1)).toEqual(["problem", "설비 1대가 승인된 정의와 다릅니다"]);
   });
 });
 
