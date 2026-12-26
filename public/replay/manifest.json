@@ -20,6 +20,7 @@
     "mfg.occupancy/2.jsonl": "139794bb4d0e5e4cdcd074e602782d4e3a0ae965859d5892172d1764c19e586b",
     "quality.incidents/1.jsonl": "ffc9e2944afa07efb6ee173c26a56f8e026c973c631d7d03e0d19389dfccb726",
     "quality.incidents/5.jsonl": "19c884c1fe19e06ea9045675b089b3d959e627cf7bd6bbb509c18fa4802a40d1",
-    "scenario.lock.json": "1996a266daf07726c279f71212b041afd0f6adac8809d1f42ba31e651465cb52"
+    "scenario.lock.json": "1996a266daf07726c279f71212b041afd0f6adac8809d1f42ba31e651465cb52",
+    "stage2.json": "3ecc7d368e7ff86a3f8a2473becfad51c333be77213f7c2d74f8c49f29c8d631"
   }
 }

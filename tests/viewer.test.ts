@@ -6,7 +6,8 @@ import { describe, expect, it, vi } from "vitest";
 import { type Report, headline, parseReport, sha256, viewOf } from "../src/report";
 import { Fleet, placeBodies } from "../src/cars";
 import { type Label, fitting } from "../src/labels";
-import { type Visit, carsAt, parseReplay } from "../src/replay";
+import { rowsOf } from "../src/incidents";
+import { type Mode, Replay, STEP, type State, apply, emptyState, parseEvents } from "../src/replay";
 import { STOPS, nameIn } from "../src/views";
 import { type HallIndex, checkHall, findExported, openHall } from "../src/hall";
 import { COLORS, findPrim, openScene, paint } from "../src/scene";
@@ -192,42 +193,87 @@ describe("the exported hall", () => {
   });
 });
 
-describe("the replay of recorded visits", () => {
-  const text = new TextDecoder().decode(file("line2-visits.json"));
-  const raw = (JSON.parse(text) as { visits: Visit[] }).visits;
-  const replay = parseReplay(text);
-  const inStation = (time: number) => carsAt(replay, time).filter((c) => !c.next);
+describe("the replay", () => {
+  const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf-8");
+  const scenario = JSON.parse(read("replay/sources/stage2.json")) as { T0: number; visits: { unit: string; station: string; enter: number; leave: number }[] };
+  const T0 = scenario.T0;
+  const events = parseEvents(read("public/replay/line2.jsonl"));
+  const replay = new Replay(events);
+  const affected = (state: State, id: string) => [...(state.verdicts.get(id) ?? [])].filter(([, v]) => v.status === "affected-candidate").map(([unit]) => unit.slice(-3)).sort();
+  /** What a reader of the whole record gets who looks only at lines that had arrived. */
+  const fresh = (time: number) => {
+    const state = emptyState();
+    for (const e of events.filter((e) => e.known <= time)) apply(state, e);
+    return state;
+  };
 
-  it("has eight cars and sixteen visits", () => {
-    expect(replay.units.size).toBe(8);
-    expect([...replay.units.values()].flat()).toHaveLength(16);
-  });
-
-  it("has only car 004 at 1,250,000, at station 2", () => {
-    expect(carsAt(replay, 1_250_000)).toEqual([{ unit: "UNIT0000000000004", station: "synthetic-site:line2:station2", next: null, fraction: 0 }]);
-  });
-
-  it("puts a car in a station exactly when a visit says so", () => {
-    for (let t = replay.from - 5000; t <= replay.to + 5000; t += 1000) {
-      const recorded = raw.filter((v) => v.enter <= t && t < v.leave).map((v) => `${v.unit} ${v.station}`).sort();
-      expect(inStation(t).map((c) => `${c.unit} ${c.station}`).sort()).toEqual(recorded);
+  it("gives the same at 1,000 random moments as playing up to them", () => {
+    let seed = 1;
+    const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+    const jumping = new Replay(events);
+    const moments = Array.from({ length: 1000 }, () => replay.from - 60_000 + random() * (replay.to - replay.from + 120_000));
+    const jumped = new Map(moments.map((t) => [t, structuredClone(jumping.at(t, "observed"))]));
+    const playing = new Replay(events);
+    for (const t of [...moments].sort((a, b) => a - b)) {
+      const played = playing.at(t, "observed");
+      expect(jumped.get(t)).toEqual(played);
+      expect(played.state).toEqual(fresh(t));
     }
   });
 
-  it("estimates only between two visits of the same car, and hides it before the first and after the last", () => {
-    const one = (t: number) => carsAt(replay, t).find((c) => c.unit === "UNIT0000000000001");
-    expect(one(599_999)).toBeUndefined();
-    expect(one(675_000)).toEqual({ unit: "UNIT0000000000001", station: "synthetic-site:line2:station1", next: "synthetic-site:line2:station2", fraction: 0.5 });
-    expect(one(840_000)).toBeUndefined();
-    expect(carsAt(replay, replay.to)).toEqual([]);
+  it("shows only car 004 at 1,250,000, at station 2, in both modes", () => {
+    for (const mode of ["observed", "hindsight"] as const) {
+      expect(replay.at(T0 + 1_250_000, mode).cars).toEqual([{ unit: "UNIT0000000000004", station: "synthetic-site:line2:station2", next: null, fraction: 0 }]);
+    }
   });
 
-  it("refuses a record whose visits overlap or end before they begin", () => {
-    const [first] = raw;
-    const wrong = (visits: Visit[]) => () => parseReplay(JSON.stringify({ scenarioVersion: 1, T0: 0, visits }));
-    expect(wrong([first!, { ...first!, enter: first!.leave - 1, leave: first!.leave + 9 }])).toThrow("어긋납니다");
-    expect(wrong([{ ...first!, leave: first!.enter }])).toThrow("어긋납니다");
-    expect(wrong([])).toThrow("읽을 수 없습니다");
+  it("puts a car in a station exactly when a visit says so", () => {
+    for (let t = T0 + 595_000; t <= T0 + 1_925_000; t += 1000) {
+      const recorded = scenario.visits.filter((v) => T0 + v.enter <= t && t < T0 + v.leave).map((v) => `${v.unit} ${v.station}`).sort();
+      expect(replay.at(t, "hindsight").cars.filter((c) => !c.next).map((c) => `${c.unit} ${c.station}`).sort()).toEqual(recorded);
+    }
+  });
+
+  it("estimates a place between two visits only with hindsight", () => {
+    const one = (t: number, mode: Mode) => replay.at(T0 + t, mode).cars.find((c) => c.unit === "UNIT0000000000001");
+    expect(one(675_000, "hindsight")).toMatchObject({ next: "synthetic-site:line2:station2", fraction: 0.5 });
+    expect(one(675_000, "observed")).toBeUndefined();
+    expect(one(840_000, "hindsight")).toBeUndefined();
+  });
+
+  it("tells the three incidents as Forseti recorded them", () => {
+    const at = (t: number, id: string) => affected(replay.at(T0 + t, "observed").state, id);
+    expect(replay.at(T0 + 1_249_999, "observed").state.incidents.size).toBe(0);
+    expect(replay.at(T0 + 2_399_999, "observed").state.incidents.has("inc-1")).toBe(false);
+    expect(at(2_401_000, "inc-1")).toEqual(["001", "003", "005"]);
+    expect(at(2_499_000, "inc-2")).toEqual(["003", "005", "007"]);
+    expect(at(2_521_000, "inc-2")).toEqual(["003", "005"]);
+    expect(at(2_401_000, "inc-3")).toEqual(["002", "003", "006"]);
+    expect(at(2_641_000, "inc-3")).toEqual([]);
+    expect(affected(replay.at(replay.from, "hindsight").state, "inc-1")).toEqual(["001", "003", "005"]);
+  });
+
+  it("leads every marked car to its line in the record and to a visit", () => {
+    for (const { id, cars } of rowsOf(replay.all)) {
+      for (const car of cars.filter((c) => c.status === "affected-candidate")) {
+        const line = JSON.parse(read(`replay/sources/${car.origin.file}`).split("\n")[car.origin.line - 1]!) as { key: object; value: { body: { status: string } } };
+        expect(line.key).toMatchObject({ incidentId: id, unitId: car.unit });
+        expect(line.value.body.status).toBe(car.status);
+        expect(car.visit).toMatchObject({ unit: car.unit, station: "synthetic-site:line2:station1" });
+      }
+    }
+  });
+
+  it("ends on a slider step at which every event has arrived", () => {
+    expect((replay.to - replay.from) % STEP).toBe(0);
+    expect(replay.at(replay.to, "observed").state).toEqual(replay.all);
+  });
+
+  it("refuses lines that it cannot read or that are out of order", () => {
+    const lines = read("public/replay/line2.jsonl").trim().split("\n");
+    expect(() => parseEvents([...lines].reverse().join("\n"))).toThrow("순서");
+    expect(() => parseEvents(lines[0]!.replace("visit.arrived", "visit.guessed"))).toThrow("읽을 수 없습니다");
+    expect(() => parseEvents("")).toThrow("순서");
   });
 });
 

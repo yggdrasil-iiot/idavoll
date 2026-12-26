@@ -41,6 +41,7 @@ def collect(recording: Path, run: Path, lock: Path, out: Path = SOURCES) -> None
         shutil.copyfile(source, out / name)
 
     keep(lock, "scenario.lock.json")
+    keep(lock.with_name("stage2.json"), "stage2.json")
     keep(recording / "manifest.json", "manifest.json")
     for topic in ("mfg.occupancy", "quality.incidents"):
         for file in sorted((recording / topic).glob("*.jsonl")):

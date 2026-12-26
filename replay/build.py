@@ -18,7 +18,7 @@ from .collect import SOURCES, lines
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "public" / "replay"
-SCENARIO = ROOT / "public" / "examples" / "line2-visits.json"
+SCENARIO = SOURCES / "stage2.json"
 FORSETI = "https://github.com/yggdrasil-iiot/forseti"
 COMMIT = "1e398a2"
 ACTIONS = {"arriving": "arrived", "departing": "departed"}
@@ -91,7 +91,7 @@ def build(sources: Path = SOURCES, out: Path = OUT) -> dict:
     scenario_bytes = SCENARIO.read_bytes()
     scenario = json.loads(scenario_bytes)
     if json.loads((sources / "scenario.lock.json").read_text(encoding="utf-8"))["scenarioSha256"] != sha256(scenario_bytes).hexdigest():
-        raise SystemExit("the visits example is not the scenario of this recording")
+        raise SystemExit("stage2.json is not the scenario of this recording")
     order = {"visit.departed": 0, "visit.arrived": 1, "incident.revised": 2, "verdict.recorded": 3}
     events = [*visits(sources), *incidents(sources, scenario), *verdicts(sources)]
     events.sort(key=lambda e: (e["knownat"], order[e["type"].split(".", 2)[2].rsplit(".", 1)[0]], e["sourcefile"], e["sourceline"]))

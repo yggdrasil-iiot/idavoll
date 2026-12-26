@@ -1,11 +1,12 @@
 // The 3D view: camera, light, labels and picking. Draws only when something changed.
 
-import { Box3, Box3Helper, Color, DirectionalLight, HemisphereLight, Mesh, NeutralToneMapping, type Object3D, PCFShadowMap, PerspectiveCamera,
-  PMREMGenerator, Raycaster, Scene, Vector2, Vector3, WebGLRenderer } from "three";
+import { Box3, Box3Helper, Color, DirectionalLight, HemisphereLight, Mesh, MeshBasicMaterial, NeutralToneMapping, type Object3D, PCFShadowMap, Path, PerspectiveCamera,
+  PMREMGenerator, Raycaster, Scene, Shape, ShapeGeometry, Vector2, Vector3, WebGLRenderer } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { CSS2DObject, CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js";
 import type { Fleet } from "./cars";
+import { verdictText } from "./incidents";
 import { fitting } from "./labels";
 import type { Mark } from "./report";
 import type { Placed } from "./scene";
@@ -15,6 +16,15 @@ import type { View } from "./views";
 const OVERHEAD = /^(Roof|Truss|Purlin|Luminaire|BackWall|EndWall|Duct|CableTray)/;
 /** Storage behind the line. Its shadows fall away from every view, and it has a large share of the triangles. */
 const BEHIND = /^Pallet/;
+
+function carFrame(): Mesh {
+  const [x, z, border] = [2.25, 1.12, 0.13];
+  const corners = (a: number, b: number) => [new Vector2(-a, -b), new Vector2(a, -b), new Vector2(a, b), new Vector2(-a, b)];
+  const shape = new Shape(corners(x, z));
+  shape.holes.push(new Path(corners(x - border, z - border)));
+  const frame = new Mesh(new ShapeGeometry(shape).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: 0xc2185b, toneMapped: false }));
+  return frame;
+}
 
 export class Stage {
   onPick: (equipmentId: string) => void = () => {};
@@ -29,6 +39,8 @@ export class Stage {
   private tags: { id: string; mark: Mark; object: CSS2DObject; element: HTMLElement }[] = [];
   private carTags = new Map<string, CSS2DObject>();
   private carPlaces = "";
+  /** Marks on the floor of the conveyor around cars that may be affected. */
+  private frames = Array.from({ length: 3 }, () => carFrame());
   private selected: string | null = null;
   private flight = 0;
   private outlines = new Map<string, Box3Helper[]>();
@@ -77,7 +89,8 @@ export class Stage {
     this.placed = placed;
     this.content = root ? [root] : [];
     if (root) {
-      this.scene.add(root);
+      this.scene.add(root, ...this.frames);
+      for (const frame of this.frames) frame.visible = false;
       root.updateMatrixWorld(true);
       for (const { row, meshes } of placed) {
         const box = new Box3();
@@ -106,7 +119,7 @@ export class Stage {
   }
 
   /** Puts the cars of the line where the replay has them. An estimated place is marked on the label. */
-  showCars(fleet: Fleet, cars: { unit: string; name: string; estimated: boolean; x: number; z: number }[]): void {
+  showCars(fleet: Fleet, cars: { unit: string; name: string; verdict: string | null; estimated: boolean; x: number; z: number }[]): void {
     fleet.place(cars);
     for (const [unit, tag] of this.carTags) {
       if (cars.some((c) => c.unit === unit)) continue;
@@ -114,7 +127,12 @@ export class Stage {
       this.carTags.delete(unit);
       this.tags = this.tags.filter((t) => t.object !== tag);
     }
-    for (const { unit, name, estimated, x, z } of cars) {
+    this.frames.forEach((frame, i) => {
+      const car = cars.filter((c) => c.verdict === "affected-candidate")[i];
+      frame.visible = Boolean(car);
+      if (car) frame.position.set(car.x, 0.66, car.z);
+    });
+    for (const { unit, name, verdict, estimated, x, z } of cars) {
       let tag = this.carTags.get(unit);
       if (!tag) {
         const element = document.createElement("div");
@@ -128,6 +146,10 @@ export class Stage {
       }
       tag.position.set(x, 2.25, z);
       tag.element.classList.toggle("estimated", estimated);
+      tag.element.dataset.verdict = verdict ?? "";
+      tag.element.textContent = [name, verdict && verdict !== "not-affected-within-scope" ? verdictText(verdict) : "", estimated ? "위치 추정" : ""].filter(Boolean).join(" · ");
+      // Only for the order in which labels get room.
+      this.tags.find((t) => t.object === tag)!.mark = verdict === "affected-candidate" ? "problem" : "none";
     }
     // Shadows cost about as much as the picture, so they are drawn again only when a car moved.
     const places = cars.map((c) => `${c.unit} ${c.x} ${c.z}`).join();
