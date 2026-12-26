@@ -7,3 +7,5 @@ __pycache__/
 *.tsbuildinfo
 .DS_Store
 Thumbs.db
+# Built from the USD layers by python -m scene.export; hall.json pins its hash.
+public/hall/hall.glb

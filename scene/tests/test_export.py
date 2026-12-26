@@ -1,0 +1,69 @@
+"""The exporter must refuse a scene whose other layers change the binding, and its output must be repeatable."""
+
+import shutil
+
+import pytest
+from pxr import Sdf, Usd
+
+from scene.export import BINDING, OUT, STAGE, ExportError, export, index_bytes
+
+TOOL2 = "/World/Line2/Tools/Nutrunner2"
+ID = "yggdrasil:equipmentInstanceId"
+
+
+def build(tmp_path, change=lambda stage: None):
+    """The binding layer as it is, under a stronger layer that change() writes to."""
+    binding = tmp_path / "line2.usda"
+    shutil.copyfile(BINDING, binding)
+    root = Sdf.Layer.CreateNew(str(tmp_path / "root.usda"))
+    root.subLayerPaths = ["./line2.usda"]
+    root.defaultPrim = "World"
+    root.Save()
+    stage = Usd.Stage.Open(root)
+    change(stage)
+    root.Save()
+    return export(tmp_path / "root.usda", binding)
+
+
+def test_the_committed_index_is_current():
+    """The GLB is not committed; the index pins the bytes every machine must build."""
+    _, index = export()
+    assert (OUT / "hall.json").read_bytes() == index_bytes(index)
+
+
+def test_two_builds_give_the_same_bytes():
+    assert export() == export()
+
+
+def test_an_unchanged_layer_is_accepted(tmp_path):
+    _, index = build(tmp_path)
+    assert len(index["equipment"]) == 5
+
+
+def _set(path, name, value):
+    return lambda stage: stage.GetPrimAtPath(path).GetAttribute(name).Set(value)
+
+
+def _add_id(stage):
+    stage.DefinePrim("/World/Extra", "Xform").CreateAttribute(ID, Sdf.ValueTypeNames.String).Set("station9")
+
+
+@pytest.mark.parametrize(("change", "message"), [
+    (_set(TOOL2, ID, "nutrunner1"), "changes the equipment id"),
+    (_set(TOOL2, "xformOp:translate", (0, 0, 0)), "moves"),
+    (_set("/World", "yggdrasil:authoredRelease:version", "9.0.0"), "authored against"),
+    (_add_id, "adds or removes"),
+    (lambda s: s.GetPrimAtPath(TOOL2).SetActive(False), "without anything to draw"),
+    (lambda s: s.GetPrimAtPath(TOOL2).CreateAttribute("visibility", Sdf.ValueTypeNames.Token).Set("invisible"),
+     "without anything to draw"),
+], ids=["id", "position", "release", "second id", "inactive", "hidden"])
+def test_a_stronger_layer_cannot_change_the_binding(tmp_path, change, message):
+    with pytest.raises(ExportError, match=message):
+        build(tmp_path, change)
+
+
+def test_the_judged_layer_must_be_part_of_the_scene(tmp_path):
+    other = tmp_path / "line2.usda"
+    shutil.copyfile(BINDING, other)
+    with pytest.raises(ExportError, match="is not a layer"):
+        export(STAGE, other)

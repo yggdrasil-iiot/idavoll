@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { type Mesh, type MeshStandardMaterial, type Object3D, Texture } from "three";
 import { describe, expect, it } from "vitest";
 import { type Report, headline, parseReport, sha256, viewOf } from "../src/report";
+import { checkHall, findExported, openHall } from "../src/hall";
 import { COLORS, findPrim, openScene, paint } from "../src/scene";
 
 const file = (name: string) => new Uint8Array(readFileSync(new URL(`../public/examples/${name}`, import.meta.url)));
@@ -140,6 +141,46 @@ describe("prims", () => {
     const root = openScene(scene);
     paint(root, view(r).rows); // station1 is painted after nutrunner2
     expect(colors(findPrim(root, TOOL2)!)).toEqual([COLORS.problem]);
+  });
+});
+
+describe("the exported hall", () => {
+  const hall = (name: string) => new Uint8Array(readFileSync(new URL(`../public/hall/${name}`, import.meta.url)));
+  const [index, glb] = [new TextDecoder().decode(hall("hall.json")), hall("hall.glb")];
+
+  it("draws every judged machine of both examples", async () => {
+    const listed = (await checkHall(index, scene, glb)).equipment;
+    for (const name of ["revised.json", "republished.json"]) {
+      const r = report(undefined, name);
+      expect(listed.map((e) => [e.equipmentInstanceId, [e.primPath]]).sort())
+        .toEqual(r.equipment.map((e) => [e.equipmentInstanceId, e.primPaths]).sort());
+      const { placed, absent } = paint(await openHall(glb), view(r).rows, findExported);
+      expect(absent).toEqual([]);
+      expect(placed).toHaveLength(5);
+    }
+  });
+
+  it("tints only nutrunner2 after the revision", async () => {
+    const root = await openHall(glb);
+    paint(root, view(report()).rows, findExported);
+    expect(root.children.filter((c) => colors(c).includes(COLORS.problem!)).map((c) => c.userData.primPath)).toEqual([TOOL2]);
+  });
+
+  it("puts each machine where the judged layer has it", async () => {
+    const [root, judged] = [await openHall(glb), openScene(scene)];
+    judged.updateMatrixWorld(true);
+    root.updateMatrixWorld(true);
+    for (const e of report().equipment) {
+      const [a, b] = [findExported(root, e.primPaths[0]!)!, findPrim(judged, e.primPaths[0]!)!];
+      a.matrixWorld.elements.forEach((v, i) => expect(v).toBeCloseTo(b.matrixWorld.elements[i]!, 5));
+    }
+  });
+
+  it("is refused when the layer, the GLB or the index is another one", async () => {
+    const changed = (b: Uint8Array) => new Uint8Array([...b, 10]);
+    await expect(checkHall(index, changed(scene), glb)).rejects.toThrow("결속 레이어");
+    await expect(checkHall(index, scene, changed(glb))).rejects.toThrow("형상 파일");
+    await expect(checkHall(index.replace("idavoll-scene", "other"), scene, glb)).rejects.toThrow("색인");
   });
 });
 

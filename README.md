@@ -74,6 +74,25 @@ python -m pytest checker -q
 
 첫 화면에는 예제가 표시됩니다. 다른 파일을 보려면 `.usda` 파일과 판정 파일(`.json`)을 함께 선택하거나 페이지에 끌어다 놓습니다. 파일은 브라우저 안에서만 처리하며 외부로 전송하지 않습니다.
 
+## 3D 장면 만들기
+
+예제 화면은 `scene/hall/root.usda`에서 내보낸 `public/hall/hall.glb`를 그립니다. `root.usda`는 결속 레이어 `public/examples/line2.usda` 위에 형상 레이어를 얹은 장면입니다.
+
+검사기는 결속 레이어만 판정합니다. 화면에 보이는 형상은 판정 대상이 아닙니다.
+
+내보내기 도구는 합성한 장면과 결속 레이어를 비교합니다. 설비 ID, 위치, 릴리스 값이 다르거나 결속된 설비 프림에 그릴 형상이 없으면 작업을 중단합니다.
+
+뷰어는 결속 레이어와 GLB의 SHA-256 값이 `public/hall/hall.json`과 같을 때만 GLB를 그립니다.
+
+GLB 파일은 저장소에 넣지 않습니다. 뷰어를 처음 실행하기 전과 레이어를 바꾼 뒤에 아래 명령으로 만듭니다.
+
+```bash
+python -m pip install -e './checker[dev]'
+python -m scene.export
+```
+
+`public/hall/hall.json`은 저장소에 넣습니다. 다시 만든 결과와 다르면 테스트가 실패합니다.
+
 ## 예제
 
 `public/examples/line2.usda`는 설비 다섯 개로 구성한 가상 라인입니다. 실제 공장이 아닙니다.
