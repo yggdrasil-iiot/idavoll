@@ -1,0 +1,30 @@
+{
+  "replayVersion": 1,
+  "events": {
+    "file": "store.jsonl",
+    "sha256": "ae70cc5c072223d99e563e9cace0ff665f48e3c0ed71cd3019b77f696a5b2fe9",
+    "count": 97
+  },
+  "origin": {
+    "repository": "https://github.com/yggdrasil-iiot/yggdrasil-integration",
+    "gate": "E18",
+    "release": {
+      "id": "line2-release",
+      "version": "1.3.0",
+      "sha256": "44232931e468ca8f3f0c7d3ceaa5d828f8364fb0ae8b8f57db02f4ef865a02a7"
+    },
+    "commits": {
+      "resequence-twin-lab": "21f41f033cf20cc1a726fe7e31ec3e52ca30e9e3",
+      "sindri": "87a191c4527c52d0961b73c7f3d1d7341e264761"
+    },
+    "synthetic": true
+  },
+  "sources": {
+    "buffer.jsonl": "48dd8395692324890b2abde302a56cee2144fc246f9b83ce1375512b4ed24a50",
+    "floor.json": "40641521d23274636eb4e7e42a3293a8f0c6d4b22891a7f50a4111aad4162301",
+    "genealogy.jsonl": "7aa3d49bf1441880dce3895d1ad61fd34c4e3759f723b93140a194d179b08bfc",
+    "occupancy.jsonl": "b964ffc0b963677c56c22b35a1e3e82d16e697914ba439ac6aed3871cfa32f91",
+    "recording.json": "8c01e7b5f522f825419320e2f1813d99bdca2475feaf187b97d21d38a8803adb",
+    "stack-lock.json": "7d9f969e8ff3cdd53d094119a8c48fd626f4160ab03decb84ddad3160829e852"
+  }
+}

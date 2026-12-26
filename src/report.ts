@@ -109,6 +109,14 @@ export function headline(report: Report, view: View, absent: number): [Mark, str
   return absent ? ["unknown", "표시 미완료: 검사는 통과했지만 그리지 못한 설비가 있습니다"] : ["match", "모든 설비가 승인된 내용과 일치합니다"];
 }
 
+/** What the page says about several layers of one scene: the worst first, and only once what they have in common. */
+export function together(headlines: [Mark, string][]): [Mark, string[]] {
+  const order: Mark[] = ["problem", "unknown", "match", "none"];
+  const sorted = [...headlines].sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]));
+  const mark = sorted[0]![0];
+  return [mark, [...new Set(sorted.filter(([m]) => mark === "match" || m !== "match").map(([, title]) => title))]];
+}
+
 export async function sha256(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
   return Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("");

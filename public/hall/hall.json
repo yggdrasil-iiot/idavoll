@@ -61,6 +61,7 @@
     }
   ],
   "carSha256": "ddfe1d2d9a105efdbe69ff7a5f56dcc3535e33ab5b3dfb86401ea08367ca9854",
+  "suvSha256": "d716b4c245182f4e0b5161c502cbad90ca9c2711d6e6990c908146c3ea403f7b",
   "bodies": [
     {
       "state": "painted",
@@ -273,6 +274,7 @@
   ],
   "lineHeights": {
     "skid": 0.44,
-    "body": 0.589
+    "body": 0.589,
+    "suv": 0.5155
   }
 }

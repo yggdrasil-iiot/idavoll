@@ -9,7 +9,7 @@ from PIL import Image
 
 from scene.car import SOURCE, STATES, SUV, SUV_STATES, Model, convert, convert_suv
 from scene.fetch import fetch
-from scene.kit import KIT, bodies, placements
+from scene.kit import KIT, LINE_HEIGHTS, bodies, placements
 
 
 @pytest.fixture(scope="module")
@@ -90,6 +90,12 @@ def test_the_second_car_stands_on_its_wheels(suv):
     assert low[1] == pytest.approx(0, abs=0.01)
     assert 4.1 < high[0] - low[0] < 4.3
     assert 1.8 < high[2] - low[2] < 2.0
+
+
+def test_the_second_car_rests_on_the_pins_of_a_skid(suv):
+    pins = LINE_HEIGHTS["skid"] + KIT["Skid"]["Steel"].merged()[0][:, 1].max()
+    for state in ("painted", "doors-off"):
+        assert LINE_HEIGHTS["suv"] + extent(suv, state)[0][1] == pytest.approx(pins, abs=0.02)
 
 
 def test_the_second_car_takes_any_colour(suv):

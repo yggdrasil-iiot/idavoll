@@ -3,12 +3,13 @@
 import { readFileSync } from "node:fs";
 import { BoxGeometry, Group, type InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, type Object3D, Texture, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
-import { type Report, headline, parseReport, sha256, viewOf } from "../src/report";
+import { type Report, headline, parseReport, sha256, together, viewOf } from "../src/report";
 import { Fleet, placeBodies } from "../src/cars";
 import { type Label, fitting } from "../src/labels";
 import { LEG, flightAt } from "../src/commands";
 import { rowsOf } from "../src/incidents";
 import { type Command, type Mode, Replay, STEP, type State, apply, emptyState, parseEvents } from "../src/replay";
+import { Store, carriageAt, clearSkids, spotOf, storeRows } from "../src/store";
 import { STOPS, nameIn } from "../src/views";
 import { type HallIndex, checkHall, findExported, openHall } from "../src/hall";
 import { COLORS, findPrim, openScene, paint } from "../src/scene";
@@ -103,6 +104,14 @@ describe("the headline", () => {
 
   it("still reports a problem first when a prim is not drawn", () => {
     expect(headline(report(), view(report()), 1)).toEqual(["problem", "설비 1대가 승인된 내용과 다릅니다"]);
+  });
+});
+
+describe("the headline of several layers", () => {
+  it("is the worst of them, and hides no other problem", () => {
+    expect(together([["match", "a"], ["match", "a"]])).toEqual(["match", ["a"]]);
+    expect(together([["match", "a"], ["unknown", "b"]])).toEqual(["unknown", ["b"]]);
+    expect(together([["unknown", "b"], ["match", "a"], ["problem", "c"], ["problem", "d"]])).toEqual(["problem", ["c", "d", "b"]]);
   });
 });
 
@@ -289,12 +298,12 @@ describe("the replay", () => {
   });
 });
 
-describe("the two commands", () => {
+describe("the three commands", () => {
   const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf-8");
   const events = parseEvents(read("public/replay/command.jsonl"));
   const replay = new Replay(events);
-  const [blocked, ordered] = [...replay.all.commands.values()] as [Command, Command];
-  const [refused, reserved, applied] = [blocked.answers[0]!, ordered.answers[0]!, ordered.answers[1]!];
+  const [blocked, mismatched, ordered] = [...replay.all.commands.values()] as [Command, Command, Command];
+  const [refused, other, reserved, applied] = [blocked.answers[0]!, mismatched.answers[0]!, ordered.answers[0]!, ordered.answers[1]!];
   const flight = (t: number) => flightAt(replay.at(t, "observed").state, t);
 
   it("gives the same at any moment as playing up to it", () => {
@@ -310,13 +319,24 @@ describe("the two commands", () => {
     expect(flight(blocked.sent + LEG / 2)).toMatchObject({ along: 0.25, mark: "sent" });
     // Before the answer it waits; what the answer will be is not shown.
     expect(flight(refused.at - 1)).toMatchObject({ along: 0.5, mark: "sent" });
-    for (let t = refused.at; t < ordered.sent; t += 500) expect(flight(t)).toEqual({ along: 0.5, mark: "denied", text: "TP-17 막힘: 작업지시 없음" });
+    for (let t = refused.at; t < mismatched.sent; t += 500) expect(flight(t)).toEqual({ along: 0.5, mark: "denied", text: "TP-17 막힘: 작업지시 없음" });
     const line = JSON.parse(read("replay/sources-command/commands.jsonl").split("\n")[refused.origin.line - 1]!) as { event: { cmdId: string; reason: string } };
     expect(line.event).toMatchObject({ cmdId: blocked.id, reason: refused.reason });
   });
 
+  it("stops the program of another car model, although the permit is real", () => {
+    expect([mismatched.value, mismatched.orderId]).toEqual(["TP-10", ordered.orderId]);
+    for (let t = other.at; t < ordered.sent; t += 500) expect(flight(t)).toEqual({ along: 0.5, mark: "denied", text: "TP-10 막힘: 작업지시와 다른 프로그램" });
+  });
+
+  it("knows the car model before the car arrives, and starts with the arrival at the tool", () => {
+    expect(replay.at(replay.from, "observed").state.bodies.get("UNIT0000000000001")).toEqual({ model: "suv" });
+    expect(replay.from).toBeGreaterThan(events[0]!.at);
+  });
+
   it("lets the ordered command through only after Heimdall reserved and applied it", () => {
-    expect(flight(reserved.at)).toMatchObject({ along: 0.5, mark: "sent" });
+    expect(flight(reserved.at)!.mark).toBe("sent");
+    expect(flight(reserved.at)!.along).toBeCloseTo(0.5, 2);
     expect(flight(applied.at + LEG / 2)).toMatchObject({ along: 0.75, mark: "applied" });
     expect(flight(applied.at + LEG)).toMatchObject({ along: 1, text: "TP-17 적용됨" });
   });
@@ -344,8 +364,14 @@ describe("cars on the line", () => {
   body.userData.state = "doors-off";
   car.add(body.add(part("Paint"), part("Glass")));
   skid.add(part("Steel"));
-  const fleet = new Fleet(car, skid, ["A", "B"], { skid: 0.4, body: 0.6 });
-  const drawn = fleet.group.children as InstancedMesh[];
+  const painted = new Group();
+  painted.userData.state = "painted";
+  car.add(painted.add(part("Paint")));
+  const fleet = new Fleet(skid, ["A", "B"], 0.4);
+  fleet.add("sedan", car, 0.6);
+  const all = fleet.group.children as InstancedMesh[];
+  // First the skid, then the painted shell, then the two parts of the body without doors.
+  const drawn = [all[2]!, all[3]!, all[0]!];
   const at = (mesh: InstancedMesh, i: number) => { const m = new Matrix4(); mesh.getMatrixAt(i, m); return new Vector3().setFromMatrixPosition(m).toArray().map((v) => +v.toFixed(3)); };
   const paintOf = (i: number) => [...drawn[0]!.instanceColor!.array.slice(3 * i, 3 * i + 3)];
 
@@ -361,6 +387,122 @@ describe("cars on the line", () => {
     fleet.place([{ unit: "B", x: 8, z: 0 }]);
     expect(drawn.map((m) => m.count)).toEqual([1, 1, 1]);
     expect(paintOf(0)).toEqual(b);
+  });
+});
+
+describe("cars of two models", () => {
+  const model = () => {
+    const car = new Group();
+    for (const state of ["painted", "doors-off"]) {
+      const part = new Group();
+      part.userData.state = state;
+      car.add(part.add(new Mesh(new BoxGeometry(), new MeshStandardMaterial({ name: "Paint" }))));
+    }
+    return car;
+  };
+  const skid = new Group().add(new Mesh(new BoxGeometry(), new MeshStandardMaterial({ name: "Steel" })));
+  const fleet = new Fleet(skid, ["A", "B"], 0.4);
+  const counts = () => (fleet.group.children as InstancedMesh[]).map((m) => (m.visible ? m.count : 0));
+  const cars = [{ unit: "A", x: 1, z: 0, model: "sedan", state: "painted" as const }, { unit: "B", x: 7, z: 0, lift: 1, model: "suv", colour: "blue" }];
+
+  it("shows a car whose model has not come yet as an empty skid", () => {
+    fleet.add("sedan", model(), 0.6);
+    fleet.place(cars);
+    expect(counts()).toEqual([2, 1, 0]);
+  });
+
+  it("draws each model at its own height, lifted with its skid", () => {
+    fleet.add("suv", model(), 0.5);
+    fleet.place(cars);
+    expect(counts()).toEqual([2, 1, 0, 0, 1]);
+    const height = (mesh: number, i: number) => { const m = new Matrix4(); (fleet.group.children[mesh] as InstancedMesh).getMatrixAt(i, m); return new Vector3().setFromMatrixPosition(m).y; };
+    expect([height(0, 0), height(0, 1), height(1, 0), height(4, 0)].map((v) => +v.toFixed(3))).toEqual([0.4, 1.4, 0.6, 1.5]);
+  });
+});
+
+describe("the painted body store", async () => {
+  const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf-8");
+  const events = parseEvents(read("public/replay/store.jsonl"));
+  const replay = new Replay(events);
+  const index = JSON.parse(read("public/hall/hall.json")) as HallIndex;
+  const root = await openHall(new Uint8Array(readFileSync(new URL("../public/hall/hall.glb", import.meta.url))));
+  for (const { equipmentInstanceId, primPath } of index.bindings.flatMap((b) => b.equipment)) findExported(root, primPath)!.userData.equipment = equipmentInstanceId;
+  const store = new Store(root);
+  const { floor } = store;
+  const visits = [...replay.all.visits.values()];
+  const lanes = visits.filter((v) => v.station.includes("lane"));
+  const [CAR, HALF] = [4.3, 500]; // no body is longer than 4.3 m; two moments a second
+  const moments = Array.from({ length: (replay.to - replay.from) / HALF }, (_, i) => replay.from + 1000 + i * HALF);
+  const spotsAt = (t: number) => replay.at(t, "hindsight").cars.flatMap((car) => { const s = spotOf(floor, visits, car, t); return s ? [{ unit: car.unit, ...s }] : []; });
+
+  it("was recorded with the release that both layers were judged against", () => {
+    const { origin } = JSON.parse(read("public/replay/store.manifest.json")) as { origin: { release: object } };
+    for (const name of ["store-line2-cell.json", "store-pbs-exit.json"]) expect(report(undefined, name).current).toEqual(origin.release);
+  });
+
+  it("takes its measures from the lanes of the hall", () => {
+    expect([...floor.lanes.keys()].sort()).toEqual(["pbs-lane1", "pbs-lane2", "pbs-lane3", "pbs-lane4"]);
+    expect([floor.pitch, floor.track, floor.lift.x, floor.lift.z].map((v) => +v.toFixed(2))).toEqual([4.55, -20.8, -16.1, 0]);
+    for (const { exit } of floor.lanes.values()) expect(exit).toBeCloseTo(-25.275, 2);
+  });
+
+  it("lets a body leave only from the exit of its lane", () => {
+    for (const v of lanes.filter((v) => v.leave! > replay.from + 1000)) {
+      const spot = spotsAt(v.leave! - 1).find((s) => s.unit === v.unit)!;
+      expect(spot.x).toBeCloseTo(floor.lanes.get(v.station.split(":").at(-1)!)!.exit, 3);
+    }
+  });
+
+  it("never puts two bodies into one another", () => {
+    for (const t of moments) {
+      const spots = spotsAt(t);
+      spots.forEach((a, i) => { for (const b of spots.slice(i + 1)) if (Math.abs(a.z - b.z) < 2) expect(Math.abs(a.x - b.x)).toBeGreaterThan(CAR); });
+    }
+  });
+
+  it("moves no body by a jump from its lane to the lift", () => {
+    const last = new Map<string, { x: number; z: number; lift: number }>();
+    for (const t of moments) {
+      for (const { unit, ...s } of spotsAt(t)) {
+        const before = last.get(unit);
+        if (before) expect(Math.hypot(s.x - before.x, s.z - before.z, s.lift - before.lift)).toBeLessThan(1.5);
+        last.set(unit, s);
+      }
+    }
+    expect(last.size).toBe(8);
+  });
+
+  it("has the carriage under every body that crosses, and brings it to the lane in time", () => {
+    for (const lane of lanes) {
+      const lift = visits.find((v) => v.unit === lane.unit && v.station.includes("lift"))!;
+      const { z } = floor.lanes.get(lane.station.split(":").at(-1)!)!;
+      expect(carriageAt(floor, visits, lane.leave! - 1)).toBeCloseTo(z, 1);
+      for (let t = lane.leave!; t < lift.enter; t += 250) expect(carriageAt(floor, visits, t)).toBeCloseTo(spotsAt(t).find((s) => s.unit === lane.unit)!.z, 5);
+    }
+  });
+
+  it("raises the lift only while a body stands on it", () => {
+    const lift = visits.find((v) => v.station.includes("lift"))!;
+    const height = (t: number) => spotsAt(t).find((s) => s.unit === lift.unit)!.lift;
+    expect([height(lift.enter), height((lift.enter + lift.leave!) / 2)]).toEqual([0, 1.5]);
+    expect(height(lift.leave! - 1)).toBeCloseTo(0, 3);
+  });
+
+  it("lists the cars in the order of assembly, with where they are", () => {
+    const t = replay.from + 107_000;
+    const { state, cars } = replay.at(t, "hindsight");
+    const rows = storeRows(floor, state, cars, t);
+    expect(rows.map((r) => +r.unit.slice(-3))).toEqual([2, 1, 4, 3, 6, 5, 8, 7]);
+    expect(rows.map((r) => r.entered)).toEqual([2, 1, 4, 3, 6, 5, 8, 7]);
+    expect(rows.slice(0, 3).map((r) => `${r.kind}, ${r.where}`)).toEqual(["SUV · 흰색, 스테이션 1", "세단 · 빨강, 리프트", "SUV · 파랑, 레인 3"]);
+  });
+
+  it("clears the skids below the standing bodies and leaves the others", () => {
+    const skids = () => { let n = 0; root.traverse((o) => { if (o.name.startsWith("Skid") && (o as InstancedMesh).isInstancedMesh) n = Math.max(n, (o as InstancedMesh).count); }); return n; };
+    const stored = index.bodies.filter((b) => b.state === "painted");
+    expect(skids()).toBe(stored.length + 1);
+    clearSkids(root, stored);
+    expect(skids()).toBe(1);
   });
 });
 

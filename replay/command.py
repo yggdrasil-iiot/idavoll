@@ -1,8 +1,8 @@
-"""Writes the replay of a refused and an applied command: what yggdrasil-integration recorded in its gate E15.
+"""Writes the replay of two refused commands and an applied one: what yggdrasil-integration recorded in its gate E15.
 
     python -m replay.command [REPORT]     # REPORT: reports/<run-id> of run-e15.sh; without it, the kept files are used
 
-The record is Heimdall's ledger, Sindri's files, the two signed commands and one reading of the tool per second. Nothing
+The record is Heimdall's ledger, Sindri's files, the three signed commands and one reading of the tool per second. Nothing
 is judged here: a command is refused because Heimdall wrote that it refused it, and the reason is the one it wrote.
 """
 
@@ -20,8 +20,9 @@ from .collect import lines
 
 SOURCES = ROOT / "replay" / "sources-command"
 BIFROST, SINDRI, GATE = (f"https://github.com/yggdrasil-iiot/{n}" for n in ("bifrost", "sindri", "yggdrasil-integration"))
-KEPT = ("plant.jsonl", "commands.jsonl", "occupancy.jsonl", "permits.jsonl", "blocked.json", "ordered.json", "steps.json")
-ORDER = ("visit.departed", "visit.arrived", "permit.issued", "command.proposed", "command.recorded", "tool.read")
+KEPT = ("plant.jsonl", "commands.jsonl", "occupancy.jsonl", "permits.jsonl", "genealogy.jsonl", "blocked.json", "mismatched.json", "ordered.json",
+        "steps.json")
+ORDER = ("body.built", "body.painted", "visit.departed", "visit.arrived", "permit.issued", "command.proposed", "command.recorded", "tool.read")
 TOOL = "Line2/Station1/Nutrunner1"
 VALUES = {
     "running": f"{TOOL}.Running", "torque": f"{TOOL}.Torque", "unitId": f"{TOOL}.UnitId",
@@ -45,7 +46,7 @@ def event(product: str, kind: str, subject: str, time: int, file: str, line: int
 
 def commands(sources: Path):
     steps = json.loads((sources / "steps.json").read_text(encoding="utf-8"))
-    for name in ("blocked", "ordered"):
+    for name in ("blocked", "mismatched", "ordered"):
         envelope = json.loads((sources / f"{name}.json").read_text(encoding="utf-8"))
         p = json.loads(base64.b64decode(envelope["payload"]))["predicate"]
         permit = p["evidence"] and json.loads(base64.b64decode(p["evidence"]["base64"]))["data"]
@@ -58,12 +59,29 @@ def commands(sources: Path):
         yield event(BIFROST, "command.recorded", e["cmdId"], millis(e["at"]), "commands.jsonl", n, data)
 
 
-def orders(sources: Path):
+def bodies(sources: Path):
+    """What Sindri recorded about each body: the car model it was built as, and every coat of paint."""
+    for n, e in enumerate(lines(sources / "genealogy.jsonl"), 1):
+        v = e["data"]
+        if "ilmd" in v:
+            kind, units, data = "body.built", v["outputEPCList"], {"model": v["ilmd"]["sindri:model"]}
+        elif "sindri:paint" in v:
+            kind, units, data = "body.painted", v["epcList"], {"colour": v["sindri:paint"]["colour"]}
+        else:
+            continue
+        for unit in units:
+            yield event(SINDRI, kind, unit.rsplit(":", 1)[1], millis(e["time"]), "genealogy.jsonl", n, data, millis(e["knownat"]))
+
+
+def visits(sources: Path):
     for n, e in enumerate(lines(sources / "occupancy.jsonl"), 1):
         v = e["data"]
         kind = {"arriving": "visit.arrived", "departing": "visit.departed"}[v["bizStep"].rsplit(":", 1)[1]]
         data = {"station": v["readPoint"], "arrivalEventId": v.get("arrivalEventId", v["eventId"])}
         yield event(SINDRI, kind, v["unitId"], v["eventTime"], "occupancy.jsonl", n, data, v["recordTime"])
+
+
+def permits(sources: Path):
     for n, e in enumerate(lines(sources / "permits.jsonl"), 1):
         data = {k: e["data"][k] for k in ("orderId", "equipment", "joiningProcessId")}
         yield event(SINDRI, "permit.issued", e["data"]["unitId"], millis(e["time"]), "permits.jsonl", n, data, millis(e["knownat"]))
@@ -75,40 +93,51 @@ def readings(sources: Path):
         yield event(GATE, "tool.read", "synthetic-site:line2:station1:nutrunner1", millis(line["at"]), "plant.jsonl", n, data)
 
 
-def collect(report: Path, out: Path = SOURCES) -> None:
+def collect(report: Path, out: Path = SOURCES, gate: str = "E15", kept: tuple[str, ...] = KEPT) -> None:
     recording = report / "recording"
     if json.loads((report / "summary.json").read_text(encoding="utf-8"))["outcome"] != "PASS":
-        raise SystemExit("E15 did not pass on this recording")
+        raise SystemExit(f"{gate} did not pass on this recording")
     out.mkdir(parents=True, exist_ok=True)
-    recorded = json.loads((recording / "recording.json").read_text(encoding="utf-8"))["files"]
-    for name in KEPT:
-        if sha256((recording / name).read_bytes()).hexdigest() != recorded[name]:
-            raise SystemExit(f"{name} is not the file that E15 recorded")
+    recorded = json.loads((recording / "recording.json").read_text(encoding="utf-8"))
+    for name in kept:
+        if sha256((recording / name).read_bytes()).hexdigest() != recorded["files"][name]:
+            raise SystemExit(f"{name} is not the file that {gate} recorded")
         shutil.copyfile(recording / name, out / name)
-    text = json.dumps({"id": "E15", "files": {name: recorded[name] for name in KEPT}}, indent=2) + "\n"
+    text = json.dumps(recorded | {"files": {name: recorded["files"][name] for name in kept}}, indent=2) + "\n"
     (out / "recording.json").write_text(text, encoding="utf-8", newline="\n")
     shutil.copyfile(report / "versions.json", out / "stack-lock.json")
 
 
-def build(sources: Path = SOURCES, out: Path = OUT) -> dict:
-    for name, digest in json.loads((sources / "recording.json").read_text(encoding="utf-8"))["files"].items():
+def verified(sources: Path) -> dict:
+    """The recording's own list, once every kept file is the one it names."""
+    recording = json.loads((sources / "recording.json").read_text(encoding="utf-8"))
+    for name, digest in recording["files"].items():
         if sha256((sources / name).read_bytes()).hexdigest() != digest:
-            raise SystemExit(f"{name} is not the file that E15 recorded")
-    begun = millis(json.loads((sources / "steps.json").read_text(encoding="utf-8"))["begun"])
-    events = [e for e in (*commands(sources), *orders(sources), *readings(sources)) if millis(e["time"]) >= begun]
+            raise SystemExit(f"{name} is not the file that {recording['id']} recorded")
+    return recording
+
+
+def write(events: list[dict], name: str, origin: dict, products: tuple[str, ...], sources: Path, out: Path) -> dict:
     events.sort(key=lambda e: (e["knownat"], ORDER.index(e["type"].split(".", 2)[2].removesuffix(".v1")), e["sourceline"]))
     text = "".join(json.dumps(e, separators=(",", ":")) + "\n" for e in events).encode()
     repos = json.loads((sources / "stack-lock.json").read_text(encoding="utf-8"))["repos"]
     manifest = {
         "replayVersion": 1,
-        "events": {"file": "command.jsonl", "sha256": sha256(text).hexdigest(), "count": len(events)},
-        "origin": {"repository": GATE, "gate": "E15", "commits": {n: repos[n]["commit"] for n in ("bifrost", "sindri")}, "synthetic": True},
+        "events": {"file": f"{name}.jsonl", "sha256": sha256(text).hexdigest(), "count": len(events)},
+        "origin": {"repository": GATE, **origin, "commits": {n: repos[n]["commit"] for n in products}, "synthetic": True},
         "sources": {p.name: sha256(p.read_bytes()).hexdigest() for p in sorted(sources.iterdir())},
     }
     out.mkdir(parents=True, exist_ok=True)
-    (out / "command.jsonl").write_bytes(text)
-    (out / "command.manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n")
+    (out / f"{name}.jsonl").write_bytes(text)
+    (out / f"{name}.manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n")
     return manifest
+
+
+def build(sources: Path = SOURCES, out: Path = OUT) -> dict:
+    gate = verified(sources)["id"]
+    begun = millis(json.loads((sources / "steps.json").read_text(encoding="utf-8"))["begun"])
+    events = [e for part in (commands, bodies, visits, permits, readings) for e in part(sources) if millis(e["time"]) >= begun]
+    return write(events, "command", {"gate": gate}, ("bifrost", "sindri"), sources, out)
 
 
 if __name__ == "__main__":

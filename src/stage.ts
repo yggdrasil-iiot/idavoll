@@ -1,11 +1,11 @@
 // The 3D view: camera, light, labels and picking. Draws only when something changed.
 
-import { Box3, Box3Helper, Color, DirectionalLight, HemisphereLight, Mesh, MeshBasicMaterial, NeutralToneMapping, type Object3D, PCFShadowMap, Path, PerspectiveCamera,
+import { Box3, Box3Helper, Color, DirectionalLight, HemisphereLight, type Material, Mesh, MeshBasicMaterial, NeutralToneMapping, type Object3D, PCFShadowMap, Path, PerspectiveCamera,
   PMREMGenerator, Raycaster, Scene, Shape, ShapeGeometry, Vector2, Vector3, WebGLRenderer } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { CSS2DObject, CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js";
-import type { Fleet } from "./cars";
+import type { CarPlace, Fleet } from "./cars";
 import type { Flight } from "./commands";
 import { verdictText } from "./incidents";
 import { fitting } from "./labels";
@@ -122,8 +122,8 @@ export class Stage {
     else if (root) this.frame(root);
   }
 
-  /** Puts the cars of the line where the replay has them. An estimated place is marked on the label. */
-  showCars(fleet: Fleet, cars: { unit: string; name: string; verdict: string | null; estimated: boolean; x: number; z: number }[]): void {
+  /** Puts the cars where the replay has them. An estimated place is marked on the label. others: changes when something else moved. */
+  showCars(fleet: Fleet, cars: (CarPlace & { name: string; verdict: string | null; estimated: boolean })[], others = ""): void {
     fleet.place(cars);
     for (const [unit, tag] of this.carTags) {
       if (cars.some((c) => c.unit === unit)) continue;
@@ -136,7 +136,7 @@ export class Stage {
       frame.visible = Boolean(car);
       if (car) frame.position.set(car.x, 0.66, car.z);
     });
-    for (const { unit, name, verdict, estimated, x, z } of cars) {
+    for (const { unit, name, verdict, estimated, x, z, lift = 0 } of cars) {
       let tag = this.carTags.get(unit);
       if (!tag) {
         const element = document.createElement("div");
@@ -148,7 +148,7 @@ export class Stage {
         this.scene.add(tag);
         this.content.push(tag);
       }
-      tag.position.set(x, 2.25, z);
+      tag.position.set(x, 2.35 + lift, z);
       tag.element.classList.toggle("estimated", estimated);
       tag.element.dataset.verdict = verdict ?? "";
       tag.element.textContent = [name, verdict && verdict !== "not-affected-within-scope" ? verdictText(verdict) : "", estimated ? "위치 추정" : ""].filter(Boolean).join(" · ");
@@ -156,7 +156,7 @@ export class Stage {
       this.tags.find((t) => t.object === tag)!.mark = verdict === "affected-candidate" ? "problem" : "none";
     }
     // Shadows cost about as much as the picture, so they are drawn again only when a car moved.
-    const places = cars.map((c) => `${c.unit} ${c.x} ${c.z}`).join();
+    const places = [fleet.version, others, ...cars.map((c) => `${c.unit} ${c.state} ${c.x} ${c.z} ${c.lift}`)].join();
     if (places !== this.carPlaces) this.renderer.shadowMap.needsUpdate = true;
     this.carPlaces = places;
     this.draw();
@@ -215,7 +215,9 @@ export class Stage {
       o.receiveShadow = true;
       let part: Object3D = o;
       while (part.parent && part.parent !== root) part = part.parent;
-      o.castShadow = !OVERHEAD.test(part.name) && !BEHIND.test(part.name);
+      if (part.name === "Fleet") return; // it says itself what casts a shadow
+      const glass = !Array.isArray(o.material) && (o.material as Material).transparent;
+      o.castShadow = !glass && !OVERHEAD.test(part.name) && !BEHIND.test(part.name);
     });
     // Shadows are drawn around the machines; the rest of the hall is too far away to need them.
     const box = new Box3();

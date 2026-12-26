@@ -1,4 +1,4 @@
-"""The published replay of the two commands against what E15 recorded."""
+"""The published replay of the three commands against what E15 recorded."""
 
 import base64
 import json
@@ -40,14 +40,28 @@ def test_each_command_says_what_heimdall_wrote():
         assert millis(e["time"]) == millis(entry["at"])
 
 
-def test_the_refused_command_had_two_signers_and_no_order():
-    blocked, ordered = of("command.proposed")
+def test_what_each_command_carried():
+    blocked, mismatched, ordered = of("command.proposed")
+    order = of("permit.issued")[0]["data"]
     assert (blocked["data"]["signers"], blocked["data"]["orderId"]) == (["line-controller", "operator"], None)
-    assert (ordered["data"]["signers"], ordered["data"]["orderId"]) == (["line-controller", "sindri"], of("permit.issued")[0]["data"]["orderId"])
-    assert blocked["data"]["value"] == ordered["data"]["value"]
-    for e in (blocked, ordered):
+    assert (ordered["data"]["signers"], ordered["data"]["orderId"]) == (["line-controller", "sindri"], order["orderId"])
+    assert blocked["data"]["value"] == ordered["data"]["value"] == order["joiningProcessId"]
+    # The permit is real, and the program is another one. Sindri did not sign it.
+    assert (mismatched["data"]["signers"], mismatched["data"]["orderId"]) == (["line-controller"], order["orderId"])
+    assert mismatched["data"]["value"] != order["joiningProcessId"]
+    for e in (blocked, mismatched, ordered):
         payload = json.loads(base64.b64decode(json.loads((SOURCES / e["sourcefile"]).read_text(encoding="utf-8"))["payload"]))
         assert payload["predicate"]["cmdId"] == e["subject"]
+
+
+def test_the_two_refusals_have_different_reasons():
+    denied = [e["data"]["reason"] for e in of("command.recorded") if e["data"]["outcome"] == "denied"]
+    assert [reason.split(":")[0] for reason in denied] == ["command.workorder.required", "command.workorder.mismatch"]
+
+
+def test_the_car_is_the_one_that_sindri_built():
+    built, = of("body.built")
+    assert (built["subject"], built["data"]) == (of("visit.arrived")[0]["subject"], {"model": "suv"})
 
 
 def test_every_reading_is_the_one_of_its_line():

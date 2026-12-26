@@ -6,7 +6,7 @@ import shutil
 import pytest
 from pxr import Sdf, Usd, UsdGeom
 
-from scene.export import BINDINGS, OUT, ExportError, export, export_car, index_bytes
+from scene.export import BINDINGS, OUT, ExportError, export, export_cars, index_bytes
 
 TOOL2 = "/World/Line2/Tools/Nutrunner2"
 ID = "yggdrasil:equipmentInstanceId"
@@ -30,7 +30,7 @@ def build(tmp_path, change=lambda stage: None):
 
 def test_the_committed_index_is_current():
     """The GLB is not committed; the index pins the bytes every machine must build."""
-    index = export()[1] | export_car()[1]
+    index = export()[1] | export_cars()[1]
     assert (OUT / "hall.json").read_bytes() == index_bytes(index)
 
 

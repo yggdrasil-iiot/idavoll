@@ -2,8 +2,8 @@
 
 import { type CarAt, type Mode, type Replay, STEP, type State, shortName } from "./replay";
 
-/** modes: whether the reader chooses what to know. Without that choice only what had arrived is shown. */
-export interface PlayerOptions { start: number; speed: number; modes: boolean }
+/** modes: whether the reader chooses what to know. Without that choice it is mode, or only what had arrived. note: said in place of the usual text. */
+export interface PlayerOptions { start: number; speed: number; modes: boolean; mode?: Mode; note?: string }
 export const clock = (ms: number): string => new Date(ms).toLocaleTimeString("ko-KR", { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
 export interface Moment { time: number; mode: Mode; state: State; cars: CarAt[]; version: string }
@@ -24,7 +24,7 @@ export class Player {
 
   constructor(host: HTMLElement, private replay: Replay, private options: PlayerOptions, private onMoment: (moment: Moment) => void) {
     this.time = options.start;
-    this.mode = options.modes ? "hindsight" : "observed";
+    this.mode = options.mode ?? (options.modes ? "hindsight" : "observed");
     this.modes.hidden = !options.modes;
     this.button.type = "button";
     this.button.className = "play";
@@ -61,7 +61,7 @@ export class Player {
     const between = moment.cars.filter((c) => c.next).map((c) => shortName(c.unit));
     const known = mode === "hindsight" ? "모든 기록이 도착한 뒤의 판정입니다." : "이 시각까지 도착한 기록만 보여 줍니다.";
     const place = between.length ? `스테이션 사이의 위치는 추정입니다(${between.join(", ")}).` : moment.cars.length ? "" : "이 시각에는 스테이션에 있는 차량 기록이 없습니다.";
-    this.note.textContent = `합성 기록 ${this.options.speed === 1 ? "실제 속도" : `${this.options.speed}배속`}. ${known} ${place}`;
+    this.note.textContent = `합성 기록 ${this.options.speed === 1 ? "실제 속도" : `${this.options.speed}배속`}. ${this.options.note ?? `${known} ${place}`}`;
     this.onMoment(moment);
   }
 
