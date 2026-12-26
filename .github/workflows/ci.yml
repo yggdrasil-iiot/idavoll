@@ -20,6 +20,14 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: checker/pyproject.toml
+      - run: python -m pip install -e './checker[dev]'
+      - run: python -m scene.export
+      - run: git diff --exit-code public/hall/hall.json
       - run: npm ci
       - run: npm test
       - run: npm run build
@@ -36,4 +44,4 @@ jobs:
           cache: pip
           cache-dependency-path: checker/pyproject.toml
       - run: python -m pip install -e './checker[dev]'
-      - run: python -m pytest checker -q
+      - run: python -m pytest checker scene -q

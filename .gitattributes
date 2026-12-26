@@ -3,3 +3,5 @@
 public/examples/** -text
 # Bifrost test registries are pinned by SHA-256.
 checker/tests/fixtures/** -text
+# The hall index names the GLB by the SHA-256 of its bytes.
+public/hall/** -text

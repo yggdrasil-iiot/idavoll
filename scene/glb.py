@@ -1,0 +1,78 @@
+"""Writes the small part of glTF 2.0 the exporter needs. The same input always gives the same bytes."""
+from __future__ import annotations
+
+import json
+import struct
+
+import numpy as np
+
+FLOAT, UINT = 5126, 5125
+SHAPES = {1: "SCALAR", 2: "VEC2", 3: "VEC3", 4: "VEC4"}
+
+
+def settle(values: object, digits: int = 4) -> np.ndarray:
+    """Rounds away the last bits, which differ between platforms' sine and cosine, and turns -0 into 0."""
+    return (np.round(np.asarray(values, dtype=np.float64) + 1e-9, digits) + 0.0).astype("<f4")
+
+
+class Glb:
+    def __init__(self) -> None:
+        self.json: dict = {"asset": {"version": "2.0", "generator": "idavoll scene export"}, "scene": 0,
+                           "scenes": [{"nodes": []}], "nodes": [], "meshes": [], "materials": [],
+                           "accessors": [], "bufferViews": []}
+        self.data = bytearray()
+
+    def _accessor(self, array: np.ndarray, target: int | None = None, bounds: bool = False) -> int:
+        view = {"buffer": 0, "byteOffset": len(self.data), "byteLength": array.nbytes}
+        if target:
+            view["target"] = target
+        self.data += array.tobytes() + b"\0" * (-array.nbytes % 4)
+        self.json["bufferViews"].append(view)
+        width = 1 if array.ndim == 1 else array.shape[1]
+        accessor = {"bufferView": len(self.json["bufferViews"]) - 1, "componentType": UINT if array.dtype.kind == "u" else FLOAT,
+                    "count": len(array), "type": SHAPES[width]}
+        if bounds:
+            accessor |= {"min": array.min(axis=0).tolist(), "max": array.max(axis=0).tolist()}
+        self.json["accessors"].append(accessor)
+        return len(self.json["accessors"]) - 1
+
+    def material(self, definition: dict) -> int:
+        if definition not in self.json["materials"]:
+            self.json["materials"].append(definition)
+        return self.json["materials"].index(definition)
+
+    def mesh(self, name: str, parts: list[dict]) -> int:
+        """parts: material index, points and normals (n, 3), indices (m,), and optional extra attributes."""
+        primitives = []
+        for part in parts:
+            attributes = {"POSITION": self._accessor(settle(part["points"]), 34962, bounds=True),
+                          "NORMAL": self._accessor(settle(part["normals"]), 34962)}
+            for key, values in part.get("attributes", {}).items():
+                attributes[key] = self._accessor(settle(values), 34962)
+            primitives.append({"attributes": attributes, "material": part["material"],
+                               "indices": self._accessor(np.asarray(part["indices"], dtype="<u4"), 34963)})
+        self.json["meshes"].append({"name": name, "primitives": primitives})
+        return len(self.json["meshes"]) - 1
+
+    def node(self, name: str, mesh: int, translation=None, rotation=None, scale=None, instances: dict | None = None,
+             extras: dict | None = None) -> None:
+        node: dict = {"name": name, "mesh": mesh}
+        for key, value in (("translation", translation), ("rotation", rotation), ("scale", scale)):
+            if value is not None:
+                node[key] = settle(value, 6).tolist()
+        if instances:
+            self.json["extensionsUsed"] = self.json["extensionsRequired"] = ["EXT_mesh_gpu_instancing"]
+            node["extensions"] = {"EXT_mesh_gpu_instancing": {"attributes": {
+                key: self._accessor(settle(values, 6)) for key, values in instances.items()}}}
+        if extras:
+            node["extras"] = extras
+        self.json["nodes"].append(node)
+        self.json["scenes"][0]["nodes"].append(len(self.json["nodes"]) - 1)
+
+    def to_bytes(self) -> bytes:
+        document = {k: v for k, v in self.json.items() if v != []} | {"buffers": [{"byteLength": len(self.data)}]}
+        text = json.dumps(document, separators=(",", ":"), sort_keys=True).encode()
+        text += b" " * (-len(text) % 4)
+        length = 12 + 8 + len(text) + 8 + len(self.data)
+        return (struct.pack("<4sII", b"glTF", 2, length) + struct.pack("<I4s", len(text), b"JSON") + text
+                + struct.pack("<I4s", len(self.data), b"BIN\0") + bytes(self.data))

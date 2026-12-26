@@ -1,0 +1,28 @@
+{
+  "kind": "idavoll-scene",
+  "formatVersion": 1,
+  "bindingLayerSha256": "f231f9a92f2e7edc0dac3ad1f662def20f92cbffc755824058270ec5c820622e",
+  "glbSha256": "c7fce37e12018b30f3fbf51ee02e1cc277f3aa4c34c844d094931a6bb3ad7612",
+  "equipment": [
+    {
+      "equipmentInstanceId": "station1",
+      "primPath": "/World/Line2/Station1"
+    },
+    {
+      "equipmentInstanceId": "station2",
+      "primPath": "/World/Line2/Station2"
+    },
+    {
+      "equipmentInstanceId": "station3",
+      "primPath": "/World/Line2/Station3"
+    },
+    {
+      "equipmentInstanceId": "nutrunner1",
+      "primPath": "/World/Line2/Tools/Nutrunner1"
+    },
+    {
+      "equipmentInstanceId": "nutrunner2",
+      "primPath": "/World/Line2/Tools/Nutrunner2"
+    }
+  ]
+}

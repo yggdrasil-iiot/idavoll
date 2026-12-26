@@ -1,6 +1,8 @@
 import "./style.css";
+import type { Object3D } from "three";
 import { type Definition, type Mark, type Report, type Row, type View, headline, parseReport, sha256, viewOf } from "./report";
-import { openScene, paint } from "./scene";
+import { checkHall, findExported, openHall } from "./hall";
+import { findPrim, openScene, paint } from "./scene";
 import { Stage } from "./stage";
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -85,17 +87,20 @@ function list(rows: Row[]): void {
   }));
 }
 
+/** scene: the bytes the report was written for. root: what is drawn for them. */
+interface Loaded { scene: Uint8Array<ArrayBuffer>; report: string; root: Object3D; find: typeof findPrim }
+
 /** An example is a recorded run, so it is shown as of the moment it was checked. */
-async function open(load: () => Promise<[Uint8Array<ArrayBuffer>, string]>, recorded: boolean): Promise<void> {
+async function open(load: () => Promise<Loaded>, recorded: boolean): Promise<void> {
   const turn = ++latest;
   try {
-    const [bytes, text] = await load();
-    const [root, hash] = [openScene(bytes), await sha256(bytes)];
+    const { scene, report: text, root, find } = await load();
+    const hash = await sha256(scene);
     if (turn !== latest) return;
     const report = parseReport(text);
     const view = viewOf(report, hash, recorded && report.head ? new Date(report.head.checkedAt) : new Date());
     shown = view.withheld ? [] : view.rows;
-    const { placed, absent } = paint(root, shown);
+    const { placed, absent } = paint(root, shown, find);
     stage.show(root, placed);
     list(shown);
     describe(report, view, absent);
@@ -116,10 +121,16 @@ async function fetched(path: string): Promise<Uint8Array<ArrayBuffer>> {
   return new Uint8Array(await response.arrayBuffer());
 }
 
+type Bytes = Uint8Array<ArrayBuffer>;
+type Four = [Bytes, Bytes, Bytes, Bytes];
+
 function openExample(name: string): void {
   void open(async () => {
-    const [scene, report] = await Promise.all([fetched("examples/line2.usda"), fetched(`examples/${name}.json`)]);
-    return [scene, new TextDecoder().decode(report)];
+    const [scene, report, index, glb] = await Promise.all(
+      ["examples/line2.usda", `examples/${name}.json`, "hall/hall.json", "hall/hall.glb"].map(fetched)) as Four;
+    const text = new TextDecoder();
+    await checkHall(text.decode(index), scene, glb);
+    return { scene, report: text.decode(report), root: await openHall(glb), find: findExported };
   }, true);
 }
 
@@ -129,7 +140,8 @@ function openFiles(files: File[]): void {
     const scene = files.filter((f) => f.name.endsWith(".usda"));
     const report = files.filter((f) => f.name.endsWith(".json"));
     if (scene.length !== 1 || report.length !== 1) throw new Error("장면(.usda)과 판정(.json) 파일을 하나씩 함께 골라 주세요.");
-    return [new Uint8Array(await scene[0]!.arrayBuffer()), await report[0]!.text()];
+    const bytes = new Uint8Array(await scene[0]!.arrayBuffer());
+    return { scene: bytes, report: await report[0]!.text(), root: openScene(bytes), find: findPrim };
   }, false);
 }
 
