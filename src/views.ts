@@ -13,4 +13,11 @@ export const VIEWS: Record<string, View> = {
   storage: { from: [-14.5, 5, 9.6], to: [-28, 0.8, -4] },
 };
 
-export const viewNamed = (hash: string): View => VIEWS[new URLSearchParams(hash.slice(1)).get("view") ?? ""] ?? VIEWS.line!;
+/** The stops that have a button. */
+export const STOPS: Record<string, string> = { line: "라인 전체", station1: "스테이션 1", storage: "도장 차체 보관" };
+
+export const nameIn = (hash: string): string => {
+  const name = new URLSearchParams(hash.slice(1)).get("view") ?? "";
+  return Object.hasOwn(VIEWS, name) ? name : "line";
+};
+export const viewNamed = (hash: string): View => VIEWS[nameIn(hash)]!;

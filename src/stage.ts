@@ -5,6 +5,8 @@ import { Box3, Box3Helper, Color, DirectionalLight, HemisphereLight, Mesh, Neutr
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { CSS2DObject, CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js";
+import { fitting } from "./labels";
+import type { Mark } from "./report";
 import type { Placed } from "./scene";
 import type { View } from "./views";
 
@@ -21,7 +23,9 @@ export class Stage {
   private controls: OrbitControls;
   private placed: Placed[] = [];
   private content: Object3D[] = [];
-  private tags = new Map<string, HTMLElement[]>();
+  private tags: { id: string; mark: Mark; object: CSS2DObject; element: HTMLElement }[] = [];
+  private selected: string | null = null;
+  private flight = 0;
   private outlines = new Map<string, Box3Helper[]>();
 
   constructor(private host: HTMLElement) {
@@ -46,6 +50,7 @@ export class Stage {
     host.append(this.renderer.domElement, this.labels.domElement);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.addEventListener("change", () => this.draw());
+    this.controls.addEventListener("start", () => cancelAnimationFrame(this.flight));
     new ResizeObserver(() => this.resize()).observe(host);
     let down = new Vector2();
     this.renderer.domElement.addEventListener("pointerdown", (e) => { down = new Vector2(e.clientX, e.clientY); });
@@ -58,7 +63,9 @@ export class Stage {
   show(root: Object3D | null, placed: Placed[], view?: View): void {
     this.scene.remove(...this.content);
     this.labels.domElement.replaceChildren();
-    this.tags.clear();
+    this.tags = [];
+    this.selected = null;
+    cancelAnimationFrame(this.flight);
     this.outlines.clear();
     this.placed = placed;
     this.content = root ? [root] : [];
@@ -82,7 +89,7 @@ export class Stage {
         this.content.push(tag, outline);
         const id = row.equipment.equipmentInstanceId;
         this.outlines.set(id, [...(this.outlines.get(id) ?? []), outline]);
-        this.tags.set(id, [...(this.tags.get(id) ?? []), element]);
+        this.tags.push({ id, mark: row.mark, object: tag, element });
       }
     }
     if (root) this.light(root, placed);
@@ -92,9 +99,28 @@ export class Stage {
   }
 
   select(equipmentId: string | null): void {
-    for (const [id, elements] of this.tags) for (const e of elements) e.classList.toggle("selected", id === equipmentId);
+    this.selected = equipmentId;
+    for (const { id, element } of this.tags) element.classList.toggle("selected", id === equipmentId);
     for (const [id, boxes] of this.outlines) for (const b of boxes) b.visible = id === equipmentId;
     this.draw();
+  }
+
+  /** Goes to a view, in one step for people who asked their system for less motion. */
+  fly({ from, to }: View): void {
+    cancelAnimationFrame(this.flight);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return this.look({ from, to });
+    const [fromHere, toHere] = [this.camera.position.clone(), this.controls.target.clone()];
+    const begin = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, Math.max(0, (now - begin) / 1100));
+      const eased = t * t * (3 - 2 * t);
+      this.look({
+        from: fromHere.clone().lerp(new Vector3(...from), eased).toArray(),
+        to: toHere.clone().lerp(new Vector3(...to), eased).toArray(),
+      });
+      if (t < 1) this.flight = requestAnimationFrame(step);
+    };
+    this.flight = requestAnimationFrame(step);
   }
 
   look({ from, to }: View): void {
@@ -164,7 +190,23 @@ export class Stage {
     this.draw();
   }
 
+  private fitLabels(): void {
+    const { clientWidth, clientHeight } = this.host;
+    this.camera.updateMatrixWorld();
+    const labels = this.tags.map(({ id, mark, object, element }) => {
+      const at = object.position.clone().applyMatrix4(this.camera.matrixWorldInverse);
+      const depth = -at.z;
+      at.applyMatrix4(this.camera.projectionMatrix);
+      // An element has no size until it was shown once.
+      const [width, height] = [element.offsetWidth || 9 * id.length + 18, element.offsetHeight || 24];
+      return { mark, selected: id === this.selected, depth, width, height, x: ((at.x + 1) / 2) * clientWidth, y: ((1 - at.y) / 2) * clientHeight };
+    });
+    const shown = fitting(labels, clientWidth, clientHeight);
+    this.tags.forEach(({ object }, i) => { object.visible = shown.has(i); });
+  }
+
   private draw(): void {
+    this.fitLabels();
     this.renderer.render(this.scene, this.camera);
     this.host.dataset.drawCalls = String(this.renderer.info.render.calls);
     this.labels.render(this.scene, this.camera);
