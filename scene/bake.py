@@ -6,10 +6,11 @@ arithmetic on rounded inputs, so that all machines produce the same bytes and ha
 """
 from __future__ import annotations
 
+import io
 import math
-import zlib
 
 import numpy as np
+from PIL import Image
 
 BOUNCE = 0.75   # part of the light that a surface gives back, on top of its own colour
 FLOOR = 1       # colour index of the hall floor, which fills everything below y = 0
@@ -163,19 +164,11 @@ def part_light(pieces: list[tuple], reach: float = 0.7) -> list[np.ndarray]:
     return out
 
 
-def png(pixels: np.ndarray) -> bytes:
-    """An RGB picture without compression, because zlib versions compress differently."""
-    height, width, _ = pixels.shape
-    raw = b"".join(b"\0" + row.tobytes() for row in pixels)
-    blocks = b"".join(bytes([i + 65535 >= len(raw)]) + len(part := raw[i:i + 65535]).to_bytes(2, "little")
-                      + (len(part) ^ 0xFFFF).to_bytes(2, "little") + part for i in range(0, len(raw), 65535))
-    stream = b"\x78\x01" + blocks + zlib.adler32(raw).to_bytes(4, "big")
-
-    def chunk(kind: bytes, data: bytes) -> bytes:
-        return len(data).to_bytes(4, "big") + kind + data + zlib.crc32(kind + data).to_bytes(4, "big")
-
-    header = width.to_bytes(4, "big") + height.to_bytes(4, "big") + bytes([8, 2, 0, 0, 0])
-    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", stream) + chunk(b"IEND", b"")
+def webp(picture: Image.Image, exact: bool) -> bytes:
+    """exact keeps every pixel. The encoder is part of Pillow, so checker/pyproject.toml pins its version."""
+    out = io.BytesIO()
+    picture.convert("RGB").save(out, "WEBP", method=6, lossless=exact, quality=80 if exact else 90)
+    return out.getvalue()
 
 
 def srgb(linear: np.ndarray) -> np.ndarray:

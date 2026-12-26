@@ -188,7 +188,11 @@ describe("the exported hall", () => {
     root.updateMatrixWorld(true);
     for (const e of report().equipment) {
       const [a, b] = [findExported(root, e.primPaths[0]!)!, findPrim(judged, e.primPaths[0]!)!];
-      a.matrixWorld.elements.forEach((v, i) => expect(v).toBeCloseTo(b.matrixWorld.elements[i]!, 5));
+      // Points are stored as steps of a grid, so the node also carries the length of one step, a power of two.
+      const step = a.scale.x / b.scale.x;
+      expect(Number.isInteger(Math.log2(step))).toBe(true);
+      expect(step).toBeLessThanOrEqual(2 ** -11);
+      a.matrixWorld.elements.forEach((v, i) => expect(i < 12 ? v / step : v).toBeCloseTo(b.matrixWorld.elements[i]!, 5));
     }
   });
 

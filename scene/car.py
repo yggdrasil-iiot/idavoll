@@ -2,19 +2,21 @@
 car.py — turns the third-party car model into the four states a body has in the hall.
 
 The model is City Compact '95 by Daniel Zhabotinsky, CC BY 4.0; see scene/assets.json. Changes: badges and number
-plates are left out, meshes are merged by material, the car faces +x with its wheels on y = 0, and the body paint is
+plates are left out, pictures are stored as WebP, meshes are merged by material, the car faces +x with its wheels on y = 0, and the body paint is
 white so that the viewer can give each car its own colour.
 """
 from __future__ import annotations
 
+import io
 import json
 import re
 from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
+from PIL import Image
 
-from .bake import part_light
+from .bake import part_light, webp
 from .glb import Glb
 
 SOURCE = Path(__file__).parent / "third-party" / "city-compact-95" / "model.glb"
@@ -81,9 +83,10 @@ def convert(data: bytes, baked: bool = True) -> bytes:
         """The model's own material, with its pictures carried over."""
         material = json.loads(json.dumps(model.json["materials"][index]))
         surface = material["pbrMetallicRoughness"]
-        for slot in (surface.get("baseColorTexture"), surface.get("metallicRoughnessTexture"), material.get("normalTexture")):
+        # Loss in a normal map bends the light by several degrees, so that one is kept exactly.
+        for slot, exact in ((surface.get("baseColorTexture"), False), (surface.get("metallicRoughnessTexture"), False), (material.get("normalTexture"), True)):
             if slot:
-                slot["index"] = glb.texture(model.image(slot["index"]))
+                slot["index"] = glb.texture(webp(Image.open(io.BytesIO(model.image(slot["index"]))), exact))
         return material
 
     for state, (present, only) in STATES.items():
@@ -108,5 +111,5 @@ def convert(data: bytes, baked: bool = True) -> bytes:
             parts.append({"material": material, "points": np.concatenate(points), "normals": np.concatenate(normals), "smooth": True,
                           "colors": np.concatenate([next(light) for _ in points]),
                           "uvs": np.concatenate(uvs), "indices": np.concatenate([i + o for i, o in zip(indices, offsets, strict=True)])})
-        glb.node(state, glb.mesh(state, parts), extras={"state": state})
+        glb.node(state, glb.mesh(state, parts, grid=False), extras={"state": state})
     return glb.to_bytes()

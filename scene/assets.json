@@ -13,7 +13,7 @@
       "license": "CC-BY-4.0",
       "retrieved": "2026-12-26",
       "sha256": "e86fbeb5c2563c94b2711990d4577db0f6d747ae91218c4ebb1f486192b1fb94",
-      "changes": "Badges and number plates removed, meshes merged by material into four assembly states, body repainted, turned to face +x."
+      "changes": "Badges and number plates removed, meshes merged by material into four assembly states, body repainted, turned to face +x, textures stored as WebP."
     }
   ]
 }
