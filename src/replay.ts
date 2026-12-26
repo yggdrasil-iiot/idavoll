@@ -1,36 +1,104 @@
-// Reads recorded station visits and says which cars were where at a moment. It draws nothing and judges nothing.
+// Plays recorded events back. Verdicts are read from the record: nothing here decides which car is affected.
 
-export interface Visit { unit: string; station: string; enter: number; leave: number }
-export interface Replay { epoch: number; from: number; to: number; units: Map<string, Visit[]> }
+export type Mode = "observed" | "hindsight";
+
+export interface Revision {
+  revision: number; kind: string; status: string; stationRef: string; equipmentRef: string;
+  detectedAt: number; suspectFrom: number; suspectTo: number | null;
+}
+export interface Verdict { incidentId: string; revision: number; status: string; reason: string; basis: string[] }
+/** Where an event comes from in the Forseti record. */
+export interface Origin { file: string; line: number }
+interface Base { subject: string; at: number; known: number; origin: Origin }
+export type ReplayEvent = Base & (
+  | { kind: "visit.arrived"; data: { station: string; arrivalEventId: string } }
+  | { kind: "visit.departed"; data: { station: string; arrivalEventId: string } }
+  | { kind: "incident.revised"; data: Revision }
+  | { kind: "verdict.recorded"; data: Verdict });
+
+export interface Visit { id: string; unit: string; station: string; enter: number; leave: number | null }
+export interface State {
+  visits: Map<string, Visit>;
+  incidents: Map<string, (Revision & { known: number })[]>;
+  /** By incident, then by unit. */
+  verdicts: Map<string, Map<string, Verdict & { origin: Origin }>>;
+}
 
 /** fraction is 0 in a visit. Between two visits it runs from 0 to 1, and the place is an estimate, not a record. */
 export interface CarAt { unit: string; station: string; next: string | null; fraction: number }
 
-/** A scenario of the forseti repository. Times are milliseconds after its T0. */
-export function parseReplay(text: string): Replay {
-  const { scenarioVersion, T0, visits } = JSON.parse(text) as { scenarioVersion?: number; T0?: number; visits?: Visit[] };
-  if (scenarioVersion !== 1 || !Number.isInteger(T0) || !visits?.length) throw new Error("방문 기록을 읽을 수 없습니다.");
-  const units = new Map<string, Visit[]>();
-  for (const v of [...visits].sort((a, b) => a.enter - b.enter)) {
-    const before = units.get(v.unit) ?? [];
-    const last = before.at(-1);
-    if (!(v.enter < v.leave) || (last && v.enter < last.leave)) throw new Error("방문 기록의 시각이 서로 어긋납니다.");
-    units.set(v.unit, [...before, v]);
-  }
-  return { epoch: T0!, from: Math.min(...visits.map((v) => v.enter)), to: Math.max(...visits.map((v) => v.leave)), units };
+const TYPE = /^yggdrasil\.forseti\.(visit\.arrived|visit\.departed|incident\.revised|verdict\.recorded)\.v1$/;
+
+export function parseEvents(text: string): ReplayEvent[] {
+  const events = text.split("\n").filter(Boolean).map((line, i) => {
+    const e = JSON.parse(line) as Record<string, string> & { sourceline: number; data: never };
+    const kind = TYPE.exec(e.type!)?.[1];
+    const [at, known] = [Date.parse(e.time!), Date.parse(e.knownat!)];
+    if (e.specversion !== "1.0" || !kind || !(at <= known)) throw new Error(`재생 기록 ${i + 1}번째 줄을 읽을 수 없습니다.`);
+    return { kind, subject: e.subject, at, known, origin: { file: e.sourcefile, line: e.sourceline }, data: e.data } as ReplayEvent;
+  });
+  if (!events.length || events.some((e, i) => i && e.known < events[i - 1]!.known)) throw new Error("재생 기록의 순서가 맞지 않습니다.");
+  return events;
 }
 
-/** A car is absent before its first visit and after its last one: nothing says where it was. */
-export function carsAt({ units }: Replay, time: number): CarAt[] {
+export const emptyState = (): State => ({ visits: new Map(), incidents: new Map(), verdicts: new Map() });
+
+export function apply(state: State, e: ReplayEvent): void {
+  if (e.kind === "visit.arrived") {
+    state.visits.set(e.data.arrivalEventId, { id: e.data.arrivalEventId, unit: e.subject, station: e.data.station, enter: e.at, leave: null });
+  } else if (e.kind === "visit.departed") {
+    const visit = state.visits.get(e.data.arrivalEventId);
+    if (!visit) throw new Error(`도착 기록이 없는 출발입니다: ${e.data.arrivalEventId}`);
+    state.visits.set(visit.id, { ...visit, leave: e.at });
+  } else if (e.kind === "incident.revised") {
+    state.incidents.set(e.subject, [...(state.incidents.get(e.subject) ?? []), { ...e.data, known: e.known }]);
+  } else {
+    state.verdicts.set(e.data.incidentId, new Map(state.verdicts.get(e.data.incidentId)).set(e.subject, { ...e.data, origin: e.origin }));
+  }
+}
+
+export function carsAt(visits: Iterable<Visit>, time: number, mode: Mode): CarAt[] {
+  const units = new Map<string, Visit[]>();
+  for (const v of visits) units.set(v.unit, [...(units.get(v.unit) ?? []), v]);
   const cars: CarAt[] = [];
-  for (const [unit, visits] of units) {
-    const i = visits.findLastIndex((v) => v.enter <= time);
+  for (const [unit, own] of units) {
+    own.sort((a, b) => a.enter - b.enter);
+    const i = own.findLastIndex((v) => v.enter <= time);
     if (i < 0) continue;
-    const [here, next] = [visits[i]!, visits[i + 1]];
-    if (time < here.leave) cars.push({ unit, station: here.station, next: null, fraction: 0 });
-    else if (next) cars.push({ unit, station: here.station, next: next.station, fraction: (time - here.leave) / (next.enter - here.leave) });
+    const [here, next] = [own[i]!, own[i + 1]];
+    if (here.leave === null || time < here.leave) cars.push({ unit, station: here.station, next: null, fraction: 0 });
+    // Only hindsight knows where a car that left will be seen again.
+    else if (mode === "hindsight" && next) cars.push({ unit, station: here.station, next: next.station, fraction: (time - here.leave) / (next.enter - here.leave) });
   }
   return cars;
 }
 
+export const STEP = 1000;
+
+/** The replay at a moment. Going forward applies the new events only; going back starts again. */
+export class Replay {
+  readonly from: number;
+  readonly to: number;
+  readonly all = emptyState();
+  private state = emptyState();
+  private applied = 0;
+
+  constructor(readonly events: ReplayEvent[]) {
+    this.from = events[0]!.at;
+    // A whole number of slider steps, so that the slider reaches the last event.
+    this.to = this.from + Math.ceil((events.at(-1)!.known - this.from) / STEP) * STEP;
+    for (const e of events) apply(this.all, e);
+  }
+
+  /** observed: what had arrived by then. hindsight: everything, with the cars where they were then. */
+  at(time: number, mode: Mode): { state: State; cars: CarAt[]; version: string } {
+    if (mode === "hindsight") return { state: this.all, cars: carsAt(this.all.visits.values(), time, mode), version: mode };
+    if (this.applied && this.events[this.applied - 1]!.known > time) [this.state, this.applied] = [emptyState(), 0];
+    for (let e; (e = this.events[this.applied]) && e.known <= time; this.applied++) apply(this.state, e);
+    return { state: this.state, cars: carsAt(this.state.visits.values(), time, mode), version: `${mode} ${this.applied}` };
+  }
+}
+
 export const lastPart = (path: string): string => path.slice(path.lastIndexOf(":") + 1);
+/** UNIT0000000000004 is car 004. */
+export const shortName = (unit: string): string => `차량 ${unit.slice(-3)}`;

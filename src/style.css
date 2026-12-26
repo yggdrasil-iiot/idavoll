@@ -1,6 +1,6 @@
 :root {
   --ink: #1d2529; --quiet: #5b676e; --line: #d5dbde; --paper: #fff; --ground: #e9edef;
-  --match: #2f7dc1; --problem: #c2410c; --unknown: #7450ba; --none: #6b757c;
+  --match: #2f7dc1; --problem: #c2410c; --affected: #c2185b; --unknown: #7450ba; --none: #6b757c;
   font: 15px/1.5 "Pretendard", "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
   color: var(--ink);
 }
@@ -11,16 +11,40 @@ body { margin: 0; height: 100dvh; display: grid; grid-template-columns: minmax(0
 #stops { position: absolute; left: 16px; bottom: 16px; z-index: 1; display: flex; flex-wrap: wrap; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
 #stops[hidden] { display: none; }
 #stops a { padding: 8px 14px; background: var(--paper); color: var(--ink); text-decoration: none; }
-#replay { position: absolute; right: 16px; bottom: 16px; z-index: 1; width: min(440px, calc(100% - 32px)); display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 12px; padding: 10px 14px; background: var(--paper); border: 1px solid var(--line); border-radius: 4px; }
+#replay { position: absolute; right: 16px; bottom: 16px; z-index: 1; width: min(620px, calc(100% - 32px)); display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px 14px; padding: 12px 14px; background: var(--paper); border: 1px solid var(--line); border-radius: 4px; }
 #replay[hidden] { display: none; }
-#replay button { font: inherit; width: 88px; padding: 6px 0; border: 1px solid var(--ink); border-radius: 4px; background: var(--ink); color: var(--paper); cursor: pointer; }
+#replay button { font: inherit; padding: 6px 0; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); cursor: pointer; }
+#replay .play { width: 96px; border-radius: 4px; background: var(--ink); color: var(--paper); }
 #replay button:focus-visible, #replay input:focus-visible { outline: 2px solid var(--match); outline-offset: 2px; }
-#replay input { width: 100%; accent-color: var(--ink); }
 #replay output { font-variant-numeric: tabular-nums; }
-#replay p { grid-column: 1 / -1; font-size: 12px; color: var(--quiet); }
-.tag.car { border-left-color: var(--ink); }
-.tag.car.estimated { border-left-style: dashed; color: var(--quiet); }
-.tag.car.estimated::after { content: " 추정"; }
+#replay p { grid-column: 2 / -1; font-size: 12px; color: var(--quiet); }
+.track { position: relative; padding-top: 10px; }
+.track input { display: block; width: 100%; margin: 0; accent-color: var(--ink); }
+/* The thumb of a slider is about 16 px wide and stops half of that before each end. */
+.marks { position: absolute; inset: 0 8px auto; height: 10px; }
+.marks i, .marks b { position: absolute; top: 0; }
+.marks i { width: 3px; height: 9px; margin-left: -1px; background: var(--quiet); }
+.marks i[data-chosen] { background: var(--affected); }
+.marks b { height: 4px; top: 5px; background: var(--affected); opacity: 0.35; }
+.modes { display: flex; width: 96px; grid-column: 1; flex-direction: column; }
+#replay .modes button { font-size: 12px; padding: 3px 0; margin-top: -1px; }
+.modes button:first-child { border-radius: 4px 4px 0 0; }
+.modes button:last-child { border-radius: 0 0 4px 4px; }
+#replay .modes button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+#incidents ul { list-style: none; margin: 0; padding: 0; }
+#incidents button { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: baseline; gap: 10px; padding: 8px; border-bottom: 1px solid var(--line); cursor: pointer; }
+#incidents button:hover, #incidents button[aria-expanded="true"] { background: var(--ground); }
+#incidents button:focus-visible { outline: 2px solid var(--match); outline-offset: 1px; }
+#incidents button:disabled { cursor: default; background: none; }
+#incidents p { font-size: 12px; padding: 4px 8px 0; }
+#incidents .state { margin-left: auto; font-size: 13px; white-space: nowrap; }
+#incidents .cars { padding: 4px 0 8px 8px; }
+#incidents .cars button { padding: 5px 8px; font-size: 13px; }
+#incidents [data-verdict="affected-candidate"] .state { color: var(--affected); font-weight: 600; }
+.tag.car { border-left: 3px solid var(--ink); }
+.tag.car.estimated { border-left-style: dashed; }
+.tag.car[data-verdict="affected-candidate"] { background: var(--affected); border-color: var(--affected); color: #fff; font-weight: 600; }
+.tag.car[data-verdict="insufficient-evidence"] { border-color: var(--affected); }
 #stops a:hover { background: var(--ground); }
 #stops a[aria-current="true"] { background: var(--ink); color: var(--paper); }
 #stops a:focus-visible { outline: 2px solid var(--match); outline-offset: -3px; }

@@ -3,8 +3,9 @@ import { type Object3D, Vector3 } from "three";
 import { Fleet, placeBodies } from "./cars";
 import { type Definition, type Mark, type Report, type Row, type View, headline, parseReport, sha256, viewOf } from "./report";
 import { checkHall, findExported, openHall } from "./hall";
-import { Player, shortName } from "./player";
-import { type CarAt, type Replay, lastPart, parseReplay } from "./replay";
+import { drawIncidents, rowsOf } from "./incidents";
+import { type Moment, Player } from "./player";
+import { Replay, lastPart, parseEvents, shortName } from "./replay";
 import { findPrim, openScene, paint } from "./scene";
 import { Stage } from "./stage";
 import { STOPS, nameIn, viewNamed } from "./views";
@@ -13,7 +14,7 @@ const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as
 const stage = newStage();
 let shown: Row[] = [];
 let latest = 0;
-const START = 800_000;  // a car at station 1 and one at station 3
+const START = 200_000;  // after the first arrival: a car at station 1 and one at station 3
 
 const STATE: Record<string, string> = {
   match: "일치", "definition-changed": "정의가 바뀜", missing: "장면에 없음", unresolved: "등록되지 않은 설비",
@@ -107,7 +108,7 @@ async function open(load: () => Promise<Loaded>, recorded: boolean): Promise<voi
     shown = view.withheld ? [] : view.rows;
     const { placed, absent } = paint(root, shown, find);
     stage.show(root, placed, hall && viewNamed(location.hash));
-    el("stops").hidden = el("replay").hidden = !hall;
+    el("stops").hidden = el("replay").hidden = el("incidents").hidden = !hall;
     if (hall) startReplay(root, hall.fleet, hall.replay);
     list(shown);
     describe(report, view, absent);
@@ -129,7 +130,7 @@ async function fetched(path: string): Promise<Uint8Array<ArrayBuffer>> {
 }
 
 type Bytes = Uint8Array<ArrayBuffer>;
-type Six = [Bytes, Bytes, Bytes, Bytes, Bytes, Bytes];
+type Seven = [Bytes, Bytes, Bytes, Bytes, Bytes, Bytes, Bytes];
 
 let player: Player | null = null;
 
@@ -139,24 +140,55 @@ function startReplay(root: Object3D, fleet: Fleet, replay: Replay): void {
     if (!machine) throw new Error(`장면에 ${lastPart(path)}이(가) 없습니다.`);
     return machine.getWorldPosition(new Vector3());
   };
+  let chosen: string | null = "inc-1";
+  let drawn = "";
+  const onMoment = ({ mode, time: now, state, cars, version }: Moment) => {
+    const verdicts = state.verdicts.get(chosen ?? "");
+    stage.showCars(fleet, cars.map((car) => {
+      const at = place(car.station);
+      if (car.next) at.lerp(place(car.next), car.fraction);
+      return { unit: car.unit, name: shortName(car.unit), verdict: verdicts?.get(car.unit)?.status ?? null, estimated: car.next !== null, x: at.x, z: at.z };
+    }));
+    // The list changes only when something arrived, so a playing replay does not rebuild it in every frame.
+    if (drawn === `${version} ${chosen}`) return;
+    drawn = `${version} ${chosen}`;
+    drawIncidents(el("incidents"), rowsOf(state), chosen, {
+      choose: (id) => {
+        chosen = id === chosen ? null : id;
+        const revision = state.incidents.get(id)?.at(-1);
+        if (chosen && revision) select(lastPart(revision.equipmentRef));
+        player!.refresh();
+      },
+      // What is known about the visit came later, so going back to it means looking with hindsight.
+      rewind: ({ visit }) => {
+        player!.pause();
+        player!.show((visit!.enter + (visit!.leave ?? visit!.enter)) / 2, "hindsight");
+        location.hash = "view=station1";
+        select(lastPart(replay.all.incidents.get(chosen!)!.at(-1)!.equipmentRef));
+      },
+    });
+    const period = state.incidents.get(chosen ?? "")?.at(-1);
+    player?.mark([...state.incidents].flatMap(([id, all]) => all.map((r) => ({ known: r.known, label: `${id} 개정 ${r.revision} 도착`, chosen: id === chosen }))),
+      period && period.status !== "withdrawn" ? [period.suspectFrom, period.suspectTo ?? (mode === "observed" ? now : replay.to)] : null);
+  };
   player?.pause();
-  player = new Player(el("replay"), replay, START, (cars: CarAt[]) => stage.showCars(fleet, cars.map((car) => {
-    const at = place(car.station);
-    if (car.next) at.lerp(place(car.next), car.fraction);
-    return { unit: car.unit, name: shortName(car.unit), estimated: car.next !== null, x: at.x, z: at.z };
-  })));
+  player = new Player(el("replay"), replay, replay.from + START, onMoment);
+  drawn = "";
+  player.refresh();
 }
 
 function openExample(name: string): void {
   void open(async () => {
-    const [scene, report, index, glb, car, visits] = await Promise.all(
-      ["examples/line2.usda", `examples/${name}.json`, "hall/hall.json", "hall/hall.glb", "hall/car.glb", "examples/line2-visits.json"].map(fetched)) as Six;
+    const [scene, report, index, glb, car, manifest, events] = await Promise.all(
+      ["examples/line2.usda", `examples/${name}.json`, "hall/hall.json", "hall/hall.glb", "hall/car.glb", "replay/manifest.json", "replay/line2.jsonl"].map(fetched)) as Seven;
     const text = new TextDecoder();
     const { bodies, equipment, lineHeights } = await checkHall(text.decode(index), scene, glb, car);
     const [root, model] = await Promise.all([openHall(glb), openHall(car)]);
     for (const { equipmentInstanceId, primPath } of equipment) findExported(root, primPath)!.userData.equipment = equipmentInstanceId;
-    const replay = parseReplay(text.decode(visits));
-    const fleet = new Fleet(model, root.getObjectByName("Skid")!, [...replay.units.keys()], lineHeights);
+    const { events: named } = JSON.parse(text.decode(manifest)) as { events: { sha256: string } };
+    if ((await sha256(events)) !== named.sha256) throw new Error("재생 기록이 목록에 적힌 파일과 다릅니다.");
+    const replay = new Replay(parseEvents(text.decode(events)));
+    const fleet = new Fleet(model, root.getObjectByName("Skid")!, [...new Set([...replay.all.visits.values()].map((v) => v.unit))], lineHeights);
     root.add(placeBodies(model, bodies), fleet.group);
     return { scene, report: text.decode(report), root, find: findExported, hall: { fleet, replay } };
   }, true);

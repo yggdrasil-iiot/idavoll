@@ -1,51 +1,99 @@
-// The controls of the replay: play, pause, and a slider over the recorded time.
+// The time controls of the replay: play, a slider with the arrivals of incidents, and the choice of what to know.
 
-import { type CarAt, type Replay, carsAt, lastPart } from "./replay";
+import { type CarAt, type Mode, type Replay, STEP, type State, shortName } from "./replay";
 
 export const SPEED = 30;
+export const clock = (ms: number): string => new Date(ms).toLocaleTimeString("ko-KR", { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+export interface Moment { time: number; mode: Mode; state: State; cars: CarAt[]; version: string }
+const MODES: Record<Mode, string> = { hindsight: "사후 분석", observed: "당시 관측" };
 
 export class Player {
+  mode: Mode = "hindsight";
   private time: number;
   private last = 0;
   private playing = false;
   private button = document.createElement("button");
   private slider = document.createElement("input");
-  private clock = document.createElement("output");
+  private track = document.createElement("div");
+  private marks = document.createElement("div");
+  private output = document.createElement("output");
   private note = document.createElement("p");
+  private modes = document.createElement("div");
 
-  constructor(host: HTMLElement, private replay: Replay, start: number, private onCars: (cars: CarAt[]) => void) {
+  constructor(host: HTMLElement, private replay: Replay, start: number, private onMoment: (moment: Moment) => void) {
     this.time = start;
     this.button.type = "button";
-    Object.assign(this.slider, { type: "range", min: String(replay.from), max: String(replay.to), step: "1000" });
+    this.button.className = "play";
+    Object.assign(this.slider, { type: "range", min: String(replay.from), max: String(replay.to), step: String(STEP) });
     this.slider.setAttribute("aria-label", "기록 시각");
+    this.track.className = "track";
+    this.marks.className = "marks";
+    this.track.append(this.marks, this.slider);
+    this.modes.className = "modes";
+    this.modes.setAttribute("role", "group");
+    this.modes.setAttribute("aria-label", "보여 줄 정보");
+    for (const [mode, text] of Object.entries(MODES)) {
+      const b = document.createElement("button");
+      Object.assign(b, { type: "button", textContent: text });
+      b.dataset.mode = mode;
+      b.addEventListener("click", () => this.show(this.time, mode as Mode));
+      this.modes.append(b);
+    }
     this.button.addEventListener("click", () => (this.playing ? this.pause() : this.play()));
-    this.slider.addEventListener("input", () => this.seek(+this.slider.value));
-    host.replaceChildren(this.button, this.slider, this.clock, this.note);
+    this.slider.addEventListener("input", () => this.show(+this.slider.value));
+    host.replaceChildren(this.button, this.track, this.output, this.modes, this.note);
     this.pause();
-    this.seek(start);
+    this.show(start);
   }
 
-  seek(time: number): void {
+  show(time: number, mode = this.mode): void {
     this.time = Math.min(this.replay.to, Math.max(this.replay.from, time));
+    this.mode = mode;
     this.slider.value = String(this.time);
-    this.clock.textContent = new Date(this.replay.epoch + this.time).toLocaleTimeString("ko-KR", { hour12: false });
-    this.slider.setAttribute("aria-valuetext", this.clock.textContent);
-    const cars = carsAt(this.replay, this.time);
-    const between = cars.filter((c) => c.next);
-    this.note.textContent = `합성 기록 ${SPEED}배속. ` + (between.length
-      ? `스테이션 사이의 위치는 앞뒤 기록으로 추정합니다(${between.map((c) => shortName(c.unit)).join(", ")}).`
-      : "차량은 기록된 스테이션에 있습니다.");
-    this.onCars(cars);
+    this.output.textContent = clock(this.time);
+    this.slider.setAttribute("aria-valuetext", this.output.textContent);
+    for (const b of this.modes.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
+    const moment = { time: this.time, mode, ...this.replay.at(this.time, mode) };
+    const between = moment.cars.filter((c) => c.next).map((c) => shortName(c.unit));
+    const known = mode === "hindsight" ? "모든 기록이 도착한 뒤의 판정입니다." : "이 시각까지 도착한 기록만 보여 줍니다.";
+    const place = between.length ? `스테이션 사이의 위치는 추정입니다(${between.join(", ")}).` : moment.cars.length ? "" : "이 시각에는 스테이션에 있는 차량 기록이 없습니다.";
+    this.note.textContent = `합성 기록 ${SPEED}배속. ${known} ${place}`;
+    this.onMoment(moment);
+  }
+
+  refresh(): void {
+    this.show(this.time);
+  }
+
+  /** Draws when each revision arrived, and the period under suspicion. */
+  mark(revisions: { known: number; label: string; chosen: boolean }[], period: [number, number] | null): void {
+    const at = (time: number) => `${(100 * (Math.min(this.replay.to, Math.max(this.replay.from, time)) - this.replay.from)) / (this.replay.to - this.replay.from)}%`;
+    // The chosen incident comes last, on top of others that arrived at the same time.
+    const order = [...revisions].sort((a, b) => Number(a.chosen) - Number(b.chosen));
+    this.marks.replaceChildren(...order.map(({ known, label, chosen }) => {
+      const mark = document.createElement("i");
+      mark.style.left = at(known);
+      mark.title = label;
+      mark.toggleAttribute("data-chosen", chosen);
+      return mark;
+    }));
+    if (period) {
+      const band = document.createElement("b");
+      band.style.left = at(period[0]);
+      band.style.right = `calc(100% - ${at(period[1])})`;
+      this.marks.prepend(band);
+    }
   }
 
   play(): void {
-    if (this.time >= this.replay.to) this.seek(this.replay.from);
+    if (this.time >= this.replay.to) this.show(this.replay.from);
     this.playing = true;
     this.last = performance.now();
     this.button.textContent = "일시 정지";
     const step = (now: number) => {
       if (!this.playing) return;
-      this.seek(this.time + Math.max(0, now - this.last) * SPEED);
+      this.show(this.time + Math.max(0, now - this.last) * SPEED);
       this.last = now;
       if (this.time >= this.replay.to) this.pause();
       else requestAnimationFrame(step);
@@ -58,6 +106,3 @@ export class Player {
     this.button.textContent = "재생";
   }
 }
-
-/** UNIT0000000000004 is car 004. */
-export const shortName = (unit: string): string => `차량 ${lastPart(unit).slice(-3)}`;
