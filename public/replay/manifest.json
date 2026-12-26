@@ -1,0 +1,25 @@
+{
+  "replayVersion": 1,
+  "events": {
+    "file": "line2.jsonl",
+    "sha256": "c4f3b477a24cd67f86f77c2d3eb5d1a70f13af246250d16e3cc3879dd6db2edf",
+    "count": 76
+  },
+  "origin": {
+    "repository": "https://github.com/yggdrasil-iiot/forseti",
+    "commit": "1e398a2",
+    "scenario": "fixtures/scenarios/stage2.json",
+    "synthetic": true
+  },
+  "sources": {
+    "cuts.json": "4a4073fda6b25a9feae92d55fba62137940cc3830a7f852e76b6115b6225eb62",
+    "forseti.affected/0.jsonl": "21e95cdcdcfde8c167e42fcb6c14c07ca2984be38213ff5d313ff8e55ddd30f5",
+    "manifest.json": "d092aa0f77a8b357a496398c7222e209f23164eb27edc0efe29c8a7c510717d7",
+    "mfg.occupancy/0.jsonl": "10353908d73b349b4d7fe49d433534aa4d898ec866d19cc4e9ba3b68b4ec324f",
+    "mfg.occupancy/1.jsonl": "de93c415d1472d00d54291c5e0ff1589db6efe9808e2d2d1637230c039629c24",
+    "mfg.occupancy/2.jsonl": "139794bb4d0e5e4cdcd074e602782d4e3a0ae965859d5892172d1764c19e586b",
+    "quality.incidents/1.jsonl": "ffc9e2944afa07efb6ee173c26a56f8e026c973c631d7d03e0d19389dfccb726",
+    "quality.incidents/5.jsonl": "19c884c1fe19e06ea9045675b089b3d959e627cf7bd6bbb509c18fa4802a40d1",
+    "scenario.lock.json": "1996a266daf07726c279f71212b041afd0f6adac8809d1f42ba31e651465cb52"
+  }
+}
