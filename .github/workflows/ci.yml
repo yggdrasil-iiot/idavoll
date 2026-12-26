@@ -27,7 +27,7 @@ jobs:
           cache-dependency-path: checker/pyproject.toml
       - run: python -m pip install -e './checker[dev]'
       - run: python -m scene.export
-      - run: git diff --exit-code public/hall/hall.json
+      - run: git diff --exit-code public/hall scene/hall
       - run: npm ci
       - run: npm test
       - run: npm run build

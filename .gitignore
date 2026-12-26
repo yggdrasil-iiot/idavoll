@@ -9,3 +9,5 @@ __pycache__/
 Thumbs.db
 # Built from the USD layers by python -m scene.export; hall.json pins its hash.
 public/hall/hall.glb
+# Built from scene/kit.py by the same command.
+scene/hall/kit/

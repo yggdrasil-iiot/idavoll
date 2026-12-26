@@ -4,6 +4,7 @@ import { type Definition, type Mark, type Report, type Row, type View, headline,
 import { checkHall, findExported, openHall } from "./hall";
 import { findPrim, openScene, paint } from "./scene";
 import { Stage } from "./stage";
+import { viewNamed } from "./views";
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const stage = newStage();
@@ -88,20 +89,20 @@ function list(rows: Row[]): void {
 }
 
 /** scene: the bytes the report was written for. root: what is drawn for them. */
-interface Loaded { scene: Uint8Array<ArrayBuffer>; report: string; root: Object3D; find: typeof findPrim }
+interface Loaded { scene: Uint8Array<ArrayBuffer>; report: string; root: Object3D; find: typeof findPrim; hall?: true }
 
 /** An example is a recorded run, so it is shown as of the moment it was checked. */
 async function open(load: () => Promise<Loaded>, recorded: boolean): Promise<void> {
   const turn = ++latest;
   try {
-    const { scene, report: text, root, find } = await load();
+    const { scene, report: text, root, find, hall } = await load();
     const hash = await sha256(scene);
     if (turn !== latest) return;
     const report = parseReport(text);
     const view = viewOf(report, hash, recorded && report.head ? new Date(report.head.checkedAt) : new Date());
     shown = view.withheld ? [] : view.rows;
     const { placed, absent } = paint(root, shown, find);
-    stage.show(root, placed);
+    stage.show(root, placed, hall && viewNamed(location.hash));
     list(shown);
     describe(report, view, absent);
     select(shown.find((r) => r.mark === "problem")?.equipment.equipmentInstanceId ?? null);
@@ -130,7 +131,7 @@ function openExample(name: string): void {
       ["examples/line2.usda", `examples/${name}.json`, "hall/hall.json", "hall/hall.glb"].map(fetched)) as Four;
     const text = new TextDecoder();
     await checkHall(text.decode(index), scene, glb);
-    return { scene, report: text.decode(report), root: await openHall(glb), find: findExported };
+    return { scene, report: text.decode(report), root: await openHall(glb), find: findExported, hall: true };
   }, true);
 }
 
@@ -158,4 +159,5 @@ document.addEventListener("drop", (e) => {
   if (e.dataTransfer?.files.length) openFiles([...e.dataTransfer.files]);
 });
 stage.onPick = select;
+addEventListener("hashchange", () => stage.look(viewNamed(location.hash)));
 openExample(example.value);
