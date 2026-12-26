@@ -6,8 +6,9 @@ import { describe, expect, it, vi } from "vitest";
 import { type Report, headline, parseReport, sha256, viewOf } from "../src/report";
 import { Fleet, placeBodies } from "../src/cars";
 import { type Label, fitting } from "../src/labels";
+import { LEG, flightAt } from "../src/commands";
 import { rowsOf } from "../src/incidents";
-import { type Mode, Replay, STEP, type State, apply, emptyState, parseEvents } from "../src/replay";
+import { type Command, type Mode, Replay, STEP, type State, apply, emptyState, parseEvents } from "../src/replay";
 import { STOPS, nameIn } from "../src/views";
 import { type HallIndex, checkHall, findExported, openHall } from "../src/hall";
 import { COLORS, findPrim, openScene, paint } from "../src/scene";
@@ -289,6 +290,55 @@ describe("the replay", () => {
   });
 });
 
+describe("the two commands", () => {
+  const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf-8");
+  const events = parseEvents(read("public/replay/command.jsonl"));
+  const replay = new Replay(events);
+  const [blocked, ordered] = [...replay.all.commands.values()] as [Command, Command];
+  const [refused, reserved, applied] = [blocked.answers[0]!, ordered.answers[0]!, ordered.answers[1]!];
+  const flight = (t: number) => flightAt(replay.at(t, "observed").state, t);
+
+  it("gives the same at any moment as playing up to it", () => {
+    for (let t = replay.to; t >= replay.from; t -= 700) {
+      const state = emptyState();
+      for (const e of events.filter((e) => e.known <= t)) apply(state, e);
+      expect(replay.at(t, "observed").state).toEqual(state);
+    }
+  });
+
+  it("stops the command without a work order at the boundary, for the reason Heimdall wrote", () => {
+    expect(flight(blocked.sent - 1)).toBeNull();
+    expect(flight(blocked.sent + LEG / 2)).toMatchObject({ along: 0.25, mark: "sent" });
+    // Before the answer it waits; what the answer will be is not shown.
+    expect(flight(refused.at - 1)).toMatchObject({ along: 0.5, mark: "sent" });
+    for (let t = refused.at; t < ordered.sent; t += 500) expect(flight(t)).toEqual({ along: 0.5, mark: "denied", text: "TP-17 막힘: 작업지시 없음" });
+    const line = JSON.parse(read("replay/sources-command/commands.jsonl").split("\n")[refused.origin.line - 1]!) as { event: { cmdId: string; reason: string } };
+    expect(line.event).toMatchObject({ cmdId: blocked.id, reason: refused.reason });
+  });
+
+  it("lets the ordered command through only after Heimdall reserved and applied it", () => {
+    expect(flight(reserved.at)).toMatchObject({ along: 0.5, mark: "sent" });
+    expect(flight(applied.at + LEG / 2)).toMatchObject({ along: 0.75, mark: "applied" });
+    expect(flight(applied.at + LEG)).toMatchObject({ along: 1, text: "TP-17 적용됨" });
+  });
+
+  it("shows the tool running with its old program until the order is applied", () => {
+    for (let t = refused.at; t < reserved.at; t += 500) expect(replay.at(t, "observed").state.tool).toMatchObject({ running: true, selected: "TP-10", selections: 0 });
+    expect(replay.at(applied.at + 2000, "observed").state.tool).toMatchObject({ running: true, selected: "TP-17", selections: 1 });
+  });
+
+  it("shows a reason it has no words for as Heimdall wrote it", () => {
+    const state = replay.at(refused.at, "observed").state;
+    const commands = new Map([[blocked.id, { ...blocked, answers: [{ ...refused, reason: "command.new.code: detail" }] }]]);
+    expect(flightAt({ ...state, commands }, refused.at)!.text).toBe("TP-17 막힘: command.new.code");
+  });
+
+  it("refuses an answer to a command that was never sent", () => {
+    const answer = events.find((e) => e.kind === "command.recorded")!;
+    expect(() => apply(emptyState(), answer)).toThrow("보낸 기록이 없는");
+  });
+});
+
 describe("cars on the line", () => {
   const part = (name: string) => new Mesh(new BoxGeometry(), new MeshStandardMaterial({ name }));
   const [car, body, skid] = [new Group(), new Group(), new Group()];
@@ -336,8 +386,8 @@ describe("labels", () => {
 });
 
 describe("camera stops", () => {
-  it("has three stops, all of them known views", () => {
-    expect(Object.keys(STOPS)).toHaveLength(3);
+  it("has four stops, all of them known views", () => {
+    expect(Object.keys(STOPS)).toHaveLength(4);
     for (const name of Object.keys(STOPS)) expect(nameIn(`#view=${name}`)).toBe(name);
   });
 

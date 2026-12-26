@@ -6,9 +6,11 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { CSS2DObject, CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js";
 import type { Fleet } from "./cars";
+import type { Flight } from "./commands";
 import { verdictText } from "./incidents";
 import { fitting } from "./labels";
 import type { Mark } from "./report";
+import { Route } from "./route";
 import type { Placed } from "./scene";
 import type { View } from "./views";
 
@@ -44,6 +46,7 @@ export class Stage {
   private selected: string | null = null;
   private flight = 0;
   private outlines = new Map<string, Box3Helper[]>();
+  private route: Route | null = null;
 
   constructor(private host: HTMLElement) {
     this.scene.background = new Color(0xe9edef);
@@ -83,6 +86,7 @@ export class Stage {
     this.tags = [];
     this.carTags.clear();
     this.carPlaces = "";
+    this.route = null;
     this.selected = null;
     cancelAnimationFrame(this.flight);
     this.outlines.clear();
@@ -155,6 +159,18 @@ export class Stage {
     const places = cars.map((c) => `${c.unit} ${c.x} ${c.z}`).join();
     if (places !== this.carPlaces) this.renderer.shadowMap.needsUpdate = true;
     this.carPlaces = places;
+    this.draw();
+  }
+
+  /** Draws a command on its way to a piece of equipment. The way is drawn with the first call. */
+  showCommand(equipmentId: string, flight: Flight | null): void {
+    if (!this.route) {
+      const box = this.outlines.get(equipmentId)![0]!.box;
+      this.route = new Route(new Vector3((box.min.x + box.max.x) / 2, box.min.y + 0.75, box.max.z - 0.9));
+      this.scene.add(this.route.group);
+      this.content.push(this.route.group);
+    }
+    this.route.show(flight);
     this.draw();
   }
 
