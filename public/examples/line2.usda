@@ -7,12 +7,13 @@
 
 def Xform "World"
 {
-    custom uniform string yggdrasil:bindingRuleVersion = "1.0.0"
+    custom uniform string yggdrasil:bindingRuleVersion = "2.0.0"
     custom uniform string yggdrasil:streamId = "line2"
+    custom uniform string yggdrasil:sceneId = "line2-cell"
     custom uniform string yggdrasil:equipmentHierarchyId = "line2-plant"
     custom uniform string yggdrasil:authoredRelease:id = "line2-release"
     custom uniform string yggdrasil:authoredRelease:version = "1.0.0"
-    custom uniform string yggdrasil:authoredRelease:sha256 = "2075152051daa0d926636a885bc71f1010bd48796415d2cb0da13f2623937c3d"
+    custom uniform string yggdrasil:authoredRelease:sha256 = "6b0fb32fbd86aa77091df8fc854b5a3cfd867a66b34a3edab53eebaeb9f8877c"
 
     def Xform "Building"
     {

@@ -43,6 +43,14 @@ describe("the two examples", () => {
     expect(placed).toHaveLength(5);
   });
 
+  it("never shows equipment as fine when it is not on its approved prim", () => {
+    for (const primStatus of ["elsewhere", "not-approved", "missing"]) {
+      const r = report((r) => { r.equipment.find((e) => e.equipmentInstanceId === "station2")!.primStatus = primStatus; });
+      expect(marks(r).station2).toBe("problem");
+    }
+    expect(marks(report((r) => { r.equipment.find((e) => e.equipmentInstanceId === "station2")!.primStatus = "unverifiable"; })).station2).toBe("unknown");
+  });
+
   it("paints no problem when the release changed no definition", () => {
     const r = report(undefined, "republished.json");
     expect(view(r).withheld).toBeNull();
@@ -84,14 +92,14 @@ describe("the headline", () => {
   const good = () => report(undefined, "republished.json");
 
   it("claims a full match only when every judged prim was drawn", () => {
-    expect(headline(good(), view(good()), 0)).toEqual(["match", "모든 설비가 승인된 정의와 일치합니다"]);
+    expect(headline(good(), view(good()), 0)).toEqual(["match", "모든 설비가 승인된 내용과 일치합니다"]);
     const [mark, title] = headline(good(), view(good()), 1);
     expect(mark).toBe("unknown");
     expect(title).toContain("표시 미완료");
   });
 
   it("still reports a problem first when a prim is not drawn", () => {
-    expect(headline(report(), view(report()), 1)).toEqual(["problem", "설비 1대가 승인된 정의와 다릅니다"]);
+    expect(headline(report(), view(report()), 1)).toEqual(["problem", "설비 1대가 승인된 내용과 다릅니다"]);
   });
 });
 
@@ -364,7 +372,7 @@ describe("car bodies", () => {
 
 describe("files that are not what they should be", () => {
   it.each<[string, (r: any) => void]>([
-    ["kind", (r) => { r.kind = "other"; }], ["rule version", (r) => { r.ruleVersion = "2.0.0"; }],
+    ["kind", (r) => { r.kind = "other"; }], ["rule version", (r) => { r.ruleVersion = "1.0.0"; }],
     ["exit code", (r) => { r.exitCode = 3; }], ["a match with findings", (r) => { r.exitCode = 0; }],
     ["unknown status", (r) => { r.equipment[0].status = "fine"; }], ["prim paths", (r) => { r.equipment[0].primPaths = "/World"; }],
     ["definitions", (r) => { r.equipment[0].currentDefinitions = [{}]; }], ["head time", (r) => { r.head.expires = "soon"; }],
