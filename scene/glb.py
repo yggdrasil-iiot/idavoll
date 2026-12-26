@@ -19,8 +19,9 @@ class Glb:
     def __init__(self) -> None:
         self.json: dict = {"asset": {"version": "2.0", "generator": "idavoll scene export"}, "scene": 0,
                            "scenes": [{"nodes": []}], "nodes": [], "meshes": [], "materials": [],
-                           "accessors": [], "bufferViews": []}
+                           "accessors": [], "bufferViews": [], "images": [], "textures": [], "samplers": []}
         self.data = bytearray()
+        self.pictures: dict[bytes, int] = {}
 
     def _accessor(self, array: np.ndarray, target: int | None = None, bounds: bool = False) -> int:
         kind = array.dtype.str[1:] if array.dtype.kind != "f" else "f"
@@ -45,20 +46,38 @@ class Glb:
         return len(self.json["accessors"]) - 1
 
     def material(self, definition: dict) -> int:
+        for extension in definition.get("extensions", {}):
+            self.json["extensionsUsed"] = sorted({*self.json.get("extensionsUsed", []), extension})
         if definition not in self.json["materials"]:
             self.json["materials"].append(definition)
         return self.json["materials"].index(definition)
 
+    def texture(self, png: bytes) -> int:
+        """The same picture is stored once."""
+        known = self.pictures.setdefault(png, len(self.pictures))
+        if known == len(self.json["images"]):
+            self.json["bufferViews"].append({"buffer": 0, "byteOffset": len(self.data), "byteLength": len(png)})
+            self.data += png + b"\0" * (-len(png) % 4)
+            self.json["images"].append({"mimeType": "image/png", "bufferView": len(self.json["bufferViews"]) - 1})
+            self.json["samplers"] = [{"magFilter": 9729, "minFilter": 9987, "wrapS": 10497, "wrapT": 10497}]
+            self.json["textures"].append({"source": known, "sampler": 0})
+        return known
+
     def _use(self, extension: str) -> None:
-        self.json["extensionsUsed"] = self.json["extensionsRequired"] = sorted({*self.json.get("extensionsUsed", []), extension})
+        for key in ("extensionsUsed", "extensionsRequired"):
+            self.json[key] = sorted({*self.json.get(key, []), extension})
 
     def mesh(self, name: str, parts: list[dict]) -> int:
-        """parts: material index, points and normals (n, 3), indices (m,), and optional linear colours (n, 3)."""
+        """parts: material index, points and normals (n, 3), indices (m,), and optionally linear colours (n, 3) and
+        uvs (n, 2). smooth keeps full normals, because bytes show as bands on a glossy curve."""
         self._use("KHR_mesh_quantization")
         primitives = []
         for part in parts:
             attributes = {"POSITION": self._accessor(settle(part["points"]), 34962, bounds=True),
-                          "NORMAL": self._accessor(np.round(settle(part["normals"]) * 127).astype("i1"), 34962)}
+                          "NORMAL": self._accessor(settle(part["normals"]) if part.get("smooth")
+                                                   else np.round(settle(part["normals"]) * 127).astype("i1"), 34962)}
+            if "uvs" in part:
+                attributes["TEXCOORD_0"] = self._accessor(settle(part["uvs"]), 34962)
             if "colors" in part:
                 attributes["COLOR_0"] = self._accessor(np.round(settle(part["colors"]) * 255).astype("u1"), 34962)
             primitives.append({"attributes": attributes, "material": part["material"],

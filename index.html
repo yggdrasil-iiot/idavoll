@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- A scene is an outside file: nothing in it may load from another site. -->
     <meta http-equiv="Content-Security-Policy"
-      content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'" />
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob:; object-src 'none'; base-uri 'none'" />
     <title>Idavoll</title>
     <link rel="icon" href="data:," />
   </head>
@@ -31,6 +31,11 @@
       <section id="verdict" role="status"></section>
       <ul id="equipment" aria-label="설비"></ul>
       <section id="detail" aria-live="polite"></section>
+      <footer>
+        <p>건물, 차체, 비품은 보기용 형상이며 판정 대상이 아닙니다.</p>
+        <p>차체 모델: <a href="https://sketchfab.com/3d-models/122a22d210234596ad23623588d0d166" target="_blank" rel="noreferrer">City Compact '95</a>,
+          Daniel Zhabotinsky, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>, 일부 수정</p>
+      </footer>
     </aside>
     <script type="module" src="/src/main.ts"></script>
   </body>

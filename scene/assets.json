@@ -3,5 +3,17 @@
     "by": "scene/kit.py, scene/equipment.py",
     "license": "Apache-2.0"
   },
-  "thirdParty": []
+  "thirdParty": [
+    {
+      "file": "scene/third-party/city-compact-95/model.glb",
+      "title": "City Compact '95 - Low poly model",
+      "author": "Daniel Zhabotinsky (https://sketchfab.com/DanielZhabotinsky)",
+      "source": "https://sketchfab.com/3d-models/122a22d210234596ad23623588d0d166",
+      "download": "https://huggingface.co/datasets/allenai/objaverse/resolve/d77892b9b88fbd7967754d6f022fe8fe2bec15a9/glbs/000-065/122a22d210234596ad23623588d0d166.glb",
+      "license": "CC-BY-4.0",
+      "retrieved": "2026-12-26",
+      "sha256": "e86fbeb5c2563c94b2711990d4577db0f6d747ae91218c4ebb1f486192b1fb94",
+      "changes": "Badges and number plates removed, meshes merged by material into four assembly states, body repainted, turned to face +x."
+    }
+  ]
 }

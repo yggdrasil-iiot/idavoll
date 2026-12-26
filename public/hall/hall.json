@@ -2,7 +2,7 @@
   "kind": "idavoll-scene",
   "formatVersion": 1,
   "bindingLayerSha256": "f231f9a92f2e7edc0dac3ad1f662def20f92cbffc755824058270ec5c820622e",
-  "glbSha256": "a07e61c1e1be33c3464787ef2609e3ae7b87600f47dcebdc38a344288d95fe50",
+  "glbSha256": "6b92c736acb62f93299a23f15ee54cfc8bbc306b6e48daaeb694eef79eb9dcbf",
   "equipment": [
     {
       "equipmentInstanceId": "station1",
@@ -23,6 +23,282 @@
     {
       "equipmentInstanceId": "nutrunner2",
       "primPath": "/World/Line2/Tools/Nutrunner2"
+    }
+  ],
+  "carSha256": "fd22ebf816f7a279f7619c676ffc5617d627c5f29c75d6dc56b5632612a06c86",
+  "bodies": [
+    {
+      "state": "doors-off",
+      "position": [
+        -6.5,
+        0.589,
+        0
+      ],
+      "color": [
+        0.62,
+        0.63,
+        0.62
+      ]
+    },
+    {
+      "state": "doors-off",
+      "position": [
+        0.0,
+        0.589,
+        0
+      ],
+      "color": [
+        0.3,
+        0.32,
+        0.33
+      ]
+    },
+    {
+      "state": "doors-off",
+      "position": [
+        6.5,
+        0.589,
+        0
+      ],
+      "color": [
+        0.022,
+        0.024,
+        0.027
+      ]
+    },
+    {
+      "state": "doors-off",
+      "position": [
+        13.0,
+        0.589,
+        0
+      ],
+      "color": [
+        0.035,
+        0.1,
+        0.075
+      ]
+    },
+    {
+      "state": "finished",
+      "position": [
+        19.5,
+        0.589,
+        0
+      ],
+      "color": [
+        0.21,
+        0.018,
+        0.022
+      ]
+    },
+    {
+      "state": "painted",
+      "position": [
+        -38.2,
+        0.589,
+        -9.0
+      ],
+      "color": [
+        0.62,
+        0.63,
+        0.62
+      ]
+    },
+    {
+      "state": "painted",
+      "position": [
+        -33.3,
+        0.589,
+        -9.0
+      ],
+      "color": [
+        0.035,
+        0.1,
+        0.075
+      ]
+    },
+    {
+      "state": "painted",
+      "position": [
+        -28.4,
+        0.589,
+        -9.0
+      ],
+      "color": [
+        0.62,
+        0.63,
+        0.62
+      ]
+    },
+    {
+      "state": "painted",
+      "position": [
+        -23.5,
+        0.589,
+        -9.0
+      ],
+      "color": [
+        0.035,
+        0.1,
+        0.075
+      ]
+    },
+    {
+      "state": "painted",
+      "position": [
+        -38.2,
+        0.589,
+        -5.6
+      ],
+      "color": [
+        0.42,
+        0.38,
+        0.3
+      ]
+    },
+    {
+      "state": "painted",
+      "position": [
+        -33.3,
+        0.589,
+        -5.6
+      ],
+      "color": [
+        0.022,
+        0.024,
+        0.027
+      ]
+    },
+    {
+      "state": "painted",
+      "position": [
+        -28.4,
+        0.589,
+        -5.6
+      ],
+      "color": [
+        0.42,
+        0.38,
+        0.3
+      ]
+    },
+    {
+      "state": "painted",
+      "position": [
+        -23.5,
+        0.589,
+        -5.6
+      ],
+      "color": [
+        0.022,
+        0.024,
+        0.027
+      ]
+    },
+    {
+      "state": "painted",
+      "position": [
+        -38.2,
+        0.589,
+        -2.2
+      ],
+      "color": [
+        0.21,
+        0.018,
+        0.022
+      ]
+    },
+    {
+      "state": "painted",
+      "position": [
+        -33.3,
+        0.589,
+        -2.2
+      ],
+      "color": [
+        0.3,
+        0.32,
+        0.33
+      ]
+    },
+    {
+      "state": "painted",
+      "position": [
+        -28.4,
+        0.589,
+        -2.2
+      ],
+      "color": [
+        0.21,
+        0.018,
+        0.022
+      ]
+    },
+    {
+      "state": "painted",
+      "position": [
+        -38.2,
+        0.589,
+        1.2
+      ],
+      "color": [
+        0.035,
+        0.1,
+        0.075
+      ]
+    },
+    {
+      "state": "painted",
+      "position": [
+        -33.3,
+        0.589,
+        1.2
+      ],
+      "color": [
+        0.62,
+        0.63,
+        0.62
+      ]
+    },
+    {
+      "state": "painted",
+      "position": [
+        -28.4,
+        0.589,
+        1.2
+      ],
+      "color": [
+        0.035,
+        0.1,
+        0.075
+      ]
+    },
+    {
+      "state": "painted",
+      "position": [
+        -23.5,
+        0.589,
+        1.2
+      ],
+      "color": [
+        0.62,
+        0.63,
+        0.62
+      ]
+    },
+    {
+      "state": "welded",
+      "position": [
+        -20.5,
+        0.149,
+        -11.4
+      ],
+      "color": [
+        0.62,
+        0.63,
+        0.62
+      ]
     }
   ]
 }

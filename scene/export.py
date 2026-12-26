@@ -22,7 +22,10 @@ from pxr import Gf, Usd, UsdGeom, UsdShade
 from checker.check_binding import EQUIPMENT, SCENE_VALUES
 
 from .author import author
+from .car import SOURCE, convert
+from .fetch import fetch
 from .glb import Glb
+from .kit import bodies
 
 ROOT = Path(__file__).parents[1]
 STAGE = ROOT / "scene" / "hall" / "root.usda"
@@ -237,17 +240,26 @@ def export(stage_file: Path = STAGE, binding_file: Path = BINDING) -> tuple[byte
     return glb, index
 
 
+def export_car() -> tuple[bytes, dict]:
+    car = convert(SOURCE.read_bytes())
+    return car, {"carSha256": hashlib.sha256(car).hexdigest(), "bodies": list(bodies())}
+
+
 def index_bytes(index: dict) -> bytes:
     return (json.dumps(index, indent=2, ensure_ascii=False) + "\n").encode()
 
 
 def main() -> None:
+    fetch()
     author()
     glb, index = export()
+    car, listed = export_car()
+    index |= listed
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "hall.glb").write_bytes(glb)
+    (OUT / "car.glb").write_bytes(car)
     (OUT / "hall.json").write_bytes(index_bytes(index))
-    print(f"hall.glb {len(glb):,} bytes, {len(index['equipment'])} machines")
+    print(f"hall.glb {len(glb):,} bytes, car.glb {len(car):,} bytes, {len(index['equipment'])} machines")
 
 
 if __name__ == "__main__":
