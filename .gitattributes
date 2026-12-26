@@ -5,3 +5,6 @@ public/examples/** -text
 checker/tests/fixtures/** -text
 # The hall index names the GLB by the SHA-256 of its bytes.
 public/hall/** -text
+# The replay names its sources and its events by SHA-256.
+public/replay/** -text
+replay/sources/** -text

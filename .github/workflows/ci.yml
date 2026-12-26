@@ -44,4 +44,4 @@ jobs:
           cache: pip
           cache-dependency-path: checker/pyproject.toml
       - run: python -m pip install -e './checker[dev]'
-      - run: python -m pytest checker scene -q
+      - run: python -m pytest checker scene replay -q
