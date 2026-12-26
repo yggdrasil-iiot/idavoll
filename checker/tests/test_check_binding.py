@@ -7,18 +7,16 @@ import pytest
 from pxr import Sdf, Usd, UsdGeom
 
 from checker.check_binding import EQUIPMENT, bind_equipment, main, write_scene_values
-from checker.tests.test_usd_binding import BASE, EQUIPMENT as IDS, NOW, codes, registry, write_trust
+from checker.tests.test_usd_binding import BASE, NOW, PRIMS, codes, registry, write_trust
 
-# The expected prim-to-equipment table lives here only: no approved document states it, so the
-# checker neither reads it nor puts it in its report.
-GOLDEN = {f"/World/Cell/{e}": e for e in IDS}
+GOLDEN = {prim: e for e, prim in PRIMS.items()}
 
 
 def build(path, bindings=GOLDEN, edit=None):
     stage = Usd.Stage.CreateInMemory()
     world = UsdGeom.Xform.Define(stage, "/World").GetPrim()
     stage.SetDefaultPrim(world)
-    write_scene_values(world, "line2", "line2-plant", BASE)
+    write_scene_values(world, "line2", "line2-cell", "line2-plant", BASE)
     for prim, equipment_id in bindings.items():
         bind_equipment(UsdGeom.Cube.Define(stage, prim).GetPrim(), equipment_id)
     if edit:
@@ -31,7 +29,8 @@ def run(tmp_path, case="revised", scene=None, **kwargs):
     scene = scene or build(tmp_path / "scene.usda", **kwargs)
     out = tmp_path / "usd-binding-report.json"
     trust = write_trust(tmp_path / "trust")
-    code = main([str(scene), "--registry", str(registry(case)), "--scope-root", "line2", "--out", str(out),
+    code = main([str(scene), "--registry", str(registry(case)), "--stream", "line2", "--scene-id", "line2-cell",
+                 "--scope-root", "line2", "--out", str(out),
                  "--head-trust", str(trust.trust_file), "--trusted-heads", str(trust.state_file)], now=NOW)
     report = json.loads(out.read_text(encoding="utf-8"))
     assert report["exitCode"] == code
@@ -41,7 +40,7 @@ def run(tmp_path, case="revised", scene=None, **kwargs):
 def test_only_nutrunner2_is_refused_after_the_revision(tmp_path):
     code, report = run(tmp_path)
     assert (code, codes(report)) == (1, [("definition-changed", "nutrunner2")])
-    assert report["findings"][0]["primPaths"] == ["/World/Cell/nutrunner2"]
+    assert report["findings"][0]["primPaths"] == [PRIMS["nutrunner2"]]
     assert report["sceneSha256"] == hashlib.sha256((tmp_path / "scene.usda").read_bytes()).hexdigest()
 
 
@@ -60,16 +59,23 @@ def test_a_deactivated_prim_still_counts(tmp_path):
         bind_equipment(stage.DefinePrim("/World/Hidden"), "station1")
         stage.GetPrimAtPath("/World/Hidden").SetActive(False)
     code, report = run(tmp_path, "republished", edit=edit)
-    assert (code, codes(report)) == (1, [("equipment-duplicate", "station1")])
+    assert (code, codes(report)) == (1, [("equipment-duplicate", "station1"), ("prim-mismatch", "station1")])
 
 
-def test_swapped_ids_pass_the_checker_but_not_the_golden_table(tmp_path):
-    """Known limit: invert the first assertion when prim-to-equipment pairs become an approved document."""
-    swapped = {**GOLDEN, "/World/Cell/station2": "station3", "/World/Cell/station3": "station2"}
+def test_a_scene_with_two_ids_swapped_is_refused(tmp_path):
+    swapped = {**GOLDEN, PRIMS["station2"]: "station3", PRIMS["station3"]: "station2"}
     code, report = run(tmp_path, "republished", bindings=swapped)
-    assert code == 0
-    found = {p: e["equipmentInstanceId"] for e in report["equipment"] for p in e["primPaths"]}
-    assert found != GOLDEN
+    assert (code, codes(report)) == (1, [("prim-mismatch", "station2"), ("prim-mismatch", "station3")])
+
+
+@pytest.mark.parametrize("edit, code", [
+    (lambda p: p.GetAttribute("yggdrasil:bindingRuleVersion").Set("1.0.0"), 2),
+    (lambda p: p.RemoveProperty("yggdrasil:sceneId"), 2),
+    (lambda p: p.GetAttribute("yggdrasil:sceneId").Set("other-cell"), 1),
+], ids=["older-rule", "no-scene-id", "other-scene-id"])
+def test_a_swapped_scene_cannot_talk_its_way_out(tmp_path, edit, code):
+    swapped = {**GOLDEN, PRIMS["station2"]: "station3", PRIMS["station3"]: "station2"}
+    assert run(tmp_path, "republished", bindings=swapped, edit=lambda s: edit(s.GetPrimAtPath("/World")))[0] == code
 
 
 def _other(stage):
@@ -84,14 +90,14 @@ def _variant(stage):
 @pytest.mark.parametrize("edit", [
     lambda s: s.GetRootLayer().subLayerPaths.append("other.usda"),
     lambda s: _other(s).GetReferences().AddReference("other.usda"),
-    lambda s: _other(s).GetReferences().AddInternalReference("/World/Cell"),
+    lambda s: _other(s).GetReferences().AddInternalReference("/World/Line2"),
     lambda s: _other(s).GetPayloads().AddPayload("other.usda"),
-    lambda s: _other(s).GetInherits().AddInherit("/World/Cell"),
+    lambda s: _other(s).GetInherits().AddInherit("/World/Line2"),
     _variant,
     lambda s: s.ClearDefaultPrim(),
     lambda s: s.GetPrimAtPath("/World").RemoveProperty("yggdrasil:streamId"),
     lambda s: _other(s).CreateAttribute(EQUIPMENT, Sdf.ValueTypeNames.Int).Set(3),
-    lambda s: s.GetPrimAtPath("/World/Cell/station1").GetAttribute(EQUIPMENT).Set("station2", 1.0),
+    lambda s: s.GetPrimAtPath("/World/Line2/Station1").GetAttribute(EQUIPMENT).Set("station2", 1.0),
 ], ids=["sublayer", "reference", "internal-reference", "payload", "inherit", "variant", "no-default-prim",
         "no-stream", "not-a-string", "time-sampled"])
 def test_scenes_that_are_not_one_plain_layer_are_unverifiable(tmp_path, edit):

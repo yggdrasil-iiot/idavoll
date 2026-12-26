@@ -9,6 +9,9 @@ export interface Equipment {
   equipmentInstanceId: string;
   primPaths: string[];
   status: string;
+  /** Where the approved table puts this equipment, and whether the scene has it there. */
+  approvedPrimPath: string | null;
+  primStatus: string;
   authoredDefinitions: Definition[] | null;
   currentDefinitions: Definition[];
 }
@@ -36,6 +39,7 @@ export interface View {
   general: Finding[];
 }
 
+const PRIM_STATUSES = ["match", "elsewhere", "not-approved", "missing", "unverifiable"];
 const STATUSES = ["match", "definition-changed", "missing", "unresolved", "unverifiable", "no-definition"];
 
 function check(condition: boolean, what: string): asserts condition {
@@ -56,7 +60,7 @@ export function parseReport(text: string): Report {
     r = null;
   }
   check(isObject(r) && r.kind === "usd-binding-report", "usd-binding-report 형식이 아님");
-  check(r.ruleVersion === "1.0.0", `모르는 규칙 버전 ${String(r.ruleVersion)}`);
+  check(r.ruleVersion === "2.0.0", `모르는 규칙 버전 ${String(r.ruleVersion)}`);
   check(r.sceneSha256 === null || typeof r.sceneSha256 === "string", "sceneSha256");
   check(r.current === null || isDefinition(r.current), "current");
   check(r.authoredAgainst === null || isDefinition(r.authoredAgainst), "authoredAgainst");
@@ -67,7 +71,8 @@ export function parseReport(text: string): Report {
     && (f.equipmentInstanceId === null || typeof f.equipmentInstanceId === "string")
     && isStrings(f.primPaths) && typeof f.detail === "string"), "findings");
   check(Array.isArray(r.equipment) && r.equipment.every((e) => isObject(e) && typeof e.equipmentInstanceId === "string"
-    && isStrings(e.primPaths) && STATUSES.includes(e.status as string)
+    && isStrings(e.primPaths) && STATUSES.includes(e.status as string) && PRIM_STATUSES.includes(e.primStatus as string)
+    && (e.approvedPrimPath === null || typeof e.approvedPrimPath === "string")
     && (e.authoredDefinitions === null || (Array.isArray(e.authoredDefinitions) && e.authoredDefinitions.every(isDefinition)))
     && Array.isArray(e.currentDefinitions) && e.currentDefinitions.every(isDefinition)), "equipment");
   check(r.exitCode !== 0 || r.findings.length === 0, "일치 판정에 지적 사항이 있음");
@@ -76,6 +81,8 @@ export function parseReport(text: string): Report {
 
 function markOf(equipment: Equipment, findings: Finding[]): Mark {
   if (findings.length > 0) return "problem";
+  if (equipment.primStatus === "unverifiable") return "unknown";
+  if (equipment.primStatus !== "match") return "problem";
   if (equipment.status === "match") return "match";
   if (equipment.status === "no-definition") return "none";
   return equipment.status === "unverifiable" ? "unknown" : "problem";
@@ -97,9 +104,9 @@ export function viewOf(report: Report, sceneSha256: string, now: Date): View {
 /** What the page says first. A passed check is not called a full match when part of the scene could not be drawn. */
 export function headline(report: Report, view: View, absent: number): [Mark, string] {
   const problems = view.rows.filter((r) => r.mark === "problem").length;
-  if (report.exitCode === 1) return ["problem", problems ? `설비 ${problems}대가 승인된 정의와 다릅니다` : "장면이 승인된 정의와 다릅니다"];
+  if (report.exitCode === 1) return ["problem", problems ? `설비 ${problems}대가 승인된 내용과 다릅니다` : "장면이 승인된 내용과 다릅니다"];
   if (report.exitCode === 2) return ["unknown", "일부를 확인하지 못했습니다"];
-  return absent ? ["unknown", "표시 미완료: 검사는 통과했지만 그리지 못한 설비가 있습니다"] : ["match", "모든 설비가 승인된 정의와 일치합니다"];
+  return absent ? ["unknown", "표시 미완료: 검사는 통과했지만 그리지 못한 설비가 있습니다"] : ["match", "모든 설비가 승인된 내용과 일치합니다"];
 }
 
 export async function sha256(bytes: Uint8Array<ArrayBuffer>): Promise<string> {

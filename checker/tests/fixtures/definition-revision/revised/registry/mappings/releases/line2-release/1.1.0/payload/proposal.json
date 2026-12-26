@@ -1,11 +1,11 @@
 {
   "kind": "mapping-proposal",
-  "schemaVersion": "2.27.0",
+  "schemaVersion": "2.30.0",
   "id": "local-workspace",
   "version": "1.0.0",
   "baseRelease": {
     "id": "line2-release",
-    "sha256": "2075152051daa0d926636a885bc71f1010bd48796415d2cb0da13f2623937c3d",
+    "sha256": "6b0fb32fbd86aa77091df8fc854b5a3cfd867a66b34a3edab53eebaeb9f8877c",
     "version": "1.0.0"
   },
   "files": [
@@ -246,6 +246,13 @@
       "id": "line2-impact",
       "version": "1.0.0",
       "sha256": "58a158c36f43cbd87c62ccf5b1cf8ea1dce1fc32606bfc74ec78cb97117bfd9d"
+    },
+    {
+      "path": "scene-bindings/line2-cell.json",
+      "kind": "scene-binding",
+      "id": "line2-cell",
+      "version": "1.0.0",
+      "sha256": "e2ad15d238adfbbfec9c7dd35c7c2d45042bea0c0827930431d0377be51c1b77"
     }
   ]
 }

@@ -21,7 +21,8 @@ def write_example(case: str, folder: Path) -> Path:
     out = folder / f"{case}.json"
     with tempfile.TemporaryDirectory() as operator:
         trust = write_trust(Path(operator))
-        code = main([str(EXAMPLES / "line2.usda"), "--registry", str(registry(case)), "--scope-root", "line2",
+        code = main([str(EXAMPLES / "line2.usda"), "--registry", str(registry(case)), "--stream", "line2",
+                     "--scene-id", "line2-cell", "--scope-root", "line2",
                      "--head-trust", str(trust.trust_file), "--trusted-heads", str(trust.state_file),
                      "--out", str(out)], now=datetime.fromisoformat(recorded))
     if code != CASES[case]:

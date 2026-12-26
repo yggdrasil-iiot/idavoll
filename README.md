@@ -13,7 +13,7 @@
 | 이름표 | 3D 화면의 설비 | 뜻 |
 | --- | --- | --- |
 | 파란 테두리 | 원래 재질 | 일치 |
-| 주황 | 주황 | 정의가 바뀌었거나, 장면에 없거나 둘 이상 있거나, 등록되지 않은 설비 |
+| 주황 | 주황 | 정의가 바뀌었거나, 승인된 프림이 아니거나, 장면에 없거나 둘 이상 있거나, 등록되지 않은 설비 |
 | 보라 테두리 | 보라 | 확인 불가 |
 | 색 없음 | 원래 재질 | 비교할 정의가 없음 |
 
@@ -27,7 +27,9 @@
 
 ## 검사기
 
-이 검사기는 `.usda` 장면이 작성 당시 기준으로 삼은 Bifrost 승인 릴리스와 레지스트리의 현재 릴리스를 비교합니다. 비교 결과 연결된 의미 정의가 바뀐 설비만 불일치로 보고합니다. 장면에서 설비 프림에는 `yggdrasil:equipmentInstanceId` 속성 하나를 적고, 기본 프림에는 규칙 버전, 스트림, 설비 계층과 작성 기준 릴리스의 `id`, `version`, `sha256`을 적습니다.
+검사기는 `.usda` 장면이 Bifrost의 현재 릴리스가 승인한 내용과 맞는지 두 가지를 확인합니다. 첫째, 프림과 설비의 대응이 승인된 대응표(`scene-binding`, 매핑 계약 2.30.0)와 정확히 같은지 봅니다. 둘째, 장면 작성 기준 릴리스 이후로 설비에 연결된 의미 정의가 바뀌었는지 확인합니다.
+
+설비 프림에는 `yggdrasil:equipmentInstanceId` 속성 하나를 적습니다. 기본 프림에는 규칙 버전, 스트림, 장면 id(`yggdrasil:sceneId`), 설비 계층을 적습니다. 작성 기준 릴리스의 `id`, `version`, `sha256`도 함께 적습니다.
 
 검사 시 Bifrost 코드는 쓰지 않고 발행된 파일만 읽어 SHA-256을 다시 계산합니다. 입력으로는 서브레이어, 참조, 페이로드, 변형이 없는 단일 `.usda` 파일만 받습니다. 식별자의 누락, 중복, 미등록도 함께 보고하며, 필수 설비 목록은 장면이 아니라 현재 릴리스와 `--scope-root` 인자에서 뽑습니다.
 
@@ -35,7 +37,8 @@
 
 ```bash
 python -m pip install -e './checker'
-python -m checker.check_binding scene.usda --registry REGISTRY --scope-root line2 \
+python -m checker.check_binding scene.usda --registry REGISTRY \
+  --stream line2 --scene-id line2-cell --scope-root line2 \
   --head-trust head-trust.json --trusted-heads trusted-heads.json --out usd-binding-report.json
 ```
 
@@ -52,7 +55,9 @@ python -m checker.check_binding scene.usda --registry REGISTRY --scope-root line
 }
 ```
 
-유효한 두 식별자를 맞바꾼 장면은 통과합니다. 프림과 설비의 대응을 승인한 문서가 아직 없기 때문입니다.
+유효한 설비 id 두 개를 맞바꾼 장면은 불일치로 보고합니다. 두 프림이 각각 어느 설비로 승인됐는지 함께 적습니다. 어느 스트림의 어느 장면을 검사할지는 실행하는 사람이 `--stream`과 `--scene-id`로 정합니다. 장면에 적힌 값이 다르면 불일치로 처리합니다. 장면이 자기에게 유리한 표를 고를 수 없습니다.
+
+대응표는 신뢰를 확인한 현재 릴리스에서만 읽습니다. 표가 없으면 종료 코드 `2`를 반환합니다. 대응표가 승인하는 것은 프림 경로입니다. 프림의 모양과 위치는 검사하지 않습니다.
 
 ## 뷰어 실행
 

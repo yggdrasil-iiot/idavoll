@@ -3,7 +3,8 @@ check_binding.py — CLI: does a .usda scene still match the approved definition
 
 Usage::
 
-    python -m checker.check_binding scene.usda --registry REGISTRY --scope-root line2 \\
+    python -m checker.check_binding scene.usda --registry REGISTRY \\
+        --stream line2 --scene-id line2-cell --scope-root line2 \\
         --head-trust head-trust.json --trusted-heads trusted-heads.json --out usd-binding-report.json
 
 Exit codes: 0 match, 1 refused, 2 not verifiable (including an unreadable scene). The report is
@@ -14,8 +15,8 @@ written in every case. The judgement itself is in usd_binding.py; this module re
 
 What a scene carries (all ``custom uniform string``)::
 
-    default prim   yggdrasil:bindingRuleVersion, yggdrasil:streamId, yggdrasil:equipmentHierarchyId,
-                   yggdrasil:authoredRelease:id, :version, :sha256
+    default prim   yggdrasil:bindingRuleVersion, yggdrasil:streamId, yggdrasil:sceneId,
+                   yggdrasil:equipmentHierarchyId, yggdrasil:authoredRelease:id, :version, :sha256
     any prim       yggdrasil:equipmentInstanceId
 
 Only a single self-contained .usda layer is accepted: with sublayers, references, payloads or
@@ -33,11 +34,11 @@ from pathlib import Path
 from pxr import Sdf, Tf, Usd
 
 from .bifrost_head import HeadTrust, ReleaseRef
-from .usd_binding import REPORT_KIND, RULE_VERSION, UNVERIFIABLE, SceneBinding, judge
+from .usd_binding import REPORT_KIND, RULE_VERSION, UNVERIFIABLE, Expected, SceneBinding, judge
 
 EQUIPMENT = "yggdrasil:equipmentInstanceId"
 SCENE_VALUES = (
-    "yggdrasil:bindingRuleVersion", "yggdrasil:streamId", "yggdrasil:equipmentHierarchyId",
+    "yggdrasil:bindingRuleVersion", "yggdrasil:streamId", "yggdrasil:sceneId", "yggdrasil:equipmentHierarchyId",
     "yggdrasil:authoredRelease:id", "yggdrasil:authoredRelease:version", "yggdrasil:authoredRelease:sha256",
 )
 
@@ -50,9 +51,9 @@ def _set(prim: Usd.Prim, name: str, value: str) -> None:
     prim.CreateAttribute(name, Sdf.ValueTypeNames.String, custom=True, variability=Sdf.VariabilityUniform).Set(value)
 
 
-def write_scene_values(prim: Usd.Prim, stream_id: str, hierarchy_id: str, release: ReleaseRef) -> None:
+def write_scene_values(prim: Usd.Prim, stream_id: str, scene_id: str, hierarchy_id: str, release: ReleaseRef) -> None:
     """Records on the default prim what the scene is authored against."""
-    values = (RULE_VERSION, stream_id, hierarchy_id, release.id, release.version, release.sha256)
+    values = (RULE_VERSION, stream_id, scene_id, hierarchy_id, release.id, release.version, release.sha256)
     for name, value in zip(SCENE_VALUES, values, strict=True):
         _set(prim, name, value)
 
@@ -112,28 +113,31 @@ def read_scene(path: Path) -> SceneBinding:
     root = stage.GetDefaultPrim()
     if not root:
         raise SceneError("the scene has no default prim")
-    rule, stream, hierarchy, *release = (_string(root, name) for name in SCENE_VALUES)
+    rule, stream, scene, hierarchy, *release = (_string(root, name) for name in SCENE_VALUES)
     # TraverseAll: an inactive or undefined prim that carries an id must not disappear from the check.
     prims = tuple((str(p.GetPath()), _string(p, EQUIPMENT)) for p in stage.TraverseAll() if p.HasAttribute(EQUIPMENT))
-    return SceneBinding(rule, stream, hierarchy, ReleaseRef(*release), prims, hashlib.sha256(raw).hexdigest())
+    return SceneBinding(rule, stream, scene, hierarchy, ReleaseRef(*release), prims, hashlib.sha256(raw).hexdigest())
 
 
-def check(scene: Path, registry: Path, scope_root: str, trust: HeadTrust) -> dict:
+def check(scene: Path, registry: Path, expected: Expected, trust: HeadTrust) -> dict:
     try:
         binding = read_scene(scene)
     except SceneError as e:
         finding = {"code": "usd-binding.scene-unreadable", "equipmentInstanceId": None, "primPaths": [], "detail": str(e)}
         sha = hashlib.sha256(scene.read_bytes()).hexdigest() if scene.is_file() else None
-        return {"kind": REPORT_KIND, "ruleVersion": RULE_VERSION, "sceneSha256": sha, "streamId": None,
-                "scopeRoot": scope_root, "authoredAgainst": None, "current": None, "head": None, "exitCode": UNVERIFIABLE,
+        return {"kind": REPORT_KIND, "ruleVersion": RULE_VERSION, "sceneSha256": sha, "streamId": expected.stream_id,
+                "sceneId": expected.scene_id, "scopeRoot": expected.scope_root, "approvedTable": None,
+                "authoredAgainst": None, "current": None, "head": None, "exitCode": UNVERIFIABLE,
                 "findings": [finding], "equipment": []}
-    return judge(binding, registry, scope_root, trust)
+    return judge(binding, registry, expected, trust)
 
 
 def main(argv: list[str] | None = None, now: datetime | None = None) -> int:
     parser = argparse.ArgumentParser(description="Check a .usda scene against approved Bifrost definitions")
     parser.add_argument("scene", type=Path)
     parser.add_argument("--registry", type=Path, required=True, help="Bifrost registry directory (holds mappings/)")
+    parser.add_argument("--stream", required=True, help="mapping stream whose head decides what is approved")
+    parser.add_argument("--scene-id", required=True, help="which approved prim table the scene must follow")
     parser.add_argument("--scope-root", required=True, help="equipment id whose subtree the scene must cover")
     parser.add_argument("--head-trust", type=Path, required=True, help="who may sign the stream's head, and their keys")
     parser.add_argument("--trusted-heads", type=Path, required=True,
@@ -141,7 +145,7 @@ def main(argv: list[str] | None = None, now: datetime | None = None) -> int:
     parser.add_argument("--out", type=Path, default=Path("usd-binding-report.json"))
     args = parser.parse_args(argv)
     trust = HeadTrust(args.head_trust, args.trusted_heads, now or datetime.now(UTC))
-    report = check(args.scene, args.registry, args.scope_root, trust)
+    report = check(args.scene, args.registry, Expected(args.stream, args.scene_id, args.scope_root), trust)
     args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n")
     for finding in report["findings"]:
         print(f'{finding["code"]} {finding["equipmentInstanceId"] or "-"}: {finding["detail"]}')

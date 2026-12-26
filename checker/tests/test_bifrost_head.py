@@ -22,6 +22,7 @@ from checker import bifrost_head, usd_binding
 from checker.bifrost_head import PAYLOAD_TYPE, HeadError, RegistryError, trusted_head
 from checker.check_binding import main
 from checker.tests.test_check_binding import build
+from checker.usd_binding import Expected
 from checker.tests.test_usd_binding import NOW, codes, registry, scene, write_trust
 
 ATTESTATION = "mappings/head-attestations/line2.dsse.json"
@@ -205,7 +206,7 @@ def test_signers_must_be_trusted_for_their_role_on_the_stream(tmp_path, changes)
     {"streamId": "line3"}, {"headVersion": 0, "previous": {"headVersion": -1, "release": {}}},
     {"headVersion": True}, {"headVersion": 2.0}, {"headVersion": "2"},
     {"headVersion": 2**63, "previous": {"headVersion": 2**63 - 1, "release": {}}},
-    {"cause": "other"}, {"approvalId": "approval-1.0.0"}, {"expires": "2026-12-26T08:44:06Z"},
+    {"cause": "other"}, {"approvalId": "approval-1.0.0"}, {"expires": "2026-12-26T13:12:18Z"},
     {"signedAt": "2026-12-26"}, {"expires": "2027-02-30T00:00:00Z"}, {"previous": None}, {"previous": "x"},
     {"previous": {"headVersion": 2, "release": {}}}, {"previous": {"headVersion": True, "release": {}}},
     {"headVersion": 1}, {"extra": 1},
@@ -346,15 +347,15 @@ def test_a_head_naming_an_altered_release_is_a_registry_error(site):
 
 def test_an_untrusted_head_judges_no_equipment(site):
     trust = dataclasses.replace(site.trust, now=NOW + timedelta(days=365))
-    report = usd_binding.judge(scene(), site.registry, "line2", trust)
+    report = usd_binding.judge(scene(), site.registry, Expected("line2", "line2-cell", "line2"), trust)
     assert (report["exitCode"], codes(report)) == (2, [("head-expired", None)])
     assert (report["equipment"], report["current"], report["head"]) == ([], None, None)
 
 
 def test_the_report_says_which_head_was_trusted_and_until_when(site):
-    report = usd_binding.judge(scene(), site.registry, "line2", site.trust)
+    report = usd_binding.judge(scene(), site.registry, Expected("line2", "line2-cell", "line2"), site.trust)
     assert report["head"] == {
-        "headVersion": 2, "signedAt": "2026-12-26T08:44:06Z", "expires": "2027-03-26T08:44:06Z",
+        "headVersion": 2, "signedAt": "2026-12-26T13:12:18Z", "expires": "2027-03-26T13:12:18Z",
         "publishedBy": "proposer", "approvedBy": "approver", "previouslyTrustedVersion": None,
         "checkedAt": "2026-12-27T00:00:00Z"}
 
@@ -363,6 +364,6 @@ def test_the_command_uses_the_real_clock_by_default(tmp_path, site):
     """The re-signed head expired long ago, so the real clock refuses it."""
     site.sign(signedAt="2020-01-01T00:00:00Z", expires="2020-01-02T00:00:00Z")
     out = tmp_path / "report.json"
-    code = main([str(build(tmp_path / "scene.usda")), "--registry", str(site.registry), "--scope-root", "line2",
+    code = main([str(build(tmp_path / "scene.usda")), "--registry", str(site.registry), "--stream", "line2", "--scene-id", "line2-cell", "--scope-root", "line2",
                  "--head-trust", str(site.trust.trust_file), "--trusted-heads", str(site.trust.state_file), "--out", str(out)])
     assert (code, codes(json.loads(out.read_bytes()))) == (2, [("head-expired", None)])

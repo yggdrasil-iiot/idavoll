@@ -34,7 +34,10 @@ function node(tag: string, text = "", className = ""): HTMLElement {
 }
 
 const stateOf = (row: Row) =>
-  row.findings.some((f) => f.code.endsWith(".equipment-duplicate")) ? "프림이 둘 이상" : (STATE[row.equipment.status] ?? row.equipment.status);
+  row.findings.some((f) => f.code.endsWith(".equipment-duplicate")) ? "프림이 둘 이상"
+    : row.equipment.primStatus === "elsewhere" ? "승인된 프림이 아님"
+    : row.equipment.primStatus === "not-approved" && row.equipment.status !== "unresolved" ? "대응이 승인되지 않음"
+    : (STATE[row.equipment.status] ?? row.equipment.status);
 const time = (iso: string) => new Date(iso).toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "short" });
 const named = (d: Definition) => `${d.id} ${d.version}`;
 
@@ -64,7 +67,8 @@ function select(id: string | null): void {
   add("상태", [stateOf(row)]);
   add("작성 당시 정의", e.authoredDefinitions?.map(named) ?? ["확인 불가"]);
   add("현재 정의", e.currentDefinitions.map(named));
-  add("프림", e.primPaths);
+  add("장면의 프림", e.primPaths);
+  add("승인된 프림", e.approvedPrimPath ? [e.approvedPrimPath] : []);
   el("detail").replaceChildren(node("h2", e.equipmentInstanceId), list);
 }
 
