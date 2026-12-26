@@ -1,5 +1,5 @@
 import "./style.css";
-import { type Definition, type Mark, type Report, type Row, type View, parseReport, sha256, viewOf } from "./report";
+import { type Definition, type Mark, type Report, type Row, type View, headline, parseReport, sha256, viewOf } from "./report";
 import { openScene, paint } from "./scene";
 import { Stage } from "./stage";
 
@@ -66,10 +66,7 @@ function describe(report: Report, view: View, absent: string[]): void {
     const [title, reason] = WITHHELD[view.withheld];
     return verdict("unknown", title, reason, ...notes);
   }
-  const problems = view.rows.filter((r) => r.mark === "problem").length;
-  const [mark, title]: [Mark, string] = report.exitCode === 0 ? ["match", "모든 설비가 승인된 정의와 일치합니다"]
-    : report.exitCode === 2 ? ["unknown", "일부를 확인하지 못했습니다"]
-    : ["problem", problems ? `설비 ${problems}대가 승인된 정의와 다릅니다` : "장면이 승인된 정의와 다릅니다"];
+  const [mark, title] = headline(report, view, absent.length);
   const releases = report.authoredAgainst && report.current
     ? [`장면 작성 기준 ${named(report.authoredAgainst)}, 현재 릴리스 ${named(report.current)}`] : [];
   verdict(mark, title, ...releases, `${time(report.head!.checkedAt)}에 검사, ${time(report.head!.expires)}까지 유효`, ...notes);

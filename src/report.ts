@@ -94,6 +94,14 @@ export function viewOf(report: Report, sceneSha256: string, now: Date): View {
   return { withheld, rows, general: report.findings.filter((f) => f.equipmentInstanceId === null) };
 }
 
+/** What the page says first. A passed check is not called a full match when part of the scene could not be drawn. */
+export function headline(report: Report, view: View, absent: number): [Mark, string] {
+  const problems = view.rows.filter((r) => r.mark === "problem").length;
+  if (report.exitCode === 1) return ["problem", problems ? `설비 ${problems}대가 승인된 정의와 다릅니다` : "장면이 승인된 정의와 다릅니다"];
+  if (report.exitCode === 2) return ["unknown", "일부를 확인하지 못했습니다"];
+  return absent ? ["unknown", "표시 미완료: 검사는 통과했지만 그리지 못한 설비가 있습니다"] : ["match", "모든 설비가 승인된 정의와 일치합니다"];
+}
+
 export async function sha256(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
   return Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("");
