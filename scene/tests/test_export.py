@@ -71,6 +71,15 @@ def test_the_judged_layer_must_be_part_of_the_scene(tmp_path):
         export(STAGE, other)
 
 
+def test_the_skid_keeps_its_floats():
+    """The viewer draws moving skids from the geometry alone, so a scale on their node would be lost."""
+    glb, _ = export(baked=False)
+    document = json.loads(glb[20:20 + int.from_bytes(glb[12:16], "little")])
+    kinds = {mesh["name"]: {document["accessors"][p["attributes"]["POSITION"]]["componentType"] for p in mesh["primitives"]} for mesh in document["meshes"]}
+    assert kinds["Skid"] == {5126}
+    assert 5122 in kinds["/World/Line2/Tools/Nutrunner2"]
+
+
 def test_the_hall_stays_within_its_draw_budget():
     """A frame that redraws the shadows draws a mesh twice, and the plan allows 300 draw calls."""
     glb, _ = export(baked=False)

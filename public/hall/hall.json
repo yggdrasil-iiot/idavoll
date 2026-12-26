@@ -2,7 +2,7 @@
   "kind": "idavoll-scene",
   "formatVersion": 1,
   "bindingLayerSha256": "437cebf84d8ad03d4f31852c59f6d7f4e4d5406670e7d8e8085279769dd84496",
-  "glbSha256": "96c4cbf0915f5d36f9f6a22cd1fb10b17f40a54929947db9bb0fe674e8cf3432",
+  "glbSha256": "53078c92d161c880d9f918c7eaaef5919a0b4a3c8b97a3b8f3c77b294c30aa7e",
   "equipment": [
     {
       "equipmentInstanceId": "station1",
@@ -25,7 +25,7 @@
       "primPath": "/World/Line2/Tools/Nutrunner2"
     }
   ],
-  "carSha256": "639ff913c99a24f546128e646f28848fca05884e03646d8ee4d85debf128504b",
+  "carSha256": "ddfe1d2d9a105efdbe69ff7a5f56dcc3535e33ab5b3dfb86401ea08367ca9854",
   "bodies": [
     {
       "state": "painted",

@@ -20,12 +20,13 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
+from PIL import Image
 from pxr import Gf, Usd, UsdGeom, UsdShade
 
 from checker.check_binding import EQUIPMENT, SCENE_VALUES
 
 from .author import author
-from .bake import Voxels, part_light, png, refine, samples, srgb
+from .bake import Voxels, part_light, refine, samples, srgb, webp
 from .car import SOURCE, convert
 from .fetch import fetch
 from .glb import Glb
@@ -189,10 +190,10 @@ class Part:
             part = {"points": np.concatenate(points), "normals": np.concatenate(normals), "colors": np.concatenate(colors),
                     "indices": np.concatenate([i + o for i, o in zip(indices, offsets, strict=True)])}
             if floor is not None:
-                material["pbrMetallicRoughness"]["baseColorTexture"] = {"index": glb.texture(png(floor))}
+                material["pbrMetallicRoughness"]["baseColorTexture"] = {"index": glb.texture(webp(Image.fromarray(floor), exact=True))}
                 part["uvs"] = ((part["points"] - self.low) / (self.high - self.low))[:, [0, 2]]
             parts.append(part | {"material": glb.material(material)})
-        return glb.mesh(name, parts)
+        return glb.mesh(name, parts, grid=name != "Skid")  # the viewer moves skids by their geometry alone
 
 
 def _placement(matrix: Gf.Matrix4d) -> tuple[list, list, list]:

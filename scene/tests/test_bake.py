@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from scene.bake import part_light, png, refine
+from scene.bake import part_light, refine, webp
 from scene.shapes import box
 
 
@@ -59,9 +59,11 @@ def test_a_post_is_dark_only_where_its_guard_covers_it():
     assert light[(height > 2) & (height < 3.9)].min() > 0.9
 
 
-def test_the_picture_can_be_read():
-    pixels = np.arange(200 * 300 * 3, dtype=np.uint32).reshape(200, 300, 3).astype(np.uint8)
-    assert (np.asarray(Image.open(io.BytesIO(png(pixels)))) == pixels).all()
+def test_an_exact_picture_keeps_every_pixel():
+    pixels = np.random.default_rng(1).integers(0, 256, (64, 96, 3), dtype=np.uint8)
+    back = [np.asarray(Image.open(io.BytesIO(webp(Image.fromarray(pixels), exact))).convert("RGB")) for exact in (True, False)]
+    assert (back[0] == pixels).all()
+    assert (back[1] != pixels).any()
 
 
 def test_a_plain_surface_does_not_shade_itself():
