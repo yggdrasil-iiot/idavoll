@@ -29,7 +29,7 @@ from .bake import Voxels, part_light, png, refine, samples, srgb
 from .car import SOURCE, convert
 from .fetch import fetch
 from .glb import Glb
-from .kit import bodies
+from .kit import LINE_HEIGHTS, bodies
 
 ROOT = Path(__file__).parents[1]
 STAGE = ROOT / "scene" / "hall" / "root.usda"
@@ -312,7 +312,7 @@ def export(stage_file: Path = STAGE, binding_file: Path = BINDING, baked: bool =
 
 def export_car() -> tuple[bytes, dict]:
     car = convert(SOURCE.read_bytes())
-    return car, {"carSha256": hashlib.sha256(car).hexdigest(), "bodies": list(bodies())}
+    return car, {"carSha256": hashlib.sha256(car).hexdigest(), "bodies": list(bodies()), "lineHeights": LINE_HEIGHTS}
 
 
 def index_bytes(index: dict) -> bytes:

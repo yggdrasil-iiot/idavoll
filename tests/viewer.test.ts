@@ -4,8 +4,9 @@ import { readFileSync } from "node:fs";
 import { BoxGeometry, Group, type InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, type Object3D, Texture, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 import { type Report, headline, parseReport, sha256, viewOf } from "../src/report";
-import { placeBodies } from "../src/cars";
+import { Fleet, placeBodies } from "../src/cars";
 import { type Label, fitting } from "../src/labels";
+import { type Visit, carsAt, parseReplay } from "../src/replay";
 import { STOPS, nameIn } from "../src/views";
 import { type HallIndex, checkHall, findExported, openHall } from "../src/hall";
 import { COLORS, findPrim, openScene, paint } from "../src/scene";
@@ -188,6 +189,71 @@ describe("the exported hall", () => {
     await expect(checkHall(index, scene, changed(glb), car)).rejects.toThrow("형상 파일");
     await expect(checkHall(index, scene, glb, changed(car))).rejects.toThrow("형상 파일");
     await expect(checkHall(index.replace("idavoll-scene", "other"), scene, glb, car)).rejects.toThrow("색인");
+  });
+});
+
+describe("the replay of recorded visits", () => {
+  const text = new TextDecoder().decode(file("line2-visits.json"));
+  const raw = (JSON.parse(text) as { visits: Visit[] }).visits;
+  const replay = parseReplay(text);
+  const inStation = (time: number) => carsAt(replay, time).filter((c) => !c.next);
+
+  it("has eight cars and sixteen visits", () => {
+    expect(replay.units.size).toBe(8);
+    expect([...replay.units.values()].flat()).toHaveLength(16);
+  });
+
+  it("has only car 004 at 1,250,000, at station 2", () => {
+    expect(carsAt(replay, 1_250_000)).toEqual([{ unit: "UNIT0000000000004", station: "synthetic-site:line2:station2", next: null, fraction: 0 }]);
+  });
+
+  it("puts a car in a station exactly when a visit says so", () => {
+    for (let t = replay.from - 5000; t <= replay.to + 5000; t += 1000) {
+      const recorded = raw.filter((v) => v.enter <= t && t < v.leave).map((v) => `${v.unit} ${v.station}`).sort();
+      expect(inStation(t).map((c) => `${c.unit} ${c.station}`).sort()).toEqual(recorded);
+    }
+  });
+
+  it("estimates only between two visits of the same car, and hides it before the first and after the last", () => {
+    const one = (t: number) => carsAt(replay, t).find((c) => c.unit === "UNIT0000000000001");
+    expect(one(599_999)).toBeUndefined();
+    expect(one(675_000)).toEqual({ unit: "UNIT0000000000001", station: "synthetic-site:line2:station1", next: "synthetic-site:line2:station2", fraction: 0.5 });
+    expect(one(840_000)).toBeUndefined();
+    expect(carsAt(replay, replay.to)).toEqual([]);
+  });
+
+  it("refuses a record whose visits overlap or end before they begin", () => {
+    const [first] = raw;
+    const wrong = (visits: Visit[]) => () => parseReplay(JSON.stringify({ scenarioVersion: 1, T0: 0, visits }));
+    expect(wrong([first!, { ...first!, enter: first!.leave - 1, leave: first!.leave + 9 }])).toThrow("어긋납니다");
+    expect(wrong([{ ...first!, leave: first!.enter }])).toThrow("어긋납니다");
+    expect(wrong([])).toThrow("읽을 수 없습니다");
+  });
+});
+
+describe("cars on the line", () => {
+  const part = (name: string) => new Mesh(new BoxGeometry(), new MeshStandardMaterial({ name }));
+  const [car, body, skid] = [new Group(), new Group(), new Group()];
+  body.userData.state = "doors-off";
+  car.add(body.add(part("Paint"), part("Glass")));
+  skid.add(part("Steel"));
+  const fleet = new Fleet(car, skid, ["A", "B"], { skid: 0.4, body: 0.6 });
+  const drawn = fleet.group.children as InstancedMesh[];
+  const at = (mesh: InstancedMesh, i: number) => { const m = new Matrix4(); mesh.getMatrixAt(i, m); return new Vector3().setFromMatrixPosition(m).toArray().map((v) => +v.toFixed(3)); };
+  const paintOf = (i: number) => [...drawn[0]!.instanceColor!.array.slice(3 * i, 3 * i + 3)];
+
+  it("puts each body on its skid", () => {
+    fleet.place([{ unit: "A", x: 1, z: 0 }, { unit: "B", x: 7, z: 0 }]);
+    expect(drawn.map((m) => m.count)).toEqual([2, 2, 2]);
+    expect(drawn.map((m) => at(m, 1))).toEqual([[7, 0.6, 0], [7, 0.6, 0], [7, 0.4, 0]]);
+  });
+
+  it("keeps the colour of a car when another one leaves", () => {
+    fleet.place([{ unit: "A", x: 1, z: 0 }, { unit: "B", x: 7, z: 0 }]);
+    const b = paintOf(1);
+    fleet.place([{ unit: "B", x: 8, z: 0 }]);
+    expect(drawn.map((m) => m.count)).toEqual([1, 1, 1]);
+    expect(paintOf(0)).toEqual(b);
   });
 });
 

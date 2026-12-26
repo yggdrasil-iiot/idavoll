@@ -166,8 +166,6 @@ def _line():
         yield "Deck", HALL, (x, 0, 1.62), 0
         if x < 11:
             yield "Deck", HALL, (x, 0, -1.4), 180
-    for x in (*STATIONS, 13.0, 19.5):
-        yield "Skid", HALL, (x, SKID_HEIGHT, 0), 0
     for i in range(6):
         yield "CableTray", HALL, (LINE[0] + 3.25 + 6.5 * i, 5.6, -2.7), 0
     # A glazing cell after the last station: two robots behind guards.
@@ -232,15 +230,15 @@ SEAT = 0.149  # from the foot of a skid to where the wheels of the body on it wo
 PAINTS = [(0.62, 0.63, 0.62), (0.3, 0.32, 0.33), (0.022, 0.024, 0.027), (0.035, 0.1, 0.075), (0.21, 0.018, 0.022), (0.42, 0.38, 0.3)]
 
 
+# Heights of a moving skid and of the wheels of the body on it.
+LINE_HEIGHTS = {"skid": SKID_HEIGHT, "body": round(SKID_HEIGHT + SEAT, 4)}
+
+
 def bodies() -> Iterator[dict]:
-    """Where the viewer puts car bodies, and in which state. They are not part of the USD layers, because they move."""
+    """Bodies that stand still. Cars on the line are not listed: the viewer shows only those that a record puts there."""
     def body(state: str, x: float, y: float, z: float, paint: int) -> dict:
         return {"state": state, "position": [round(x, 4), round(y, 4), z], "color": list(PAINTS[paint % len(PAINTS)])}
 
-    for i, x in enumerate(STATIONS):
-        yield body("doors-off", x, SKID_HEIGHT + SEAT, 0, i)
-    for i, x in enumerate((13.0, 19.5)):
-        yield body("doors-off" if i == 0 else "finished", x, SKID_HEIGHT + SEAT, 0, i + 3)
     for lane, i, x, z in _stored():
         yield body("painted", x, SKID_HEIGHT + SEAT, z, lane * 5 + i * 3)
     yield body("welded", STAND[0], SEAT, STAND[1], 0)
