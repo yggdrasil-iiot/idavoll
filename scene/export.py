@@ -116,6 +116,10 @@ def _drawn(prim: Usd.Prim) -> bool:
             and image.ComputePurpose() in (UsdGeom.Tokens.default_, UsdGeom.Tokens.render))
 
 
+def key_of(material: dict) -> str:
+    return json.dumps(material, sort_keys=True)
+
+
 class Part:
     """Meshes merged by material, in the space of one owner."""
 
@@ -130,17 +134,31 @@ class Part:
         normals = normals @ moved
         if np.linalg.det(linear) < 0:
             indices = indices.reshape(-1, 3)[:, ::-1].reshape(-1)
-        self.pieces[json.dumps(_material(prim), sort_keys=True)].append(
+        self.pieces[key_of(_material(prim))].append(
             (points @ linear + matrix[3, :3], normals / np.linalg.norm(normals, axis=1, keepdims=True), indices))
 
-    def write(self, glb: Glb, name: str) -> int:
-        parts = []
+    def write(self, glb: Glb, name: str, shared: bool = False) -> int:
+        """shared: puts plain materials that shine alike into one draw call and keeps their colours per vertex.
+        A judged machine keeps its own materials, because the viewer recolours them."""
+        groups: dict[str, list] = defaultdict(list)
         for key in sorted(self.pieces):
-            points, normals, indices = zip(*self.pieces[key], strict=True)
+            material = json.loads(key)
+            if shared and not {"emissiveFactor", "alphaMode"} & material.keys():
+                surface = material["pbrMetallicRoughness"]
+                key = json.dumps({"pbrMetallicRoughness": {"metallicFactor": float(surface["metallicFactor"] >= 0.5) * 0.75,
+                                                           "roughnessFactor": 0.35 if surface["roughnessFactor"] < 0.43 else 0.6}})
+                groups[key] += [(*piece, surface["baseColorFactor"][:3]) for piece in self.pieces[key_of(material)]]
+            else:
+                groups[key] += [(*piece, None) for piece in self.pieces[key]]
+        parts = []
+        for key in sorted(groups):
+            points, normals, indices, colors = zip(*groups[key], strict=True)
             offsets = np.cumsum([0, *(len(p) for p in points[:-1])])
-            parts.append({"material": glb.material(json.loads(key)), "points": np.concatenate(points),
-                          "normals": np.concatenate(normals),
-                          "indices": np.concatenate([i + o for i, o in zip(indices, offsets, strict=True)])})
+            part = {"material": glb.material(json.loads(key)), "points": np.concatenate(points), "normals": np.concatenate(normals),
+                    "indices": np.concatenate([i + o for i, o in zip(indices, offsets, strict=True)])}
+            if colors[0]:
+                part["colors"] = np.concatenate([np.tile(c, (len(p), 1)) for c, p in zip(colors, points, strict=True)])
+            parts.append(part)
         return glb.mesh(name, parts)
 
 
@@ -200,7 +218,7 @@ def compose(stage: Usd.Stage, equipment: dict[str, str]) -> bytes:
         glb.node("Scenery", scenery.write(glb, "Scenery"))
     for name in sorted(prototypes):
         t, r, s = zip(*instances[name], strict=True)
-        glb.node(name, prototypes[name].write(glb, name), instances={"TRANSLATION": t, "ROTATION": r, "SCALE": s})
+        glb.node(name, prototypes[name].write(glb, name, shared=True), instances={"TRANSLATION": t, "ROTATION": r, "SCALE": s})
     return glb.to_bytes()
 
 

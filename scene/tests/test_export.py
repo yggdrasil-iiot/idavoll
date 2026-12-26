@@ -71,7 +71,7 @@ def test_the_judged_layer_must_be_part_of_the_scene(tmp_path):
 
 
 def test_the_hall_stays_within_its_draw_budget():
-    """Shadows draw a mesh twice, and the plan allows 300 draw calls."""
+    """A frame that redraws the shadows draws a mesh twice, and the plan allows 300 draw calls."""
     glb, _ = export()
     document = json.loads(glb[20:20 + int.from_bytes(glb[12:16], "little")])
     assert sum(len(mesh["primitives"]) for mesh in document["meshes"]) <= 150
