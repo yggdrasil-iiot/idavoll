@@ -6,7 +6,7 @@ import struct
 
 import numpy as np
 
-FLOAT, UINT = 5126, 5125
+COMPONENTS = {"f": 5126, "u4": 5125, "i1": 5120, "u1": 5121}
 SHAPES = {1: "SCALAR", 2: "VEC2", 3: "VEC3", 4: "VEC4"}
 
 
@@ -23,14 +23,22 @@ class Glb:
         self.data = bytearray()
 
     def _accessor(self, array: np.ndarray, target: int | None = None, bounds: bool = False) -> int:
+        kind = array.dtype.str[1:] if array.dtype.kind != "f" else "f"
+        small = array.dtype.itemsize == 1
+        width = 1 if array.ndim == 1 else array.shape[1]
+        if small and width == 3:  # vertex attributes must be aligned to four bytes
+            array = np.pad(array, ((0, 0), (0, 1)))
         view = {"buffer": 0, "byteOffset": len(self.data), "byteLength": array.nbytes}
+        if small:
+            view["byteStride"] = 4
         if target:
             view["target"] = target
         self.data += array.tobytes() + b"\0" * (-array.nbytes % 4)
         self.json["bufferViews"].append(view)
-        width = 1 if array.ndim == 1 else array.shape[1]
-        accessor = {"bufferView": len(self.json["bufferViews"]) - 1, "componentType": UINT if array.dtype.kind == "u" else FLOAT,
+        accessor = {"bufferView": len(self.json["bufferViews"]) - 1, "componentType": COMPONENTS[kind],
                     "count": len(array), "type": SHAPES[width]}
+        if small:
+            accessor["normalized"] = True
         if bounds:
             accessor |= {"min": array.min(axis=0).tolist(), "max": array.max(axis=0).tolist()}
         self.json["accessors"].append(accessor)
@@ -41,14 +49,18 @@ class Glb:
             self.json["materials"].append(definition)
         return self.json["materials"].index(definition)
 
+    def _use(self, extension: str) -> None:
+        self.json["extensionsUsed"] = self.json["extensionsRequired"] = sorted({*self.json.get("extensionsUsed", []), extension})
+
     def mesh(self, name: str, parts: list[dict]) -> int:
-        """parts: material index, points and normals (n, 3), indices (m,), and optional extra attributes."""
+        """parts: material index, points and normals (n, 3), indices (m,), and optional linear colours (n, 3)."""
+        self._use("KHR_mesh_quantization")
         primitives = []
         for part in parts:
             attributes = {"POSITION": self._accessor(settle(part["points"]), 34962, bounds=True),
-                          "NORMAL": self._accessor(settle(part["normals"]), 34962)}
-            for key, values in part.get("attributes", {}).items():
-                attributes[key] = self._accessor(settle(values), 34962)
+                          "NORMAL": self._accessor(np.round(settle(part["normals"]) * 127).astype("i1"), 34962)}
+            if "colors" in part:
+                attributes["COLOR_0"] = self._accessor(np.round(settle(part["colors"]) * 255).astype("u1"), 34962)
             primitives.append({"attributes": attributes, "material": part["material"],
                                "indices": self._accessor(np.asarray(part["indices"], dtype="<u4"), 34963)})
         self.json["meshes"].append({"name": name, "primitives": primitives})
@@ -61,7 +73,7 @@ class Glb:
             if value is not None:
                 node[key] = settle(value, 6).tolist()
         if instances:
-            self.json["extensionsUsed"] = self.json["extensionsRequired"] = ["EXT_mesh_gpu_instancing"]
+            self._use("EXT_mesh_gpu_instancing")
             node["extensions"] = {"EXT_mesh_gpu_instancing": {"attributes": {
                 key: self._accessor(settle(values, 6)) for key, values in instances.items()}}}
         if extras:

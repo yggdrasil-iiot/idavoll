@@ -2,7 +2,7 @@
   "kind": "idavoll-scene",
   "formatVersion": 1,
   "bindingLayerSha256": "f231f9a92f2e7edc0dac3ad1f662def20f92cbffc755824058270ec5c820622e",
-  "glbSha256": "dea7db00e3f9822844d342ee14c0d1fd6202c027b38d1ac0f0ebd06e93fb84c6",
+  "glbSha256": "a07e61c1e1be33c3464787ef2609e3ae7b87600f47dcebdc38a344288d95fe50",
   "equipment": [
     {
       "equipmentInstanceId": "station1",

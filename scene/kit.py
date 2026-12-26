@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
+from .equipment import PARTS
 from .shapes import Shape, beam, box, lettering, plate, rod, union
 
 # Linear colours. Blue, orange and purple are left out: they are the colours of a judgement.
@@ -19,6 +20,34 @@ MATERIALS: dict[str, dict] = {
     "Structure": {"diffuseColor": (0.26, 0.285, 0.3), "roughness": 0.5, "metallic": 0.1},
     "Lamp": {"diffuseColor": (0.9, 0.9, 0.88), "emissiveColor": (1.0, 0.97, 0.9), "roughness": 0.5, "metallic": 0.0},
     "Housing": {"diffuseColor": (0.4, 0.41, 0.42), "roughness": 0.4, "metallic": 0.5},
+    "Frame": {"diffuseColor": (0.17, 0.2, 0.215), "roughness": 0.42, "metallic": 0.15},
+    "Steel": {"diffuseColor": (0.56, 0.57, 0.58), "roughness": 0.3, "metallic": 0.9},
+    "Skid": {"diffuseColor": (0.3, 0.29, 0.27), "roughness": 0.45, "metallic": 0.6},
+    "Motor": {"diffuseColor": (0.1, 0.17, 0.165), "roughness": 0.4, "metallic": 0.3},
+    "Guard": {"diffuseColor": (0.6, 0.6, 0.57), "roughness": 0.45, "metallic": 0.0},
+    "Tool": {"diffuseColor": (0.5, 0.515, 0.52), "roughness": 0.32, "metallic": 0.25},
+    "Cabinet": {"diffuseColor": (0.55, 0.56, 0.54), "roughness": 0.42, "metallic": 0.0},
+    "Black": {"diffuseColor": (0.022, 0.023, 0.025), "roughness": 0.5, "metallic": 0.0},
+    "Screen": {"diffuseColor": (0.012, 0.016, 0.018), "roughness": 0.12, "metallic": 0.0},
+    "Label": {"diffuseColor": (0.75, 0.75, 0.72), "roughness": 0.6, "metallic": 0.0},
+    "White": {"diffuseColor": (0.7, 0.7, 0.68), "roughness": 0.4, "metallic": 0.0},
+    "Yellow": {"diffuseColor": (0.72, 0.42, 0.015), "roughness": 0.42, "metallic": 0.0},
+    "Red": {"diffuseColor": (0.42, 0.022, 0.018), "roughness": 0.38, "metallic": 0.0},
+    "Green": {"diffuseColor": (0.03, 0.2, 0.075), "roughness": 0.4, "metallic": 0.0},
+    "LensRed": {"diffuseColor": (0.075, 0.012, 0.011), "roughness": 0.3, "metallic": 0.0},
+    "LensAmber": {"diffuseColor": (0.095, 0.048, 0.01), "roughness": 0.3, "metallic": 0.0},
+    "LensGreen": {"diffuseColor": (0.01, 0.045, 0.022), "roughness": 0.3, "metallic": 0.0},
+    "Tote": {"diffuseColor": (0.33, 0.37, 0.36), "roughness": 0.5, "metallic": 0.0},
+    "ToteDark": {"diffuseColor": (0.06, 0.13, 0.115), "roughness": 0.5, "metallic": 0.0},
+    "Wood": {"diffuseColor": (0.4, 0.27, 0.145), "roughness": 0.8, "metallic": 0.0},
+    "Carton": {"diffuseColor": (0.39, 0.255, 0.135), "roughness": 0.85, "metallic": 0.0},
+    "RackPost": {"diffuseColor": (0.09, 0.14, 0.15), "roughness": 0.45, "metallic": 0.1},
+    "RackBeam": {"diffuseColor": (0.46, 0.45, 0.42), "roughness": 0.45, "metallic": 0.0},
+    "Agv": {"diffuseColor": (0.6, 0.61, 0.6), "roughness": 0.3, "metallic": 0.0},
+    "Robot": {"diffuseColor": (0.62, 0.63, 0.62), "roughness": 0.3, "metallic": 0.0},
+    "RobotJoint": {"diffuseColor": (0.13, 0.14, 0.145), "roughness": 0.38, "metallic": 0.2},
+    "Deck": {"diffuseColor": (0.24, 0.25, 0.25), "roughness": 0.45, "metallic": 0.55},
+    "Duct": {"diffuseColor": (0.5, 0.52, 0.53), "roughness": 0.38, "metallic": 0.75},
 }
 
 LEFT, RIGHT, BACK, FRONT, EAVES = -42.0, 30.0, -14.0, 12.0, 7.4
@@ -28,7 +57,9 @@ LINE = (-13.0, 26.0)  # where the assembly line runs
 HALL = "/World/Hall"
 
 # The judged layer draws its scene with plain boxes; they stay in the file and are not rendered.
-PLACEHOLDERS = ["/World/Building/Floor"]
+PLACEHOLDERS = ["/World/Building/Floor", "/World/Building/Conveyor",
+                *(f"/World/Line2/Station{n}/{part}" for n in (1, 2, 3) for part in ("PostLeft", "PostRight", "Beam", "Panel")),
+                *(f"/World/Line2/Tools/Nutrunner{n}/{part}" for n in (1, 2) for part in ("Arm", "Column", "Head"))]
 
 
 def _marks(x0: float, x1: float, z: float, width: float = 0.12) -> Shape:
@@ -90,7 +121,7 @@ KIT: dict[str, dict[str, Shape]] = {
     "Luminaire": {"Housing": box(1.5, 0.07, 0.2, 0.012) + rod((-0.6, 0.07, 0), (-0.6, 0.62, 0), 0.006, 6)
                   + rod((0.6, 0.07, 0), (0.6, 0.62, 0), 0.006, 6),
                   "Lamp": box(1.44, 0.03, 0.15, 0.01).at(y=-0.022)},
-}
+} | PARTS
 
 
 def placements() -> Iterator[tuple[str, str, tuple[float, float, float], float]]:
@@ -109,3 +140,104 @@ def placements() -> Iterator[tuple[str, str, tuple[float, float, float], float]]
     for z in (-10.5, -6.2, -2.1, 2.1, 6.2, 10.5):
         for i in range(18):
             yield "Luminaire", HALL, (LEFT + 2 + i * 4, EAVES - 0.62, z), 0
+    yield from _machines()
+    yield from _line()
+    yield from _supplies()
+    yield from _storage()
+
+
+STATIONS = (-6.5, 0.0, 6.5)
+SKID_HEIGHT = 0.44  # tops of the rollers
+
+
+def _machines() -> Iterator[tuple[str, str, tuple[float, float, float], float]]:
+    """What is drawn for the judged machines stands under their own prims and moves with them."""
+    for n in (1, 2, 3):
+        yield "Station", f"/World/Line2/Station{n}", (0, 0, 0), 0
+    for n in (1, 2):
+        yield "Nutrunner", f"/World/Line2/Tools/Nutrunner{n}", (0, 0, 0), 0
+
+
+def _line():
+    for i in range(12):
+        x = LINE[0] + 1.625 + 3.25 * i
+        yield "RollerBed", HALL, (x, 0, 0), 0
+        yield "Deck", HALL, (x, 0, 1.62), 0
+        if x < 11:
+            yield "Deck", HALL, (x, 0, -1.4), 180
+    for x in (*STATIONS, 13.0, 19.5):
+        yield "Skid", HALL, (x, SKID_HEIGHT, 0), 0
+    for i in range(6):
+        yield "CableTray", HALL, (LINE[0] + 3.25 + 6.5 * i, 5.6, -2.7), 0
+    # A glazing cell after the last station: two robots behind guards.
+    for x, z, yaw in ((14.6, -2.2, 0), (17.8, -2.2, 0), (14.6, 2.9, 180), (17.8, 2.9, 180)):
+        yield "Robot", HALL, (x, 0, z), yaw
+    for i in range(6):
+        yield "FencePanel", HALL, (12.5 + 1.5 * i, 0, -3.9), 0
+        yield "FencePanel", HALL, (12.5 + 1.5 * i, 0, 4.15), 0
+    for x in (11.75, 20.75):
+        for z in (-3.15, 3.4):
+            yield "FencePanel", HALL, (x, 0, z), 90
+        for z in (-2.3, 2.6):
+            yield "LightCurtain", HALL, (x, 0, z), 90
+    for x in (22.2, 23.3, 24.4):
+        yield "Cabinet", HALL, (x, 0, -3.4), 0
+    yield "OperatorPanel", HALL, (11.2, 0, 3.5), 0
+    yield "OperatorPanel", HALL, (21.3, 0, 3.5), 0
+
+
+def _supplies():
+    for x in STATIONS:
+        yield "FlowRack", HALL, (x - 1.35, 0, 3.55), 180
+        yield "FlowRack", HALL, (x - 1.3, 0, -3.45), 0
+        yield "ToolCart", HALL, (x + 0.75, 0, -3.5), 0
+        yield "Cabinet", HALL, (x + 1.75, 0, -3.75), 0
+    for x in (-11.0, 9.9):
+        yield "Workbench", HALL, (x, 0, -3.6), 0
+    yield "Workbench", HALL, (9.6, 0, 3.6), 180
+    # Racking along the back wall.
+    for i in range(12):
+        x = -12.4 + 2.89 * i
+        yield "PalletRack", HALL, (x, 0, -11.6), 0
+        for level, y in enumerate((0, 1.73, 3.33, 4.83)):
+            for side in (-0.68, 0.68):
+                turn = (i * 7 + level * 3 + (side > 0)) % 8
+                if turn != 5 and not (level == 3 and turn > 3):
+                    yield ("PalletTotes" if turn % 3 == 0 else "PalletCartons"), HALL, (x + side, y, -11.6), 0
+    for x, z in ((-9.2, -8.6), (-7.8, -8.6), (-2.4, -8.7), (3.6, -8.6), (5.1, -8.6), (12.5, -8.6)):
+        yield "PalletCartons" if x < 0 else "PalletTotes", HALL, (x, 0, z), 0
+    for train in ((-2.0, 6.2), (15.5, -6.2)):
+        yield "Tugger", HALL, (train[0] + 0.4, 0, train[1]), 0
+        for i in range(3):
+            yield "Dolly", HALL, (train[0] - 1.4 - 1.65 * i, 0, train[1]), 0
+    for i in range(5):
+        yield "Barrier", HALL, (-12 + 3.3 * i, 0, 7.6), 0
+    for x in (-13.6, 26.6):
+        for z in (-4.6, -2.4, 2.4, 4.6):
+            yield "Bollard", HALL, (x, 0, z), 0
+    for x in BAYS[1:-1:2]:
+        yield "Extinguisher", HALL, (x + 0.6, 0.35, BACK + 0.17), 0
+    for z in (-8.4, 8.4):
+        for i in range(12):
+            yield "Duct", HALL, (LEFT + 3 + 6 * i, 6.45, z), 0
+    yield "Sign", HALL, (24, 4.9, 6.2), 90
+
+
+LANES = (-9.0, -5.6, -2.2, 1.2)
+
+
+def _storage():
+    """The end of the painted body storage: four lanes and the lift that takes one body at a time to the line."""
+    for lane, z in enumerate(LANES):
+        for i in range(6):
+            x = -39.4 + 3.25 * i
+            yield "RollerBed", HALL, (x, 0, z), 0
+        for i in range(4):
+            if (lane, i) != (2, 3):
+                yield "Skid", HALL, (-38.2 + 4.9 * i, SKID_HEIGHT, z), 0
+    yield "Lift", HALL, (-17.2, 0, 0), 0
+    yield "RollerBed", HALL, (-17.2, 0, 0), 0
+    for i in range(12):
+        yield "FencePanel", HALL, (-40.2 + 1.5 * i, 0, 3.0), 0
+    for x in (-39.0, -37.9, -36.8):
+        yield "Cabinet", HALL, (x, 0, -12.9), 0
