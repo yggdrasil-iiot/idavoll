@@ -1,3 +1,5 @@
 * text=auto eol=lf
 # A report names its scene by the SHA-256 of the raw bytes.
 public/examples/** -text
+# Bifrost test registries are pinned by SHA-256.
+checker/tests/fixtures/** -text

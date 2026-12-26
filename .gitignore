@@ -1,5 +1,9 @@
 node_modules/
 dist/
+__pycache__/
+.pytest_cache/
+.venv/
+*.egg-info/
 *.tsbuildinfo
 .DS_Store
 Thumbs.db
