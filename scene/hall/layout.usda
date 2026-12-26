@@ -3616,228 +3616,12 @@ def "World"
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
         }
 
-        def Xform "RollerBed_013" (
-            instanceable = true
-            prepend references = @./kit/RollerBed.usda@
-        )
-        {
-            double3 xformOp:translate = (-39.4, 0, -9)
-            uniform token[] xformOpOrder = ["xformOp:translate"]
-        }
-
-        def Xform "RollerBed_014" (
-            instanceable = true
-            prepend references = @./kit/RollerBed.usda@
-        )
-        {
-            double3 xformOp:translate = (-36.15, 0, -9)
-            uniform token[] xformOpOrder = ["xformOp:translate"]
-        }
-
-        def Xform "RollerBed_015" (
-            instanceable = true
-            prepend references = @./kit/RollerBed.usda@
-        )
-        {
-            double3 xformOp:translate = (-32.9, 0, -9)
-            uniform token[] xformOpOrder = ["xformOp:translate"]
-        }
-
-        def Xform "RollerBed_016" (
-            instanceable = true
-            prepend references = @./kit/RollerBed.usda@
-        )
-        {
-            double3 xformOp:translate = (-29.65, 0, -9)
-            uniform token[] xformOpOrder = ["xformOp:translate"]
-        }
-
-        def Xform "RollerBed_017" (
-            instanceable = true
-            prepend references = @./kit/RollerBed.usda@
-        )
-        {
-            double3 xformOp:translate = (-26.4, 0, -9)
-            uniform token[] xformOpOrder = ["xformOp:translate"]
-        }
-
-        def Xform "RollerBed_018" (
-            instanceable = true
-            prepend references = @./kit/RollerBed.usda@
-        )
-        {
-            double3 xformOp:translate = (-23.15, 0, -9)
-            uniform token[] xformOpOrder = ["xformOp:translate"]
-        }
-
-        def Xform "RollerBed_019" (
-            instanceable = true
-            prepend references = @./kit/RollerBed.usda@
-        )
-        {
-            double3 xformOp:translate = (-39.4, 0, -5.6)
-            uniform token[] xformOpOrder = ["xformOp:translate"]
-        }
-
-        def Xform "RollerBed_020" (
-            instanceable = true
-            prepend references = @./kit/RollerBed.usda@
-        )
-        {
-            double3 xformOp:translate = (-36.15, 0, -5.6)
-            uniform token[] xformOpOrder = ["xformOp:translate"]
-        }
-
-        def Xform "RollerBed_021" (
-            instanceable = true
-            prepend references = @./kit/RollerBed.usda@
-        )
-        {
-            double3 xformOp:translate = (-32.9, 0, -5.6)
-            uniform token[] xformOpOrder = ["xformOp:translate"]
-        }
-
-        def Xform "RollerBed_022" (
-            instanceable = true
-            prepend references = @./kit/RollerBed.usda@
-        )
-        {
-            double3 xformOp:translate = (-29.65, 0, -5.6)
-            uniform token[] xformOpOrder = ["xformOp:translate"]
-        }
-
-        def Xform "RollerBed_023" (
-            instanceable = true
-            prepend references = @./kit/RollerBed.usda@
-        )
-        {
-            double3 xformOp:translate = (-26.4, 0, -5.6)
-            uniform token[] xformOpOrder = ["xformOp:translate"]
-        }
-
-        def Xform "RollerBed_024" (
-            instanceable = true
-            prepend references = @./kit/RollerBed.usda@
-        )
-        {
-            double3 xformOp:translate = (-23.15, 0, -5.6)
-            uniform token[] xformOpOrder = ["xformOp:translate"]
-        }
-
-        def Xform "RollerBed_025" (
-            instanceable = true
-            prepend references = @./kit/RollerBed.usda@
-        )
-        {
-            double3 xformOp:translate = (-39.4, 0, -2.2)
-            uniform token[] xformOpOrder = ["xformOp:translate"]
-        }
-
-        def Xform "RollerBed_026" (
-            instanceable = true
-            prepend references = @./kit/RollerBed.usda@
-        )
-        {
-            double3 xformOp:translate = (-36.15, 0, -2.2)
-            uniform token[] xformOpOrder = ["xformOp:translate"]
-        }
-
-        def Xform "RollerBed_027" (
-            instanceable = true
-            prepend references = @./kit/RollerBed.usda@
-        )
-        {
-            double3 xformOp:translate = (-32.9, 0, -2.2)
-            uniform token[] xformOpOrder = ["xformOp:translate"]
-        }
-
-        def Xform "RollerBed_028" (
-            instanceable = true
-            prepend references = @./kit/RollerBed.usda@
-        )
-        {
-            double3 xformOp:translate = (-29.65, 0, -2.2)
-            uniform token[] xformOpOrder = ["xformOp:translate"]
-        }
-
-        def Xform "RollerBed_029" (
-            instanceable = true
-            prepend references = @./kit/RollerBed.usda@
-        )
-        {
-            double3 xformOp:translate = (-26.4, 0, -2.2)
-            uniform token[] xformOpOrder = ["xformOp:translate"]
-        }
-
-        def Xform "RollerBed_030" (
-            instanceable = true
-            prepend references = @./kit/RollerBed.usda@
-        )
-        {
-            double3 xformOp:translate = (-23.15, 0, -2.2)
-            uniform token[] xformOpOrder = ["xformOp:translate"]
-        }
-
-        def Xform "RollerBed_031" (
-            instanceable = true
-            prepend references = @./kit/RollerBed.usda@
-        )
-        {
-            double3 xformOp:translate = (-39.4, 0, 1.2)
-            uniform token[] xformOpOrder = ["xformOp:translate"]
-        }
-
-        def Xform "RollerBed_032" (
-            instanceable = true
-            prepend references = @./kit/RollerBed.usda@
-        )
-        {
-            double3 xformOp:translate = (-36.15, 0, 1.2)
-            uniform token[] xformOpOrder = ["xformOp:translate"]
-        }
-
-        def Xform "RollerBed_033" (
-            instanceable = true
-            prepend references = @./kit/RollerBed.usda@
-        )
-        {
-            double3 xformOp:translate = (-32.9, 0, 1.2)
-            uniform token[] xformOpOrder = ["xformOp:translate"]
-        }
-
-        def Xform "RollerBed_034" (
-            instanceable = true
-            prepend references = @./kit/RollerBed.usda@
-        )
-        {
-            double3 xformOp:translate = (-29.65, 0, 1.2)
-            uniform token[] xformOpOrder = ["xformOp:translate"]
-        }
-
-        def Xform "RollerBed_035" (
-            instanceable = true
-            prepend references = @./kit/RollerBed.usda@
-        )
-        {
-            double3 xformOp:translate = (-26.4, 0, 1.2)
-            uniform token[] xformOpOrder = ["xformOp:translate"]
-        }
-
-        def Xform "RollerBed_036" (
-            instanceable = true
-            prepend references = @./kit/RollerBed.usda@
-        )
-        {
-            double3 xformOp:translate = (-23.15, 0, 1.2)
-            uniform token[] xformOpOrder = ["xformOp:translate"]
-        }
-
         def Xform "Skid_001" (
             instanceable = true
             prepend references = @./kit/Skid.usda@
         )
         {
-            double3 xformOp:translate = (-38.2, 0.44, -9)
+            double3 xformOp:translate = (-38.925000000000004, 0.44, -9)
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
@@ -3846,7 +3630,7 @@ def "World"
             prepend references = @./kit/Skid.usda@
         )
         {
-            double3 xformOp:translate = (-33.300000000000004, 0.44, -9)
+            double3 xformOp:translate = (-34.375, 0.44, -9)
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
@@ -3855,7 +3639,7 @@ def "World"
             prepend references = @./kit/Skid.usda@
         )
         {
-            double3 xformOp:translate = (-28.400000000000002, 0.44, -9)
+            double3 xformOp:translate = (-29.825000000000003, 0.44, -9)
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
@@ -3864,7 +3648,7 @@ def "World"
             prepend references = @./kit/Skid.usda@
         )
         {
-            double3 xformOp:translate = (-23.5, 0.44, -9)
+            double3 xformOp:translate = (-25.275000000000002, 0.44, -9)
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
@@ -3873,7 +3657,7 @@ def "World"
             prepend references = @./kit/Skid.usda@
         )
         {
-            double3 xformOp:translate = (-38.2, 0.44, -5.6)
+            double3 xformOp:translate = (-38.925000000000004, 0.44, -5.6)
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
@@ -3882,7 +3666,7 @@ def "World"
             prepend references = @./kit/Skid.usda@
         )
         {
-            double3 xformOp:translate = (-33.300000000000004, 0.44, -5.6)
+            double3 xformOp:translate = (-34.375, 0.44, -5.6)
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
@@ -3891,7 +3675,7 @@ def "World"
             prepend references = @./kit/Skid.usda@
         )
         {
-            double3 xformOp:translate = (-28.400000000000002, 0.44, -5.6)
+            double3 xformOp:translate = (-29.825000000000003, 0.44, -5.6)
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
@@ -3900,7 +3684,7 @@ def "World"
             prepend references = @./kit/Skid.usda@
         )
         {
-            double3 xformOp:translate = (-23.5, 0.44, -5.6)
+            double3 xformOp:translate = (-25.275000000000002, 0.44, -5.6)
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
@@ -3909,7 +3693,7 @@ def "World"
             prepend references = @./kit/Skid.usda@
         )
         {
-            double3 xformOp:translate = (-38.2, 0.44, -2.2)
+            double3 xformOp:translate = (-38.925000000000004, 0.44, -2.2)
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
@@ -3918,7 +3702,7 @@ def "World"
             prepend references = @./kit/Skid.usda@
         )
         {
-            double3 xformOp:translate = (-33.300000000000004, 0.44, -2.2)
+            double3 xformOp:translate = (-34.375, 0.44, -2.2)
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
@@ -3927,7 +3711,7 @@ def "World"
             prepend references = @./kit/Skid.usda@
         )
         {
-            double3 xformOp:translate = (-28.400000000000002, 0.44, -2.2)
+            double3 xformOp:translate = (-29.825000000000003, 0.44, -2.2)
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
@@ -3936,7 +3720,7 @@ def "World"
             prepend references = @./kit/Skid.usda@
         )
         {
-            double3 xformOp:translate = (-38.2, 0.44, 1.2)
+            double3 xformOp:translate = (-38.925000000000004, 0.44, 1.2)
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
@@ -3945,7 +3729,7 @@ def "World"
             prepend references = @./kit/Skid.usda@
         )
         {
-            double3 xformOp:translate = (-33.300000000000004, 0.44, 1.2)
+            double3 xformOp:translate = (-34.375, 0.44, 1.2)
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
@@ -3954,7 +3738,7 @@ def "World"
             prepend references = @./kit/Skid.usda@
         )
         {
-            double3 xformOp:translate = (-28.400000000000002, 0.44, 1.2)
+            double3 xformOp:translate = (-29.825000000000003, 0.44, 1.2)
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
@@ -3963,7 +3747,7 @@ def "World"
             prepend references = @./kit/Skid.usda@
         )
         {
-            double3 xformOp:translate = (-23.5, 0.44, 1.2)
+            double3 xformOp:translate = (-25.275000000000002, 0.44, 1.2)
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
@@ -3973,24 +3757,6 @@ def "World"
         )
         {
             double3 xformOp:translate = (-20.5, 0, -11.4)
-            uniform token[] xformOpOrder = ["xformOp:translate"]
-        }
-
-        def Xform "Lift_001" (
-            instanceable = true
-            prepend references = @./kit/Lift.usda@
-        )
-        {
-            double3 xformOp:translate = (-17.2, 0, 0)
-            uniform token[] xformOpOrder = ["xformOp:translate"]
-        }
-
-        def Xform "RollerBed_037" (
-            instanceable = true
-            prepend references = @./kit/RollerBed.usda@
-        )
-        {
-            double3 xformOp:translate = (-17.2, 0, 0)
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
@@ -4126,6 +3892,269 @@ def "World"
         )
         {
             double3 xformOp:translate = (-36.8, 0, -12.9)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+    }
+}
+
+def "Pbs"
+{
+    def "Exit"
+    {
+        over "Track"
+        {
+            uniform token purpose = "proxy"
+        }
+
+        def Xform "Transfer_001" (
+            instanceable = false
+            prepend references = @./kit/Transfer.usda@
+        )
+        {
+            double3 xformOp:translate = (0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+    }
+
+    def "Lane1"
+    {
+        over "Bed"
+        {
+            uniform token purpose = "proxy"
+        }
+
+        def Xform "Lane_001" (
+            instanceable = false
+            prepend references = @./kit/Lane.usda@
+        )
+        {
+            double3 xformOp:translate = (0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "LaneBed_001" (
+            instanceable = true
+            prepend references = @./kit/LaneBed.usda@
+        )
+        {
+            double3 xformOp:translate = (-6.825, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "LaneBed_002" (
+            instanceable = true
+            prepend references = @./kit/LaneBed.usda@
+        )
+        {
+            double3 xformOp:translate = (-2.275, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "LaneBed_003" (
+            instanceable = true
+            prepend references = @./kit/LaneBed.usda@
+        )
+        {
+            double3 xformOp:translate = (2.275, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "LaneBed_004" (
+            instanceable = true
+            prepend references = @./kit/LaneBed.usda@
+        )
+        {
+            double3 xformOp:translate = (6.825, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+    }
+
+    def "Lane2"
+    {
+        over "Bed"
+        {
+            uniform token purpose = "proxy"
+        }
+
+        def Xform "Lane_001" (
+            instanceable = false
+            prepend references = @./kit/Lane.usda@
+        )
+        {
+            double3 xformOp:translate = (0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "LaneBed_001" (
+            instanceable = true
+            prepend references = @./kit/LaneBed.usda@
+        )
+        {
+            double3 xformOp:translate = (-6.825, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "LaneBed_002" (
+            instanceable = true
+            prepend references = @./kit/LaneBed.usda@
+        )
+        {
+            double3 xformOp:translate = (-2.275, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "LaneBed_003" (
+            instanceable = true
+            prepend references = @./kit/LaneBed.usda@
+        )
+        {
+            double3 xformOp:translate = (2.275, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "LaneBed_004" (
+            instanceable = true
+            prepend references = @./kit/LaneBed.usda@
+        )
+        {
+            double3 xformOp:translate = (6.825, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+    }
+
+    def "Lane3"
+    {
+        over "Bed"
+        {
+            uniform token purpose = "proxy"
+        }
+
+        def Xform "Lane_001" (
+            instanceable = false
+            prepend references = @./kit/Lane.usda@
+        )
+        {
+            double3 xformOp:translate = (0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "LaneBed_001" (
+            instanceable = true
+            prepend references = @./kit/LaneBed.usda@
+        )
+        {
+            double3 xformOp:translate = (-6.825, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "LaneBed_002" (
+            instanceable = true
+            prepend references = @./kit/LaneBed.usda@
+        )
+        {
+            double3 xformOp:translate = (-2.275, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "LaneBed_003" (
+            instanceable = true
+            prepend references = @./kit/LaneBed.usda@
+        )
+        {
+            double3 xformOp:translate = (2.275, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "LaneBed_004" (
+            instanceable = true
+            prepend references = @./kit/LaneBed.usda@
+        )
+        {
+            double3 xformOp:translate = (6.825, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+    }
+
+    def "Lane4"
+    {
+        over "Bed"
+        {
+            uniform token purpose = "proxy"
+        }
+
+        def Xform "Lane_001" (
+            instanceable = false
+            prepend references = @./kit/Lane.usda@
+        )
+        {
+            double3 xformOp:translate = (0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "LaneBed_001" (
+            instanceable = true
+            prepend references = @./kit/LaneBed.usda@
+        )
+        {
+            double3 xformOp:translate = (-6.825, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "LaneBed_002" (
+            instanceable = true
+            prepend references = @./kit/LaneBed.usda@
+        )
+        {
+            double3 xformOp:translate = (-2.275, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "LaneBed_003" (
+            instanceable = true
+            prepend references = @./kit/LaneBed.usda@
+        )
+        {
+            double3 xformOp:translate = (2.275, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "LaneBed_004" (
+            instanceable = true
+            prepend references = @./kit/LaneBed.usda@
+        )
+        {
+            double3 xformOp:translate = (6.825, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+    }
+
+    def "Lift1"
+    {
+        over "Frame"
+        {
+            uniform token purpose = "proxy"
+        }
+
+        over "Bed"
+        {
+            uniform token purpose = "proxy"
+        }
+
+        def Xform "Lift_001" (
+            instanceable = false
+            prepend references = @./kit/Lift.usda@
+        )
+        {
+            double3 xformOp:translate = (0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "RollerBed_001" (
+            instanceable = true
+            prepend references = @./kit/RollerBed.usda@
+        )
+        {
+            double3 xformOp:translate = (0, 0, 0)
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
     }

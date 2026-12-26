@@ -343,11 +343,40 @@ def lift() -> Look:
             "Black": plate(4.6, 2.3).at(y=0.012)}
 
 
-MACHINES: dict[str, Look] = {"Station": station(), "Nutrunner": nutrunner()}  # the only parts placed under a bound prim
+SLOT = 4.55  # one body on its skid, and room to the next
+SLOTS = tuple(round(SLOT * (i - 1.5), 4) for i in range(4))  # along a lane, from its middle; the last is the exit
+
+
+def lane() -> Look:
+    """What a storage lane has besides its four slots: guides along both sides."""
+    length = SLOT * len(SLOTS)
+    guides = union(box(length, 0.09, 0.05, 0.008).at(0, 0.5, z) for z in (-0.98, 0.98))
+    spots = [(-length / 2 + 0.2 + i * (length - 0.4) / 8, z) for i in range(9) for z in (-0.98, 0.98)]
+    return {"Frame": union(box(0.06, 0.52, 0.06, 0.006).at(x, 0, z) + box(0.16, 0.012, 0.16, 0.003).at(x, 0, z) for x, z in spots), "Guard": guides}
+
+
+def lane_bed() -> Look:
+    """One slot of a lane: a roller bed with a stop and a pair of sensors at its exit."""
+    end = SLOT / 2 - 0.06
+    return join(roller_bed(SLOT), {"Yellow": union(box(0.09, 0.3, 0.16, 0.01).at(end, 0.12, z) for z in (-0.25, 0.25)),
+                                   "Black": union(box(0.05, 0.12, 0.07, 0.008).at(end - 0.12, 0.6, z) for z in (-1.0, 1.0))})
+
+
+def transfer() -> Look:
+    """The track across the lane ends: two rails, a cable channel between them and buffers at both ends."""
+    length = 12.6
+    rails = union(box(0.07, 0.06, length, 0.006).at(x, 0.012, 0) + box(0.2, 0.012, length, 0.002).at(x, 0, 0) for x in (-1.45, 1.45))
+    buffers = union(box(0.26, 0.34, 0.2, 0.02).at(x, 0, z) for x in (-1.45, 1.45) for z in (-length / 2, length / 2))
+    return {"Steel": rails, "Yellow": buffers, "Black": box(0.34, 0.014, length - 0.4, 0.003).at(0.4, 0, 0)
+            + union(cylinder(0.05, 0.08, 16).turn("z", 90).at(x, 0.2, z) for x in (-1.41, 1.49) for z in (-length / 2 + 0.12, length / 2 - 0.12))}
+
+
+# The only parts placed under a bound prim, apart from the roller beds of the lanes and the lift.
+MACHINES: dict[str, Look] = {"Station": station(), "Nutrunner": nutrunner(), "Lane": lane(), "Transfer": transfer(), "Lift": lift()}
 PARTS: dict[str, Look] = MACHINES | {
-    "RollerBed": roller_bed(), "Skid": skid(), "Cabinet": join(cabinet(), moved(signal_tower(), 0.3, 1.75, 0)), "OperatorPanel": hmi(),
+    "RollerBed": roller_bed(), "LaneBed": lane_bed(), "Skid": skid(), "Cabinet": join(cabinet(), moved(signal_tower(), 0.3, 1.75, 0)), "OperatorPanel": hmi(),
     "FencePanel": fence(), "LightCurtain": light_curtain(), "FlowRack": flow_rack(), "PalletRack": pallet_rack(), "PalletCartons": loaded_pallet(),
     "PalletTotes": tote_pallet(), "ToolCart": tool_cart(), "Workbench": workbench(), "Tugger": tugger(), "Dolly": dolly(), "Robot": robot(),
     "Deck": deck(), "CableTray": cable_tray(), "Duct": duct(), "Bollard": bollard(), "Barrier": barrier(), "Extinguisher": extinguisher(),
-    "Sign": aisle_mirror_sign(), "Lift": lift(),
+    "Sign": aisle_mirror_sign(),
 }

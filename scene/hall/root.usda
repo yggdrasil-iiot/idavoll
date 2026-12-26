@@ -1,11 +1,12 @@
 #usda 1.0
 (
     defaultPrim = "World"
-    doc = "The assembly hall. Only the last layer, line2.usda, is judged by the checker."
+    doc = "The assembly hall. The checker judges the last two layers, line2.usda and pbs.usda."
     metersPerUnit = 1
     upAxis = "Y"
     subLayers = [
         @./layout.usda@,
-        @../../public/examples/line2.usda@
+        @../../public/examples/line2.usda@,
+        @../../public/examples/pbs.usda@
     ]
 )

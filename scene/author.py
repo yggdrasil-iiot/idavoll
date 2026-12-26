@@ -3,7 +3,7 @@ author.py — writes the hall's own USD layers: one file per part in scene/hall/
 
 python -m scene.export runs it first.
 
-Nothing here carries an equipment id. The machines the checker judges are placed by public/examples/line2.usda.
+Nothing here carries an equipment id. The machines the checker judges are placed by the layers in public/examples.
 """
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 from pxr import Gf, Sdf, Usd, UsdGeom, UsdShade, Vt
 
+from .equipment import MACHINES
 from .glb import settle
 from .kit import KIT, MATERIALS, PLACEHOLDERS, placements
 from .shapes import Shape
@@ -68,7 +69,7 @@ def write_layout(path: Path) -> None:
         counts[parent + part] += 1
         prim = stage.DefinePrim(f"{parent}/{part}_{counts[parent + part]:03}", "Xform")
         prim.GetReferences().AddReference(f"./kit/{part}.usda")
-        prim.SetInstanceable(parent.startswith("/World/Hall"))
+        prim.SetInstanceable(part not in MACHINES)
         placed = UsdGeom.Xformable(prim)
         placed.AddTranslateOp().Set(Gf.Vec3d(x, y, z))
         if yaw:

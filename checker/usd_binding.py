@@ -25,7 +25,10 @@ from pathlib import Path
 from .bifrost_head import (HeadError, HeadTrust, RegistryError, ReleaseRef, TrustedHead, parse_object,
                            pinned, read_file, trusted_head)
 
-RULE_VERSION = "2.0.0"
+RULE_VERSION = "2.1.0"
+# Rules a scene may say it was written for. 2.1.0 reads the same scene values as 2.0.0; it also judges a scope whose
+# equipment has no target instance, and refuses a table approved for less than the caller asks about.
+SCENE_RULES = ("2.0.0", "2.1.0")
 REPORT_KIND = "usd-binding-report"
 
 MATCH, REFUSED, UNVERIFIABLE = 0, 1, 2
@@ -46,8 +49,8 @@ class SceneBinding:
 
 @dataclass(frozen=True)
 class Expected:
-    """What the caller asks to have checked. Every equipment under ``scope_root`` that has a target
-    instance in the current release must be bound by exactly one prim."""
+    """What the caller asks to have checked. Every equipment under ``scope_root`` that has a target instance in the
+    current release must be bound by exactly one prim, and so must every equipment the approved table lists."""
 
     stream_id: str
     scene_id: str
@@ -61,6 +64,7 @@ class Table:
     id: str
     version: str
     sha256: str
+    scope_root: str
     prims: dict[str, str]
 
 
@@ -95,7 +99,7 @@ def _table(document: dict, sha: str, hierarchy: dict) -> Table:
     named = document["equipmentRef"]["id"], document["equipmentRef"]["version"]
     if named != (hierarchy["id"], hierarchy["version"]) or not len(rows) == len(prims) == len(set(prims.values())):
         raise RegistryError(f"scene-binding {document['id']} is not a one-to-one table over the release's hierarchy")
-    return Table(document["id"], document["version"], sha, prims)
+    return Table(document["id"], document["version"], sha, document["scopeRoot"], prims)
 
 
 def read_release(registry: Path, ref: ReleaseRef, stream_id: str, hierarchy_id: str) -> Release:
@@ -174,9 +178,9 @@ def judge(scene: SceneBinding, registry: Path, expected: Expected, trust: HeadTr
             "exitCode": code, "findings": findings, "equipment": equipment,
         }
 
-    if scene.rule_version != RULE_VERSION:
+    if scene.rule_version not in SCENE_RULES:
         unverifiable = True
-        find("rule-version", f"scene uses rule {scene.rule_version}, this checker implements {RULE_VERSION}")
+        find("rule-version", f"scene uses rule {scene.rule_version}, this checker reads {' and '.join(SCENE_RULES)}")
         return report(None)
     if (scene.stream_id, scene.scene_id) != (expected.stream_id, expected.scene_id):
         find("scene-mismatch", f"the scene says it is {scene.stream_id}/{scene.scene_id}, "
@@ -211,8 +215,10 @@ def judge(scene: SceneBinding, registry: Path, expected: Expected, trust: HeadTr
     for prim, equipment_id in scene.prims:
         bound[equipment_id].append(prim)
     required = {e for e in current.definitions if _under(current.parents, e, expected.scope_root)}
-    if not required:
-        find("scope-empty", f"no equipment with a target instance under {expected.scope_root}")
+    if not required and not any(_under(current.parents, e, expected.scope_root) for e in approved):
+        find("scope-empty", f"no approved equipment and none with a target instance under {expected.scope_root}")
+    elif table and not _under(current.parents, expected.scope_root, table.scope_root):
+        find("scope-mismatch", f"the table is approved for {table.scope_root}, which does not contain {expected.scope_root}")
 
     for equipment_id in sorted(required | bound.keys() | approved.keys()):
         prims = sorted(bound.get(equipment_id, []))

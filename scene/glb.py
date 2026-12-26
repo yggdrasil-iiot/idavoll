@@ -96,7 +96,7 @@ class Glb:
         return len(self.json["meshes"]) - 1
 
     def node(self, name: str, mesh: int, translation=None, rotation=None, scale=None, instances: dict | None = None,
-             extras: dict | None = None) -> None:
+             parent: int | None = None, extras: dict | None = None) -> None:
         node: dict = {"name": name, "mesh": mesh}
         step = self.steps[mesh]
         for key, value in (("translation", translation), ("rotation", rotation)):
@@ -112,8 +112,18 @@ class Glb:
                 key: self._accessor(values if key == "SCALE" else settle(values, 6)) for key, values in instances.items()}}}
         if extras:
             node["extras"] = extras
+        self._place(node, parent)
+
+    def group(self, name: str, translation, rotation, scale, extras: dict) -> int:
+        """A node without a mesh, so that its place is exactly what the scene says and no grid step is in it."""
+        return self._place({"name": name, "extras": extras, "translation": settle(translation, 6).tolist(),
+                            "rotation": settle(rotation, 6).tolist(), "scale": settle(scale, 6).tolist()}, None)
+
+    def _place(self, node: dict, parent: int | None) -> int:
         self.json["nodes"].append(node)
-        self.json["scenes"][0]["nodes"].append(len(self.json["nodes"]) - 1)
+        siblings = self.json["scenes"][0]["nodes"] if parent is None else self.json["nodes"][parent].setdefault("children", [])
+        siblings.append(len(self.json["nodes"]) - 1)
+        return siblings[-1]
 
     def to_bytes(self) -> bytes:
         document = {k: v for k, v in self.json.items() if v != []} | {"buffers": [{"byteLength": len(self.data)}]}

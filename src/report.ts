@@ -60,7 +60,7 @@ export function parseReport(text: string): Report {
     r = null;
   }
   check(isObject(r) && r.kind === "usd-binding-report", "usd-binding-report 형식이 아님");
-  check(r.ruleVersion === "2.0.0", `모르는 규칙 버전 ${String(r.ruleVersion)}`);
+  check(r.ruleVersion === "2.1.0", `모르는 규칙 버전 ${String(r.ruleVersion)}`);
   check(r.sceneSha256 === null || typeof r.sceneSha256 === "string", "sceneSha256");
   check(r.current === null || isDefinition(r.current), "current");
   check(r.authoredAgainst === null || isDefinition(r.authoredAgainst), "authoredAgainst");

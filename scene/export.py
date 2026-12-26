@@ -5,9 +5,9 @@ Usage::
 
     python -m scene.export
 
-The checker judges only the binding layer (public/examples/line2.usda). Every other layer adds geometry
-over it. A stronger layer could also change an equipment id or move a machine without a warning, so the
-export stops when the composed scene says anything about the binding that the binding layer does not.
+The checker judges only the binding layers (BINDINGS). Every other layer adds geometry over them. A stronger
+layer could also change an equipment id or move a machine without a warning, so the export stops when the
+composed scene says anything about a binding that its own layer does not (checker/composition.py).
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ import numpy as np
 from PIL import Image
 from pxr import Gf, Usd, UsdGeom, UsdShade
 
-from checker.check_binding import EQUIPMENT, SCENE_VALUES
+from checker.composition import INDEX_FORMAT, Unreadable, compare_layers
 
 from .author import author
 from .bake import Voxels, part_light, refine, samples, srgb, webp
@@ -34,9 +34,9 @@ from .kit import LINE_HEIGHTS, bodies
 
 ROOT = Path(__file__).parents[1]
 STAGE = ROOT / "scene" / "hall" / "root.usda"
-BINDING = ROOT / "public" / "examples" / "line2.usda"
+# The judged layers, by the scene id of their approved prim table.
+BINDINGS = {"line2-cell": ROOT / "public" / "examples" / "line2.usda", "pbs-exit": ROOT / "public" / "examples" / "pbs.usda"}
 OUT = ROOT / "public" / "hall"
-FORMAT_VERSION = 1
 
 CUBE_FACES = [((1, 0, 0), (0, 1, 0)), ((-1, 0, 0), (0, 1, 0)), ((0, 1, 0), (0, 0, 1)),
               ((0, -1, 0), (0, 0, 1)), ((0, 0, 1), (0, 1, 0)), ((0, 0, -1), (0, 1, 0))]
@@ -46,28 +46,15 @@ class ExportError(Exception):
     """The scene must not be published."""
 
 
-def _binding_of(stage: Usd.Stage) -> tuple[dict, dict]:
-    root = stage.GetDefaultPrim()
-    cache = UsdGeom.XformCache()
-    values = {name: root.GetAttribute(name).Get() for name in SCENE_VALUES}
-    prims = {str(p.GetPath()): (p.GetAttribute(EQUIPMENT).Get(), cache.GetLocalToWorldTransform(p))
-             for p in stage.TraverseAll() if p.HasAttribute(EQUIPMENT)}
-    return values, prims
-
-
-def require_same_binding(stage: Usd.Stage, binding: Usd.Stage) -> dict[str, str]:
-    """Returns prim path -> equipment id, the same in both stages."""
-    (values, prims), (judged_values, judged) = _binding_of(stage), _binding_of(binding)
-    if values != judged_values:
-        raise ExportError("another layer changes what the scene was authored against")
-    if prims.keys() != judged.keys():
-        raise ExportError(f"another layer adds or removes bound prims: {sorted(prims.keys() ^ judged.keys())}")
-    for path, (equipment, transform) in judged.items():
-        if prims[path][0] != equipment:
-            raise ExportError(f"another layer changes the equipment id of {path}")
-        if not Gf.IsClose(prims[path][1], transform, 1e-9):
-            raise ExportError(f"another layer moves {path}")
-    return {path: equipment for path, (equipment, _) in judged.items()}
+def require_same_binding(stage_file: Path, bindings: dict[str, Path]) -> dict[str, dict[str, str]]:
+    """By scene, prim path -> equipment id: the same in the composed scene and in its binding layers."""
+    try:
+        findings, machines = compare_layers(stage_file, list(bindings.items()))
+    except Unreadable as e:
+        raise ExportError(str(e)) from e
+    if findings:
+        raise ExportError("; ".join(f"{code} {path or '-'}: {detail}" for code, path, detail in findings))
+    return {scene: {path: m.equipment for path, m in sorted(machines.items()) if m.scene_id == scene} for scene in bindings}
 
 
 def _cube(size: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -227,12 +214,14 @@ def floor_light(floor: Part, standing: list[tuple[Part, np.ndarray]]) -> np.ndar
     return srgb(voxels.light(points, np.tile([0.0, 1.0, 0.0], (len(points), 1)), REACH, rays=96)).reshape(depth, width, 3)
 
 
-def compose(stage: Usd.Stage, equipment: dict[str, str], baked: bool = True) -> bytes:
+def compose(stage: Usd.Stage, equipment: set[str], baked: bool = True) -> bytes:
+    """equipment: the paths of the bound prims."""
     cache = UsdGeom.XformCache()
-    owned: dict[str, Part] = {path: Part() for path in equipment}
+    owned: dict[str, Part] = {path: Part() for path in sorted(equipment)}
     scenery = Part()
     prototypes: dict[str, Part] = {}
-    instances: dict[str, list] = defaultdict(list)
+    # By asset, then by the bound prim that holds the instance, or None for scenery.
+    instances: dict[str, dict[str | None, list]] = defaultdict(lambda: defaultdict(list))
     standing: list[tuple[Part, np.ndarray]] = []
 
     def owner_of(prim: Usd.Prim) -> Usd.Prim | None:
@@ -244,8 +233,6 @@ def compose(stage: Usd.Stage, equipment: dict[str, str], baked: bool = True) -> 
 
     for prim in stage.Traverse():
         if prim.IsInstance():
-            if owner_of(prim):
-                raise ExportError(f"{prim.GetPath()}: a bound machine cannot contain an instance")
             if not _drawn(prim):
                 continue
             name = prim.GetAssetInfoByKey("name")
@@ -257,7 +244,10 @@ def compose(stage: Usd.Stage, equipment: dict[str, str], baked: bool = True) -> 
                 for proxy in Usd.PrimRange(prim, Usd.TraverseInstanceProxies()):
                     if proxy.IsA(UsdGeom.Gprim) and _drawn(proxy):
                         prototypes[name].add(proxy, cache.GetLocalToWorldTransform(proxy) * inverse)
-            instances[name].append(_placement(cache.GetLocalToWorldTransform(prim)))
+            owner, world = owner_of(prim), cache.GetLocalToWorldTransform(prim)
+            if owner:
+                world = world * cache.GetLocalToWorldTransform(owner).GetInverse()
+            instances[name][str(owner.GetPath()) if owner else None].append(_placement(world))
             if name != "Floor":
                 standing.append((prototypes[name], np.array(cache.GetLocalToWorldTransform(prim))))
         elif prim.IsA(UsdGeom.Gprim) and _drawn(prim):
@@ -285,29 +275,35 @@ def compose(stage: Usd.Stage, equipment: dict[str, str], baked: bool = True) -> 
         for part in parts:
             part.lit_by(done[pickle.dumps(part.colored())])
     glb = Glb()
+    groups: dict[str | None, int | None] = {None: None}
+    meshes: dict[bytes, int] = {}
     for path, part in sorted(owned.items()):
-        translation, rotation, scale = _placement(cache.GetLocalToWorldTransform(stage.GetPrimAtPath(path)))
-        glb.node(path.rsplit("/", 1)[1], part.write(glb, path), translation, rotation, scale, extras={"primPath": path})
+        name = path.rsplit("/", 1)[1]
+        groups[path] = glb.group(name, *_placement(cache.GetLocalToWorldTransform(stage.GetPrimAtPath(path))), extras={"primPath": path})
+        # Machines of the same shape share one mesh. The viewer gives a recoloured machine materials of its own.
+        shape = pickle.dumps(part.colored())
+        if shape not in meshes:
+            meshes[shape] = part.write(glb, path)
+        glb.node(f"{name}Body", meshes[shape], parent=groups[path])
     if scenery.pieces:
         glb.node("Scenery", scenery.write(glb, "Scenery"))
     for name in sorted(prototypes):
-        t, r, s = zip(*instances[name], strict=True)
-        glb.node(name, prototypes[name].write(glb, name, shared=True, floor=floor if name == "Floor" else None), instances={"TRANSLATION": t, "ROTATION": r, "SCALE": s})
+        mesh = prototypes[name].write(glb, name, shared=True, floor=floor if name == "Floor" else None)
+        for owner, placed in instances[name].items():
+            t, r, s = zip(*placed, strict=True)
+            glb.node(name, mesh, instances={"TRANSLATION": t, "ROTATION": r, "SCALE": s}, parent=groups[owner])
     return glb.to_bytes()
 
 
-def export(stage_file: Path = STAGE, binding_file: Path = BINDING, baked: bool = True) -> tuple[bytes, dict]:
-    stage, binding = Usd.Stage.Open(str(stage_file)), Usd.Stage.Open(str(binding_file))
-    if errors := stage.GetCompositionErrors():
-        raise ExportError(f"the scene does not compose: {errors[0]}")
-    if binding_file.resolve() not in {Path(layer.realPath).resolve() for layer in stage.GetLayerStack(False)}:
-        raise ExportError(f"{binding_file.name} is not a layer of the scene")
-    equipment = require_same_binding(stage, binding)
-    glb = compose(stage, equipment, baked)
-    index = {"kind": "idavoll-scene", "formatVersion": FORMAT_VERSION,
-             "bindingLayerSha256": hashlib.sha256(binding_file.read_bytes()).hexdigest(),
+def export(stage_file: Path = STAGE, bindings: dict[str, Path] | None = None, baked: bool = True) -> tuple[bytes, dict]:
+    bindings = bindings or BINDINGS
+    equipment = require_same_binding(stage_file, bindings)
+    glb = compose(Usd.Stage.Open(str(stage_file)), {path for rows in equipment.values() for path in rows}, baked)
+    index = {"kind": "idavoll-scene", "formatVersion": INDEX_FORMAT,
              "glbSha256": hashlib.sha256(glb).hexdigest(),
-             "equipment": [{"equipmentInstanceId": equipment[path], "primPath": path} for path in sorted(equipment)]}
+             "bindings": [{"sceneId": scene, "layerSha256": hashlib.sha256(bindings[scene].read_bytes()).hexdigest(),
+                           "equipment": [{"equipmentInstanceId": e, "primPath": path} for path, e in rows.items()]}
+                          for scene, rows in equipment.items()]}
     return glb, index
 
 
@@ -330,7 +326,7 @@ def main() -> None:
     (OUT / "hall.glb").write_bytes(glb)
     (OUT / "car.glb").write_bytes(car)
     (OUT / "hall.json").write_bytes(index_bytes(index))
-    print(f"hall.glb {len(glb):,} bytes, car.glb {len(car):,} bytes, {len(index['equipment'])} machines")
+    print(f"hall.glb {len(glb):,} bytes, car.glb {len(car):,} bytes, {sum(len(b['equipment']) for b in index['bindings'])} machines")
 
 
 if __name__ == "__main__":

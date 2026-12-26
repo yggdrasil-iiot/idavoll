@@ -17,6 +17,8 @@ const file = (name: string) => new Uint8Array(readFileSync(new URL(`../public/ex
 const text = (name: string) => new TextDecoder().decode(file(name));
 const scene = file("line2.usda");
 const hash = await sha256(scene);
+const store = file("pbs.usda");
+const layers = { "line2-cell": scene, "pbs-exit": store };
 const TOOL2 = "/World/Line2/Tools/Nutrunner2";
 
 const report = (change: (r: Report) => void = () => {}, name = "revised.json") => {
@@ -166,7 +168,7 @@ describe("the exported hall", () => {
   const [index, glb, car] = [new TextDecoder().decode(hall("hall.json")), hall("hall.glb"), hall("car.glb")];
 
   it("draws every judged machine of both examples", async () => {
-    const listed = (await checkHall(index, scene, glb, car)).equipment;
+    const listed = (await checkHall(index, layers, glb, car)).bindings[0]!.equipment;
     for (const name of ["revised.json", "republished.json"]) {
       const r = report(undefined, name);
       expect(listed.map((e) => [e.equipmentInstanceId, [e.primPath]]).sort())
@@ -189,20 +191,17 @@ describe("the exported hall", () => {
     root.updateMatrixWorld(true);
     for (const e of report().equipment) {
       const [a, b] = [findExported(root, e.primPaths[0]!)!, findPrim(judged, e.primPaths[0]!)!];
-      // Points are stored as steps of a grid, so the node also carries the length of one step, a power of two.
-      const step = a.scale.x / b.scale.x;
-      expect(Number.isInteger(Math.log2(step))).toBe(true);
-      expect(step).toBeLessThanOrEqual(2 ** -11);
-      a.matrixWorld.elements.forEach((v, i) => expect(i < 12 ? v / step : v).toBeCloseTo(b.matrixWorld.elements[i]!, 5));
+      a.matrixWorld.elements.forEach((v, i) => expect(v).toBeCloseTo(b.matrixWorld.elements[i]!, 5));
     }
   });
 
   it("is refused when the layer, the GLB or the index is another one", async () => {
     const changed = (b: Uint8Array) => new Uint8Array([...b, 10]);
-    await expect(checkHall(index, changed(scene), glb, car)).rejects.toThrow("결속 레이어");
-    await expect(checkHall(index, scene, changed(glb), car)).rejects.toThrow("형상 파일");
-    await expect(checkHall(index, scene, glb, changed(car))).rejects.toThrow("형상 파일");
-    await expect(checkHall(index.replace("idavoll-scene", "other"), scene, glb, car)).rejects.toThrow("색인");
+    for (const other of [{ ...layers, "line2-cell": changed(scene) }, { ...layers, "pbs-exit": changed(store) }, { "line2-cell": scene },
+      { "line2-cell": store, "pbs-exit": scene }]) await expect(checkHall(index, other, glb, car)).rejects.toThrow("결속 레이어");
+    await expect(checkHall(index, layers, changed(glb), car)).rejects.toThrow("형상 파일");
+    await expect(checkHall(index, layers, glb, changed(car))).rejects.toThrow("형상 파일");
+    await expect(checkHall(index.replace("idavoll-scene", "other"), layers, glb, car)).rejects.toThrow("색인");
   });
 });
 

@@ -29,10 +29,13 @@ BASE_DIR = "mappings/releases/line2-release/1.0.0"
 NOW = datetime(2026, 12, 27, tzinfo=UTC)
 
 
-def write_trust(folder, publishers=("proposer",), approvers=("approver",), stream="line2"):
+KEYS = FIXTURES / "revised/registry/identity/authorized-keys.jsonl"
+
+
+def write_trust(folder, publishers=("proposer",), approvers=("approver",), stream="line2", keys=KEYS):
     """The operator's own copy of the keys, outside the registry under test."""
     folder.mkdir(parents=True, exist_ok=True)
-    shutil.copy(FIXTURES / "revised/registry/identity/authorized-keys.jsonl", folder / "keys.jsonl")
+    shutil.copy(keys, folder / "keys.jsonl")
     document = {"authorizedKeys": "keys.jsonl", "streams": {stream: {"publishers": publishers, "approvers": approvers}}}
     (folder / "head-trust.json").write_text(json.dumps(document), encoding="utf-8")
     return HeadTrust(folder / "head-trust.json", folder / "trusted-heads.json", NOW)
@@ -58,6 +61,21 @@ def registry(case):
     return FIXTURES / case / "registry"
 
 
+PBS = Path(__file__).parent / "fixtures" / "pbs-exit"
+PBS_HEAD = ReleaseRef(**json.loads((PBS / "summary.json").read_bytes())["head"])
+STORE = {"pbs": "/Pbs/Exit", **{f"pbs-lane{n}": f"/Pbs/Lane{n}" for n in (1, 2, 3, 4)}, "pbs-lift1": "/Pbs/Lift1"}
+
+
+@pytest.fixture
+def store(tmp_path):
+    """Judges the painted body store. None of its equipment has a target instance, only rows in an approved table."""
+    trust = write_trust(tmp_path / "trust", keys=PBS / "registry/identity/authorized-keys.jsonl")
+    def run(prims=None, root="pbs", scene_id="pbs-exit", **changes):
+        bound = scene([(p, e) for e, p in (STORE if prims is None else prims).items()], scene_id=scene_id, authored_against=PBS_HEAD, **changes)
+        return usd_binding.judge(bound, PBS / "registry", Expected("line2", scene_id, root), trust)
+    return run
+
+
 @pytest.fixture
 def copied(tmp_path):
     shutil.copytree(registry("revised"), tmp_path / "registry")
@@ -72,11 +90,12 @@ def statuses(report):
     return {e["equipmentInstanceId"]: e["status"] for e in report["equipment"]}
 
 
-def test_fixture_bytes_equal_their_pins():
-    lines = (FIXTURES / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
+@pytest.mark.parametrize("folder", [FIXTURES, PBS], ids=lambda f: f.name)
+def test_fixture_bytes_equal_their_pins(folder):
+    lines = (folder / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
     pins = {name.lstrip("*"): sha for sha, name in (line.split(None, 1) for line in lines)}
-    files = {p.relative_to(FIXTURES).as_posix(): p for c in ("revised", "republished", "rebound")
-             for p in (FIXTURES / c).rglob("*") if p.is_file()}
+    files = {p.relative_to(folder).as_posix(): p for p in folder.rglob("*")
+             if p.is_file() and p.name not in ("SHA256SUMS", "summary.json")}
     assert files.keys() == pins.keys()
     assert {n: hashlib.sha256(p.read_bytes()).hexdigest() for n, p in files.items()} == pins
 
@@ -180,6 +199,41 @@ def test_a_table_that_covers_less_than_the_caller_asks_is_refused(judge, monkeyp
     prims = [p for p in scene().prims if p[1] != "nutrunner2"]
     report = judge(scene(prims), registry("republished"), "line2")
     assert (report["exitCode"], codes(report)) == (1, [("equipment-missing", "nutrunner2"), ("equipment-not-approved", "nutrunner2")])
+
+
+def test_equipment_with_rows_and_no_target_instance_can_match(store):
+    report = store()
+    assert (report["exitCode"], report["findings"], report["approvedTable"]["version"]) == (0, [], "1.0.0")
+    assert statuses(report) == dict.fromkeys(STORE, "no-definition")
+    assert {e["primStatus"] for e in report["equipment"]} == {"match"}
+
+
+@pytest.mark.parametrize(("change", "expected"), [
+    ({"pbs-lift1": None}, [("equipment-missing", "pbs-lift1")]),
+    ({"pbs-lane1": STORE["pbs-lane2"], "pbs-lane2": STORE["pbs-lane1"]}, [("prim-mismatch", "pbs-lane1"), ("prim-mismatch", "pbs-lane2")]),
+    ({"pbs-lane5": "/Pbs/Lane5"}, [("equipment-unresolved", "pbs-lane5")]),
+    ({"station1": "/Pbs/Station1"}, [("equipment-not-approved", "station1")]),
+], ids=["lift left out", "lanes swapped", "unknown lane", "machine of another scene"])
+def test_a_store_that_is_not_the_approved_one_is_refused(store, change, expected):
+    report = store({e: p for e, p in (STORE | change).items() if p})
+    assert (report["exitCode"], codes(report)) == (1, expected)
+
+
+def test_a_table_does_not_answer_for_more_than_it_is_approved_for(store):
+    """The site holds the line and the store. The table of the store says nothing about the line."""
+    report = store(root="synthetic-site")
+    assert report["exitCode"] == 1 and ("scope-mismatch", None) in codes(report)
+    assert store(root="pbs-lane1")["exitCode"] == 0
+
+
+@pytest.mark.parametrize("rule", usd_binding.SCENE_RULES)
+def test_a_scene_may_be_written_for_either_rule(store, rule):
+    assert store(rule_version=rule)["exitCode"] == 0
+
+
+def test_the_line_still_matches_after_the_store_was_added(store):
+    report = store(PRIMS, root="line2", scene_id="line2-cell")
+    assert (report["exitCode"], report["head"]["headVersion"]) == (0, 3)
 
 
 def _republish(root, change):
