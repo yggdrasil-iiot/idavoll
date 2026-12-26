@@ -4,7 +4,7 @@ import { type Definition, type Mark, type Report, type Row, type View, headline,
 import { checkHall, findExported, openBodies, openHall } from "./hall";
 import { findPrim, openScene, paint } from "./scene";
 import { Stage } from "./stage";
-import { viewNamed } from "./views";
+import { STOPS, nameIn, viewNamed } from "./views";
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const stage = newStage();
@@ -103,6 +103,7 @@ async function open(load: () => Promise<Loaded>, recorded: boolean): Promise<voi
     shown = view.withheld ? [] : view.rows;
     const { placed, absent } = paint(root, shown, find);
     stage.show(root, placed, hall && viewNamed(location.hash));
+    el("stops").hidden = !hall;
     list(shown);
     describe(report, view, absent);
     select(shown.find((r) => r.mark === "problem")?.equipment.equipmentInstanceId ?? null);
@@ -160,5 +161,20 @@ document.addEventListener("drop", (e) => {
   if (e.dataTransfer?.files.length) openFiles([...e.dataTransfer.files]);
 });
 stage.onPick = select;
-addEventListener("hashchange", () => stage.look(viewNamed(location.hash)));
+const stops = el("stops");
+stops.append(...Object.entries(STOPS).map(([name, text]) => {
+  const link = node("a", text) as HTMLAnchorElement;
+  link.href = `#view=${name}`;
+  // The same stop again brings the camera back, although the address does not change.
+  link.addEventListener("click", () => { if (nameIn(location.hash) === name) stage.fly(viewNamed(`#view=${name}`)); });
+  return link;
+}));
+function markStop(): void {
+  for (const a of stops.querySelectorAll("a")) a.setAttribute("aria-current", String(a.hash === `#view=${nameIn(location.hash)}`));
+}
+markStop();
+addEventListener("hashchange", () => {
+  markStop();
+  if (!stops.hidden) stage.fly(viewNamed(location.hash));
+});
 openExample(example.value);

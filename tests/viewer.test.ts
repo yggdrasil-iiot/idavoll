@@ -5,6 +5,8 @@ import { BoxGeometry, Group, type InstancedMesh, Matrix4, Mesh, MeshStandardMate
 import { describe, expect, it, vi } from "vitest";
 import { type Report, headline, parseReport, sha256, viewOf } from "../src/report";
 import { placeBodies } from "../src/cars";
+import { type Label, fitting } from "../src/labels";
+import { STOPS, nameIn } from "../src/views";
 import { type HallIndex, checkHall, findExported, openHall } from "../src/hall";
 import { COLORS, findPrim, openScene, paint } from "../src/scene";
 
@@ -186,6 +188,37 @@ describe("the exported hall", () => {
     await expect(checkHall(index, scene, changed(glb), car)).rejects.toThrow("형상 파일");
     await expect(checkHall(index, scene, glb, changed(car))).rejects.toThrow("형상 파일");
     await expect(checkHall(index.replace("idavoll-scene", "other"), scene, glb, car)).rejects.toThrow("색인");
+  });
+});
+
+describe("labels", () => {
+  const label = (x: number, more: Partial<Label> = {}): Label => ({ mark: "match", selected: false, x, y: 100, width: 80, height: 24, depth: 10, ...more });
+  const shown = (labels: Label[]) => [...fitting(labels, 4000, 200)].sort((a, b) => a - b);
+
+  it("shows at most twelve, and what needs attention before what is near", () => {
+    const many = Array.from({ length: 30 }, (_, i) => label(50 + 100 * i, { depth: i + 1 }));
+    many[29] = label(2950, { mark: "problem", depth: 90 });
+    many[28] = label(2850, { selected: true, depth: 80 });
+    expect(shown(many)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 28, 29]);
+  });
+
+  it("never puts one on top of another", () => {
+    expect(shown([label(100), label(150, { mark: "problem", depth: 20 }), label(240)])).toEqual([1, 2]);
+  });
+
+  it("leaves out what is behind the camera or outside the picture", () => {
+    expect(shown([label(100, { depth: -3 }), label(-20), label(300, { y: 260 }), label(500)])).toEqual([3]);
+  });
+});
+
+describe("camera stops", () => {
+  it("has three stops, all of them known views", () => {
+    expect(Object.keys(STOPS)).toHaveLength(3);
+    for (const name of Object.keys(STOPS)) expect(nameIn(`#view=${name}`)).toBe(name);
+  });
+
+  it("falls back to the whole line", () => {
+    for (const hash of ["", "#view=nowhere", "#view=constructor", "#other"]) expect(nameIn(hash)).toBe("line");
   });
 });
 
