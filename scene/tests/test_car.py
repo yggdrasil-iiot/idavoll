@@ -1,11 +1,13 @@
-"""The four states of a body, and the download that everything rests on."""
+"""The states of the two cars, and the download that everything rests on."""
 
+import io
 import json
 
 import numpy as np
 import pytest
+from PIL import Image
 
-from scene.car import SOURCE, STATES, Model, convert
+from scene.car import SOURCE, STATES, SUV, SUV_STATES, Model, convert, convert_suv
 from scene.fetch import fetch
 from scene.kit import KIT, bodies, placements
 
@@ -63,3 +65,38 @@ def test_every_body_rests_on_the_pins_of_a_skid(car):
         under = [s for s in skids if s[0] == pytest.approx(x) and s[2] == z]
         assert len(under) == 1, body
         assert y + sill == pytest.approx(under[0][1] + pins, abs=0.02)
+
+
+@pytest.fixture(scope="module")
+def suv():
+    return Model(convert_suv(SUV.read_bytes(), baked=False), walk=False)
+
+
+def extent(car, state):
+    mesh = next(m for m in car.json["meshes"] if m["name"] == state)
+    points = np.concatenate([car.read(p["attributes"]["POSITION"]) for p in mesh["primitives"]])
+    return points.min(axis=0), points.max(axis=0)
+
+
+def test_the_second_car_has_its_own_states(suv):
+    assert [m["name"] for m in suv.json["meshes"]] == list(SUV_STATES)
+    assert materials(suv, "painted") == {"Paint"}
+    assert "Paint" in materials(suv, "doors-off")
+    assert "tire-low" in materials(suv, "finished") - materials(suv, "doors-off")
+
+
+def test_the_second_car_stands_on_its_wheels(suv):
+    low, high = extent(suv, "finished")
+    assert low[1] == pytest.approx(0, abs=0.01)
+    assert 4.1 < high[0] - low[0] < 4.3
+    assert 1.8 < high[2] - low[2] < 2.0
+
+
+def test_the_second_car_takes_any_colour(suv):
+    """The viewer multiplies the paint by the colour of a car, so the picture has to be white there and dark on the trim."""
+    paint = next(m for m in suv.json["materials"] if m["name"] == "Paint")
+    picture = Image.open(io.BytesIO(suv.image(paint["pbrMetallicRoughness"]["baseColorTexture"]["index"]))).convert("RGB")
+    pixels = np.asarray(picture).reshape(-1, 3)
+    assert (pixels.min(axis=1) > 240).mean() > 0.5
+    assert (pixels.max(axis=1) < 70).mean() > 0.2
+    assert ((pixels.max(axis=1).astype(int) - pixels.min(axis=1)) < 25).mean() > 0.99

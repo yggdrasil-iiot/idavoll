@@ -69,10 +69,59 @@ class Model:
                           (view.get("byteStride", width * size), size))
 
     def image(self, texture: int) -> bytes:
-        image = self.json["images"][self.json["textures"][texture]["source"]]
+        texture = self.json["textures"][texture]
+        image = self.json["images"][texture.get("extensions", {}).get("EXT_texture_webp", texture)["source"]]
         view = self.json["bufferViews"][image["bufferView"]]
         start = view.get("byteOffset", 0)
         return bytes(self.data[start:start + view["byteLength"]])
+
+
+SUV = Path(__file__).parent / "third-party" / "mmc-small-suv" / "model.glb"
+SUV_SHELL = re.compile(r"chassis-sunroof|fender-|hood_|trunk_|door-(front|rear)|glass-rear-frame")
+SUV_LATER = re.compile(r"door-|glass-door|mirror-|seat-|wheel-|tire-|brake-|bumper-|front-gr|head|tail|rear-splitter|chassis-mechanics")
+SUV_STATES = {
+    "painted": SUV_SHELL.match,
+    "doors-off": lambda name: not SUV_LATER.match(name),
+    "finished": lambda name: True,
+}
+
+
+def convert_suv(data: bytes, baked: bool = True) -> bytes:
+    """The second car, from the reduced copy that scene/slim.py makes. Its black trim is part of the paint's picture."""
+    model, glb = Model(data), Glb()
+
+    def material(index: int) -> int:
+        copy = json.loads(json.dumps(model.json["materials"][index]))
+        surface = copy["pbrMetallicRoughness"]
+        if copy["name"] == "body":
+            copy |= {"name": "Paint", "extensions": PAINT["extensions"]}
+        for slot in (surface.get("baseColorTexture"), surface.get("metallicRoughnessTexture"), copy.get("normalTexture")):
+            if slot:
+                slot["index"] = glb.texture(model.image(slot["index"]))
+        return glb.material(copy)
+
+    for state, present in SUV_STATES.items():
+        groups: dict[int, list] = defaultdict(list)
+        for name, (_, primitive) in sorted(model.parts.items()):
+            if present(name):
+                a = primitive["attributes"]
+                groups[material(primitive["material"])].append((*(model.read(a[k]) for k in ("POSITION", "NORMAL", "TEXCOORD_0")), model.read(primitive["indices"])[:, 0]))
+        _state(glb, state, groups, baked)
+    return glb.to_bytes()
+
+
+def _state(glb: Glb, state: str, groups: dict[int, list], baked: bool) -> None:
+    """One mesh for one state. groups: per material its points, normals, uvs and indices."""
+    pieces = [(points, normals, indices, (0.4, 0.4, 0.4)) for material in sorted(groups) for points, normals, _, indices in groups[material]]
+    light = iter(part_light(pieces) if baked else [np.ones(p.shape) for p, *_ in pieces])
+    parts = []
+    for material in sorted(groups):
+        points, normals, uvs, indices = zip(*groups[material], strict=True)
+        offsets = np.cumsum([0, *(len(p) for p in points[:-1])])
+        parts.append({"material": material, "points": np.concatenate(points), "normals": np.concatenate(normals), "smooth": True,
+                      "colors": np.concatenate([next(light) for _ in points]),
+                      "uvs": np.concatenate(uvs), "indices": np.concatenate([i + o for i, o in zip(indices, offsets, strict=True)])})
+    glb.node(state, glb.mesh(state, parts, grid=False), extras={"state": state})
 
 
 def convert(data: bytes, baked: bool = True) -> bytes:
@@ -102,14 +151,5 @@ def convert(data: bytes, baked: bool = True) -> bytes:
             points = model.read(attributes["POSITION"]) @ linear + matrix[3, :3] @ turn + (0, GROUND, 0)
             groups[material].append((points, normals / np.linalg.norm(normals, axis=1, keepdims=True),
                                      model.read(attributes["TEXCOORD_0"]), model.read(primitive["indices"])[:, 0]))
-        pieces = [(points, normals, indices, (0.4, 0.4, 0.4)) for material in sorted(groups) for points, normals, _, indices in groups[material]]
-        light = iter(part_light(pieces) if baked else [np.ones(p.shape) for p, *_ in pieces])
-        parts = []
-        for material in sorted(groups):
-            points, normals, uvs, indices = zip(*groups[material], strict=True)
-            offsets = np.cumsum([0, *(len(p) for p in points[:-1])])
-            parts.append({"material": material, "points": np.concatenate(points), "normals": np.concatenate(normals), "smooth": True,
-                          "colors": np.concatenate([next(light) for _ in points]),
-                          "uvs": np.concatenate(uvs), "indices": np.concatenate([i + o for i, o in zip(indices, offsets, strict=True)])})
-        glb.node(state, glb.mesh(state, parts, grid=False), extras={"state": state})
+        _state(glb, state, groups, baked)
     return glb.to_bytes()
