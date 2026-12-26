@@ -6,7 +6,7 @@ import struct
 
 import numpy as np
 
-COMPONENTS = {"f": 5126, "u4": 5125, "i1": 5120, "u1": 5121}
+COMPONENTS = {"f": 5126, "u4": 5125, "u2": 5123, "i1": 5120, "u1": 5121}
 SHAPES = {1: "SCALAR", 2: "VEC2", 3: "VEC3", 4: "VEC4"}
 
 
@@ -81,7 +81,7 @@ class Glb:
             if "colors" in part:
                 attributes["COLOR_0"] = self._accessor(np.round(settle(part["colors"]) * 255).astype("u1"), 34962)
             primitives.append({"attributes": attributes, "material": part["material"],
-                               "indices": self._accessor(np.asarray(part["indices"], dtype="<u4"), 34963)})
+                               "indices": self._accessor(np.asarray(part["indices"], dtype="<u4" if len(part["points"]) > 65535 else "<u2"), 34963)})
         self.json["meshes"].append({"name": name, "primitives": primitives})
         return len(self.json["meshes"]) - 1
 

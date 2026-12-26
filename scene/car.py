@@ -14,6 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .bake import part_light
 from .glb import Glb
 
 SOURCE = Path(__file__).parent / "third-party" / "city-compact-95" / "model.glb"
@@ -72,7 +73,7 @@ class Model:
         return bytes(self.data[start:start + view["byteLength"]])
 
 
-def convert(data: bytes) -> bytes:
+def convert(data: bytes, baked: bool = True) -> bytes:
     model, glb = Model(data), Glb()
     turn = np.diag([-1.0, 1.0, -1.0])  # the model looks towards -x
 
@@ -98,11 +99,14 @@ def convert(data: bytes) -> bytes:
             points = model.read(attributes["POSITION"]) @ linear + matrix[3, :3] @ turn + (0, GROUND, 0)
             groups[material].append((points, normals / np.linalg.norm(normals, axis=1, keepdims=True),
                                      model.read(attributes["TEXCOORD_0"]), model.read(primitive["indices"])[:, 0]))
+        pieces = [(points, normals, indices, (0.4, 0.4, 0.4)) for material in sorted(groups) for points, normals, _, indices in groups[material]]
+        light = iter(part_light(pieces) if baked else [np.ones(p.shape) for p, *_ in pieces])
         parts = []
         for material in sorted(groups):
             points, normals, uvs, indices = zip(*groups[material], strict=True)
             offsets = np.cumsum([0, *(len(p) for p in points[:-1])])
             parts.append({"material": material, "points": np.concatenate(points), "normals": np.concatenate(normals), "smooth": True,
+                          "colors": np.concatenate([next(light) for _ in points]),
                           "uvs": np.concatenate(uvs), "indices": np.concatenate([i + o for i, o in zip(indices, offsets, strict=True)])})
         glb.node(state, glb.mesh(state, parts), extras={"state": state})
     return glb.to_bytes()
