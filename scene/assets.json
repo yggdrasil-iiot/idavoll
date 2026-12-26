@@ -14,6 +14,17 @@
       "retrieved": "2026-12-26",
       "sha256": "e86fbeb5c2563c94b2711990d4577db0f6d747ae91218c4ebb1f486192b1fb94",
       "changes": "Badges and number plates removed, meshes merged by material into four assembly states, body repainted, turned to face +x, textures stored as WebP."
+    },
+    {
+      "file": "scene/third-party/mmc-small-suv/model.glb",
+      "title": "MMC Generic Small SUV Car",
+      "author": "MMC Works",
+      "source": "https://sketchfab.com/3d-models/mmc-generic-small-suv-car-5db696c6ed5d4bdc87905c1040fa072a",
+      "download": "https://github.com/yggdrasil-iiot/idavoll/releases/download/car-models-1/mmc-small-suv-slim.glb",
+      "license": "CC-BY-4.0",
+      "retrieved": "2026-12-27",
+      "sha256": "0ba3ddf7606c40b1eb9d97c9649dacba38f7519a298704565a63f827ef76a179",
+      "changes": "Reduced copy made by scene/slim.py: parts that cannot be seen, tangents, spare texture coordinates and most normal maps removed, pictures reduced and stored as WebP, body paint white, turned to face +x. The export merges meshes by material into three assembly states."
     }
   ]
 }
