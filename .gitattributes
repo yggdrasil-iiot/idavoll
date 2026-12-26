@@ -1,0 +1,3 @@
+* text=auto eol=lf
+# A report names its scene by the SHA-256 of the raw bytes.
+public/examples/** -text
