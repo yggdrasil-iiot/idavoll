@@ -68,4 +68,13 @@ def test_the_hall_stays_within_its_draw_budget():
     glb, _ = export(baked=False)
     document = json.loads(glb[20:20 + int.from_bytes(glb[12:16], "little")])
     drawn = [len(document["meshes"][node["mesh"]]["primitives"]) for node in document["nodes"] if "mesh" in node]
-    assert sum(drawn) <= 165
+    assert sum(drawn) <= 115
+
+
+def test_a_machine_is_a_few_draw_calls_and_carries_its_light_by_itself():
+    """Its colours are per vertex. The viewer needs the light without them to draw a machine in one colour."""
+    glb, _ = export(baked=False)
+    document = json.loads(glb[20:20 + int.from_bytes(glb[12:16], "little")])
+    machines = {node["name"]: document["meshes"][node["mesh"]]["primitives"] for node in document["nodes"] if node["name"].endswith("Body")}
+    assert len(machines) == 11 and max(map(len, machines.values())) <= 5
+    assert {document["accessors"][p["attributes"]["COLOR_0"]]["type"] for parts in machines.values() for p in parts} == {"VEC4"}

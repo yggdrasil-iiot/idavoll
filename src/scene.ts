@@ -1,6 +1,6 @@
 // Opens a .usda layer with three.js and finds and paints objects by USD prim path.
 
-import type { Material, Mesh, MeshStandardMaterial, Object3D } from "three";
+import { type BufferGeometry, Float32BufferAttribute, type Material, type Mesh, type MeshStandardMaterial, type Object3D } from "three";
 import { USDLoader } from "three/addons/loaders/USDLoader.js";
 import type { Mark, Row } from "./report";
 
@@ -37,6 +37,18 @@ function tinted<M extends Material | Material[]>(material: M, color: number): M 
   return copy as unknown as M;
 }
 
+/**
+ * An exported machine has the colours of its materials per vertex and, as alpha, the light by itself. A machine
+ * in one colour keeps only the light, or its dark parts would stay dark. Machines of one shape share the geometry.
+ */
+function onlyLit(geometry: BufferGeometry): BufferGeometry {
+  const color = geometry.getAttribute("color");
+  if (color?.itemSize !== 4) return geometry;
+  const copy = geometry.clone();
+  copy.setAttribute("color", new Float32BufferAttribute(Array.from({ length: color.count * 3 }, (_, i) => color.getW(Math.floor(i / 3))), 3));
+  return copy;
+}
+
 export interface Placed { row: Row; path: string; prim: Object3D; meshes: Mesh[] }
 
 /** Finds each judged prim and tints those that need attention. Returns what was placed and the paths the renderer has no object for. */
@@ -52,7 +64,10 @@ export function paint(root: Object3D, rows: Row[], find = findPrim): { placed: P
       continue;
     }
     const color = COLORS[row.mark];
-    if (color !== undefined) for (const mesh of meshes) mesh.material = tinted(mesh.material, color);
+    if (color !== undefined) for (const mesh of meshes) {
+      mesh.material = tinted(mesh.material, color);
+      mesh.geometry = onlyLit(mesh.geometry);
+    }
     placed.push({ row, path, prim, meshes });
   }
   return { placed, absent };

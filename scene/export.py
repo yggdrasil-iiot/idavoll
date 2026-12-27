@@ -153,14 +153,14 @@ class Part:
         """Takes the soft light on every point. Without it a part is written evenly lit."""
         self.light = dict(zip([(key, i) for key in sorted(self.pieces) for i in range(len(self.pieces[key]))], light, strict=True))
 
-    def write(self, glb: Glb, name: str, shared: bool = False, floor: np.ndarray | None = None) -> int:
-        """shared: puts plain materials that shine alike into one draw call and keeps their colours per vertex.
-        A judged machine keeps its own materials, because the viewer recolours them; its light is per vertex too.
+    def write(self, glb: Glb, name: str, machine: bool = False, floor: np.ndarray | None = None) -> int:
+        """Puts plain materials that shine alike into one draw call and keeps their colours, times the light, per vertex.
+        machine: writes the light by itself as alpha too, because the viewer may give a judged machine one colour.
         floor: a picture of the light on the whole floor, for the part that is the floor."""
         groups: dict[str, list] = defaultdict(list)
         for key in sorted(self.pieces):
             material = json.loads(key)
-            if shared and not {"emissiveFactor", "alphaMode"} & material.keys():
+            if not {"emissiveFactor", "alphaMode"} & material.keys():
                 surface = material["pbrMetallicRoughness"]
                 key = json.dumps({"pbrMetallicRoughness": {"metallicFactor": float(surface["metallicFactor"] >= 0.5) * 0.75,
                                                            "roughnessFactor": 0.35 if surface["roughnessFactor"] < 0.43 else 0.6}})
@@ -168,7 +168,8 @@ class Part:
             else:
                 source, tint = key, np.ones(3)
             for i, piece in enumerate(self.pieces[source]):
-                groups[key].append((*piece, np.broadcast_to(tint, piece[0].shape) * self.light.get((source, i), 1.0)))
+                light = np.broadcast_to(self.light.get((source, i), 1.0), piece[0].shape)
+                groups[key].append((*piece, np.concatenate([tint * light, light.mean(axis=1, keepdims=True)], axis=1) if machine else tint * light))
         parts = []
         for key in sorted(groups):
             points, normals, indices, colors = zip(*groups[key], strict=True)
@@ -283,12 +284,12 @@ def compose(stage: Usd.Stage, equipment: set[str], baked: bool = True) -> bytes:
         # Machines of the same shape share one mesh. The viewer gives a recoloured machine materials of its own.
         shape = pickle.dumps(part.colored())
         if shape not in meshes:
-            meshes[shape] = part.write(glb, path)
+            meshes[shape] = part.write(glb, path, machine=True)
         glb.node(f"{name}Body", meshes[shape], parent=groups[path])
     if scenery.pieces:
         glb.node("Scenery", scenery.write(glb, "Scenery"))
     for name in sorted(prototypes):
-        mesh = prototypes[name].write(glb, name, shared=True, floor=floor if name == "Floor" else None)
+        mesh = prototypes[name].write(glb, name, floor=floor if name == "Floor" else None)
         for owner, placed in instances[name].items():
             t, r, s = zip(*placed, strict=True)
             glb.node(name, mesh, instances={"TRANSLATION": t, "ROTATION": r, "SCALE": s}, parent=groups[owner])
