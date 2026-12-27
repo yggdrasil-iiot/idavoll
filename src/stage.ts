@@ -47,6 +47,9 @@ export class Stage {
   private flight = 0;
   private outlines = new Map<string, Box3Helper[]>();
   private route: Route | null = null;
+  /** Machines at work and the cars, while annotate() is used. */
+  private busy = new Set<string>();
+  private followed: string | null = null;
 
   constructor(private host: HTMLElement) {
     this.scene.background = new Color(0xe9edef);
@@ -87,6 +90,8 @@ export class Stage {
     this.carTags.clear();
     this.carPlaces = "";
     this.route = null;
+    this.busy.clear();
+    this.followed = null;
     this.selected = null;
     cancelAnimationFrame(this.flight);
     this.outlines.clear();
@@ -136,7 +141,7 @@ export class Stage {
       frame.visible = Boolean(car);
       if (car) frame.position.set(car.x, 0.66, car.z);
     });
-    for (const { unit, name, verdict, estimated, x, z, lift = 0 } of cars) {
+    for (const { unit, name, verdict, estimated, x, z, lift = 0, label = 2.35 } of cars) {
       let tag = this.carTags.get(unit);
       if (!tag) {
         const element = document.createElement("div");
@@ -148,7 +153,7 @@ export class Stage {
         this.scene.add(tag);
         this.content.push(tag);
       }
-      tag.position.set(x, 2.35 + lift, z);
+      tag.position.set(x, label + lift, z);
       tag.element.classList.toggle("estimated", estimated);
       tag.element.dataset.verdict = verdict ?? "";
       tag.element.textContent = [name, verdict && verdict !== "not-affected-within-scope" ? verdictText(verdict) : "", estimated ? "위치 추정" : ""].filter(Boolean).join(" · ");
@@ -172,6 +177,23 @@ export class Stage {
     }
     this.route.show(flight);
     this.draw();
+  }
+
+  /** Says next to a machine what it was doing, and marks the car that is followed. */
+  annotate(notes: Map<string, string>, followed: string | null): void {
+    const busy = new Set([...notes.keys(), ...this.carTags.keys()]);
+    let changed = [...busy].join() !== [...this.busy].join() || followed !== this.followed;
+    this.followed = followed;
+    this.busy = busy;
+    for (const { id, element } of this.tags) {
+      element.classList.toggle("followed", id === followed);
+      if (this.carTags.has(id)) continue;
+      const note = notes.get(id);
+      const text = note ? `${id} · ${note}` : id;
+      if (element.textContent !== text) [element.textContent, changed] = [text, true];
+      element.classList.toggle("busy", note !== undefined);
+    }
+    if (changed) this.draw();
   }
 
   select(equipmentId: string | null): void {
@@ -277,7 +299,7 @@ export class Stage {
       at.applyMatrix4(this.camera.projectionMatrix);
       // An element has no size until it was shown once.
       const [width, height] = [element.offsetWidth || 9 * id.length + 18, element.offsetHeight || 24];
-      return { mark, selected: id === this.selected, depth, width, height, x: ((at.x + 1) / 2) * clientWidth, y: ((1 - at.y) / 2) * clientHeight };
+      return { mark, selected: id === this.selected || id === this.followed, busy: !this.busy.has(id) ? 0 : this.carTags.has(id) ? 2 : 1, depth, width, height, x: ((at.x + 1) / 2) * clientWidth, y: ((1 - at.y) / 2) * clientHeight };
     });
     const shown = fitting(labels, clientWidth, clientHeight);
     this.tags.forEach(({ object }, i) => { object.visible = shown.has(i); });

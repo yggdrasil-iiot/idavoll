@@ -116,16 +116,19 @@ def cylinder(r: float, h: float, segments: int = 20, bevel: float = 0.006) -> Sh
     return lathe([(0, 0), (r - b, 0), (r, b), (r, h - b), (r - b, h), (0, h)], segments)
 
 
-def rod(a, b, r: float, segments: int = 12) -> Shape:
-    """A cylinder from point a to point b."""
+def aim(shape: Shape, a, b) -> Shape:
+    """Turns what stands on the origin along y so that it starts at point a and runs towards point b."""
     a, b = np.array(a, float), np.array(b, float)
-    axis = b - a
-    length = np.linalg.norm(axis)
-    y = axis / length
+    y = (b - a) / np.linalg.norm(b - a)
     x = np.cross(y, (0, 0, 1) if abs(y[2]) < 0.9 else (1, 0, 0))
     x /= np.linalg.norm(x)
     m = np.array([x, y, np.cross(x, y)])
-    return Shape((p @ m + a, n @ m, t) for p, n, t in cylinder(r, length, segments, 0).pieces)
+    return Shape((p @ m + a, n @ m, t) for p, n, t in shape.pieces)
+
+
+def rod(a, b, r: float, segments: int = 12) -> Shape:
+    """A cylinder from point a to point b."""
+    return aim(cylinder(r, float(np.linalg.norm(np.array(b, float) - np.array(a, float))), segments, 0), a, b)
 
 
 def tube(path: list, r: float, segments: int = 10) -> Shape:
@@ -168,6 +171,7 @@ _STROKES = {
     "T": "0646 2620", "P": "0006 0646 4643 4303", "B": "0006 0636 3633 0343 4340 4000", "1": "2026 1526 1030",
     "2": "0646 4643 4303 0300 0040", "3": "0646 4640 4000 1343", "4": "0603 0343 4640", "-": "1333", "D": "0006 0636 3645 4541 4130 3000",
     "O": "0006 0646 4640 4000", "U": "0600 0040 4046", "A": "0006 0646 4640 0343", "Y": "0623 4623 2320",
+    "R": "0006 0646 4643 4303 2340",
 }
 
 

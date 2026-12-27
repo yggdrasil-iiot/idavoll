@@ -1,0 +1,22 @@
+{
+  "kind": "idavoll-scene",
+  "formatVersion": 2,
+  "glbSha256": "04e6028d0fb7f1eb2123ade55460a8fa8e7cdc2a589aed500a72671432790751",
+  "bindings": [
+    {
+      "sceneId": "press-shop",
+      "layerSha256": "6fbfebb29ce94985832694ff032add53925e26ff60474ec04bddf47aab1323b2",
+      "equipment": [
+        {
+          "equipmentInstanceId": "press-cell",
+          "primPath": "/PressShop/Guard"
+        },
+        {
+          "equipmentInstanceId": "press1",
+          "primPath": "/PressShop/Press1"
+        }
+      ]
+    }
+  ],
+  "bodies": []
+}

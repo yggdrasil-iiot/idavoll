@@ -177,6 +177,24 @@ python video/record.py http://localhost:5178 결과.mp4
 python -m replay.store 보고서폴더
 ```
 
+## 프레스부터 조립까지 전 공정
+
+차량 여덟 대가 프레스에서 용접 셀과 도장 부스를 거쳐 보관장과 조립 라인까지 이동하는 예제입니다. 하나의 시계로 모든 공정을 재생하며, 화면에는 한 번에 한 건물만 표시합니다. 재생 속도는 실제의 15배입니다. 처음 여는 차체 건물과 차량 모델은 약 7.3MB이며, 나머지 건물은 첫 화면을 보는 동안 이어서 불러옵니다.
+
+건물은 프레스(`press1`, `press-cell`), 차체(`weld-cell`, `weld-robot1`~`4`), 도장(`paint-booth`, `paint-oven`), 의장입니다. 의장을 뺀 세 건물의 설비 아홉 대는 결속 레이어 세 개(`public/examples/press.usda`, `body.usda`, `paint.usda`)에 나누어 결속했으며, 레이어마다 승인된 대응표가 따로 있습니다. 판정 파일은 서명된 테스트 레지스트리 `checker/tests/fixtures/plant`의 `line2-release 1.4.0` 릴리스로 만들었고, `line2.usda`와 `pbs.usda`를 포함한 결속 레이어 다섯 개가 모두 이 릴리스와 일치합니다.
+
+각 건물은 별도의 USD 스테이지(`scene/buildings/<shop>/root.usda`)와 GLB, 색인(`public/shops/<shop>.json`)로 나뉩니다. `python -m scene.export`는 건물 네 개를 한꺼번에 내보내고, `python -m scene.export body-shop`은 지정한 건물 하나만 내보냅니다. 차체 건물의 나머지 로봇 열 대, 기록에 없는 차체, 크레인, 선반, 조립 라인 끝의 검사 조명 터널은 보기용 형상입니다. 보기용 형상에는 이름표와 판정이 붙지 않습니다.
+
+재생하는 기록은 yggdrasil-integration의 E20 게이트에서 나왔습니다. Sindri가 프레스와 용접 셀, 도장 부스 작업을 남겼고, resequence-twin-lab이 레인과 리프트의 도착·출발을 남겼습니다. 로봇 신호에서는 각 로봇이 가동 중이라고 보고한 구간을 추렸습니다. 이벤트 150건은 `public/replay/plant.jsonl`에, 원본은 `replay/sources-plant`에 들어 있습니다. 폴더를 생략하고 명령을 실행하면 저장해 둔 원본을 그대로 씁니다.
+
+오른쪽 패널의 표는 차량을 행으로, 공정을 열로 둡니다. 각 칸에는 프레스 패널, 차체 로봇, 도료 배치, 보관 레인, 조립 스테이션이 들어가며 진행 전, 진행 중, 완료 상태로 나뉩니다. 차량을 고르면 재생 중에 그 차량이 있는 건물로 화면이 따라 바뀌고, 기록이 없는 건물 사이 이동 시간은 건너뜁니다. 화면 아래의 공정 버튼으로 건물을 직접 바꿀 수도 있습니다.
+
+용접 셀과 부스에는 작업 기록이 있는 동안에만 차체를 그립니다. 색은 도막이 끝날 때 바뀌므로 첫 도장은 강판 상태에서 시작합니다. 차량 007은 도장을 두 번 거칩니다. 로봇 팔은 움직이지 않고, 가동 보고가 들어온 로봇에만 이름표에 "가동 중"을 띄웁니다. 프레스 이름표에는 코일과 패널 이름을 적고, 오븐은 승인된 설비지만 작업 기록이 없습니다.
+
+```bash
+python -m replay.plant 보고서폴더
+```
+
 ## 3D 장면 만들기
 
 예제 화면은 `scene/hall/root.usda`에서 내보낸 `public/hall/hall.glb`를 그립니다. `root.usda`는 결속 레이어 `public/examples/line2.usda`와 `public/examples/pbs.usda` 위에 형상 레이어를 얹은 장면입니다.
@@ -194,7 +212,7 @@ python -m pip install -e './checker[dev]'
 python -m scene.export
 ```
 
-`public/hall/hall.json`은 저장소에 넣습니다. 다시 만든 결과와 다르면 테스트가 실패합니다.
+`public/hall/hall.json`과 `public/shops`의 색인은 저장소에 넣습니다. 다시 만든 결과와 다르면 테스트가 실패합니다.
 
 ## 외부 모델
 
@@ -215,6 +233,7 @@ python -m scene.export
 - `revised`: 체결 공구의 정의를 개정한 릴리스입니다. `nutrunner2`만 다릅니다.
 - `republished`: 같은 정의로 다시 발행한 릴리스입니다. 다섯 개 모두 일치합니다.
 - `store-line2-cell`, `store-pbs-exit`: 도장 차체 보관 구역을 추가한 릴리스 1.3.0으로 두 결속 레이어를 판정한 파일입니다. 모두 일치합니다.
+- `plant-line2-cell`, `plant-pbs-exit`, `plant-press-shop`, `plant-body-shop`, `plant-paint-shop`: 프레스·차체·도장 구역을 추가한 릴리스 1.4.0으로 다섯 결속 레이어를 판정한 파일입니다. 모두 일치합니다.
 - `public/examples/pbs.usda`: 보관 구역, 레인 네 개, 리프트 하나로 구성한 가상 장면입니다.
 
 예제는 판정한 시점을 기준으로 표시합니다. 사용자가 직접 연 파일은 현재 시점을 기준으로 표시합니다.

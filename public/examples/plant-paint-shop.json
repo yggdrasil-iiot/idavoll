@@ -1,0 +1,58 @@
+{
+  "kind": "usd-binding-report",
+  "ruleVersion": "2.1.0",
+  "sceneSha256": "e2efee7fe583f822cc6659a56eac7e678e0c060d3c7a108d9ba6e39b3e5d2dfe",
+  "streamId": "line2",
+  "sceneId": "paint-shop",
+  "scopeRoot": "paint-line",
+  "approvedTable": {
+    "id": "paint-shop",
+    "version": "1.0.0",
+    "sha256": "847b605e748c40d558abe34501a96706527572b2b649208a223ffad065f6da83"
+  },
+  "authoredAgainst": {
+    "id": "line2-release",
+    "version": "1.4.0",
+    "sha256": "87fe5e4165bb81a591de72db2aed7d1f264589834053f0c9ffd770a5c49d9120"
+  },
+  "current": {
+    "id": "line2-release",
+    "version": "1.4.0",
+    "sha256": "87fe5e4165bb81a591de72db2aed7d1f264589834053f0c9ffd770a5c49d9120"
+  },
+  "head": {
+    "headVersion": 4,
+    "signedAt": "2026-12-27T04:54:43Z",
+    "expires": "2027-03-27T04:54:43Z",
+    "publishedBy": "proposer",
+    "approvedBy": "approver",
+    "previouslyTrustedVersion": null,
+    "checkedAt": "2026-12-27T00:00:00Z"
+  },
+  "exitCode": 0,
+  "findings": [],
+  "equipment": [
+    {
+      "equipmentInstanceId": "paint-booth",
+      "primPaths": [
+        "/PaintShop/Booth"
+      ],
+      "status": "no-definition",
+      "approvedPrimPath": "/PaintShop/Booth",
+      "primStatus": "match",
+      "authoredDefinitions": [],
+      "currentDefinitions": []
+    },
+    {
+      "equipmentInstanceId": "paint-oven",
+      "primPaths": [
+        "/PaintShop/Oven"
+      ],
+      "status": "no-definition",
+      "approvedPrimPath": "/PaintShop/Oven",
+      "primStatus": "match",
+      "authoredDefinitions": [],
+      "currentDefinitions": []
+    }
+  ]
+}

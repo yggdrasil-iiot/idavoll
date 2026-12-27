@@ -1,0 +1,11 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    doc = "The press shop. The checker judges the last layer, press.usda."
+    metersPerUnit = 1
+    upAxis = "Y"
+    subLayers = [
+        @./layout.usda@,
+        @../../../public/examples/press.usda@
+    ]
+)

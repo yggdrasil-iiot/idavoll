@@ -312,7 +312,7 @@ def duct(length: float = 6.0) -> Look:
 
 
 def bollard() -> Look:
-    return {"Yellow": cylinder(0.075, 1.0, 24, 0.03), "Black": union(cylinder(0.0765, 0.1, 24, 0).at(y=y) for y in (0.35, 0.65)), "Steel": box(0.24, 0.014, 0.24, 0.003)}
+    return {"Yellow": cylinder(0.075, 1.0, 24, 0.03), "Black": union(cylinder(0.0765, 0.1, 24, 0).at(y=y) for y in (0.35, 0.65)) + box(0.24, 0.014, 0.24, 0.003)}
 
 
 def barrier() -> Look:
@@ -330,7 +330,7 @@ def extinguisher() -> Look:
 def aisle_mirror_sign() -> Look:
     """A hanging sign board, blank on both sides."""
     return {"Cabinet": box(2.6, 0.7, 0.07, 0.014), "MarkWhite": box(2.44, 0.03, 0.074, 0).at(y=0.08) + box(2.44, 0.03, 0.074, 0).at(y=0.59),
-            "Steel": union(rod((x, 0.7, 0), (x, 2.2, 0), 0.007, 6) for x in (-1.1, 1.1))}
+            "Black": union(rod((x, 0.7, 0), (x, 2.2, 0), 0.007, 6) for x in (-1.1, 1.1))}
 
 
 def lift() -> Look:
@@ -371,6 +371,18 @@ def transfer() -> Look:
             + union(cylinder(0.05, 0.08, 16).turn("z", 90).at(x, 0.2, z) for x in (-1.41, 1.49) for z in (-length / 2 + 0.12, length / 2 - 0.12))}
 
 
+def light_tunnel(length: float = 4.2) -> Look:
+    """Arches of lamps over the end of the line, under which the paint and the gaps of a finished car are looked at."""
+    arches = [(-2.2, 0.0), (-2.2, 2.35), (-1.65, 2.95), (1.65, 2.95), (2.2, 2.35), (2.2, 0.0)]  # z, y
+    xs = [-length / 2 + 0.1 + i * (length - 0.2) / 4 for i in range(5)]
+    frame = union(rod((x, ya, za), (x, yb, zb), 0.045, 10) for x in xs for (za, ya), (zb, yb) in zip(arches, arches[1:]))
+    ties = union(rod((xs[0], y, z), (xs[-1], y, z), 0.03, 8) for z, y in arches if y)
+    inner = [(-2.1, 0.7), (-2.1, 1.5), (-1.95, 2.5), (-0.8, 2.86), (0.8, 2.86), (1.95, 2.5), (2.1, 1.5), (2.1, 0.7)]
+    lamps = union(rod((xs[0] + 0.12, y, z), (xs[-1] - 0.12, y, z), 0.028, 10) for z, y in inner)
+    feet = union(box(0.2, 0.014, 0.2, 0.003).at(x, 0, s * 2.2) for x in xs for s in (-1, 1))
+    return {"Frame": frame + ties + feet, "Lamp": lamps}
+
+
 # The only parts placed under a bound prim, apart from the roller beds of the lanes and the lift.
 MACHINES: dict[str, Look] = {"Station": station(), "Nutrunner": nutrunner(), "Lane": lane(), "Transfer": transfer(), "Lift": lift()}
 PARTS: dict[str, Look] = MACHINES | {
@@ -378,5 +390,5 @@ PARTS: dict[str, Look] = MACHINES | {
     "FencePanel": fence(), "LightCurtain": light_curtain(), "FlowRack": flow_rack(), "PalletRack": pallet_rack(), "PalletCartons": loaded_pallet(),
     "PalletTotes": tote_pallet(), "ToolCart": tool_cart(), "Workbench": workbench(), "Tugger": tugger(), "Dolly": dolly(), "Robot": robot(),
     "Deck": deck(), "CableTray": cable_tray(), "Duct": duct(), "Bollard": bollard(), "Barrier": barrier(), "Extinguisher": extinguisher(),
-    "Sign": aisle_mirror_sign(),
+    "Sign": aisle_mirror_sign(), "LightTunnel": light_tunnel(),
 }

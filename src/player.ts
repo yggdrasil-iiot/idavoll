@@ -65,6 +65,10 @@ export class Player {
     this.onMoment(moment);
   }
 
+  get now(): number {
+    return this.time;
+  }
+
   refresh(): void {
     this.show(this.time);
   }

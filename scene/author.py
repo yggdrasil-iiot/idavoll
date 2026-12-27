@@ -1,5 +1,5 @@
 """
-author.py — writes the hall's own USD layers: one file per part in scene/hall/kit and the layout that places them.
+author.py — writes the scenery layers of every building: one file per part in its kit folder and the layout that places them.
 
 python -m scene.export runs it first.
 
@@ -13,12 +13,15 @@ from pathlib import Path
 import numpy as np
 from pxr import Gf, Sdf, Usd, UsdGeom, UsdShade, Vt
 
+from .building import BUILDINGS, Building
 from .equipment import MACHINES
 from .glb import settle
 from .kit import KIT, MATERIALS, PLACEHOLDERS, placements
 from .shapes import Shape
+from .shops import SHOP_MACHINES
 
 HALL = Path(__file__).parent / "hall"
+SHOPS = Path(__file__).parent / "buildings"
 
 
 def _stage(path: Path, root: str) -> Usd.Stage:
@@ -59,17 +62,18 @@ def write_part(folder: Path, name: str, looks: dict[str, Shape]) -> None:
     _save(stage, path)
 
 
-def write_layout(path: Path) -> None:
+def write_layout(path: Path, placed_parts=None, placeholders=PLACEHOLDERS, own=frozenset(KIT)) -> None:
+    """own: the parts whose files stand beside this layout. The others are those of the hall."""
     stage = _stage(path, "/World")
-    for prim in PLACEHOLDERS:
+    for prim in placeholders:
         over = stage.OverridePrim(prim)
         over.CreateAttribute("purpose", Sdf.ValueTypeNames.Token, custom=False, variability=Sdf.VariabilityUniform).Set("proxy")
     counts: dict[str, int] = defaultdict(int)
-    for part, parent, (x, y, z), yaw in placements():
+    for part, parent, (x, y, z), yaw in placed_parts or placements():
         counts[parent + part] += 1
         prim = stage.DefinePrim(f"{parent}/{part}_{counts[parent + part]:03}", "Xform")
-        prim.GetReferences().AddReference(f"./kit/{part}.usda")
-        prim.SetInstanceable(part not in MACHINES)
+        prim.GetReferences().AddReference(f"./kit/{part}.usda" if part in own else f"../../hall/kit/{part}.usda")
+        prim.SetInstanceable(part not in MACHINES and part not in SHOP_MACHINES)
         placed = UsdGeom.Xformable(prim)
         placed.AddTranslateOp().Set(Gf.Vec3d(x, y, z))
         if yaw:
@@ -81,13 +85,24 @@ def _save(stage: Usd.Stage, path: Path) -> None:
     path.write_bytes(stage.GetRootLayer().ExportToString().encode())
 
 
-def author(folder: Path = HALL) -> None:
-    kit = folder / "kit"
+def write_kit(kit: Path, parts: dict[str, dict[str, Shape]]) -> None:
     kit.mkdir(parents=True, exist_ok=True)
     for stale in kit.glob("*.usda"):
-        if stale.stem not in KIT:
+        if stale.stem not in parts:
             stale.unlink()
-    for name, looks in KIT.items():
+    for name, looks in parts.items():
         write_part(kit, name, looks)
-    write_layout(folder / "layout.usda")
+
+
+def author_shop(building: Building) -> None:
+    folder, parts = SHOPS / building.id, building.kit()
+    write_kit(folder / "kit", parts)
+    write_layout(folder / "layout.usda", building.placements(), building.placeholders, parts.keys())
+
+
+def author() -> None:
+    write_kit(HALL / "kit", KIT)
+    write_layout(HALL / "layout.usda")
+    for building in BUILDINGS:
+        author_shop(building)
 

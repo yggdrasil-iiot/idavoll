@@ -1,0 +1,150 @@
+// The whole plant: where each car was worked on, from the pressing of its panels to the last station. Everything here is
+// read from the record. Between two processes the record says nothing, so nothing is drawn there.
+
+import { type Run, type State, type Work, carsAt, lastPart, shortName } from "./replay";
+
+export type RoomId = "press-shop" | "body-shop" | "paint-shop" | "hall";
+export type ProcessId = "press" | "weld" | "paint" | "storage" | "line";
+/** view: where to look from (views.ts). what: what a cell of the strip names. */
+export interface Process { id: ProcessId; name: string; what: string; room: RoomId }
+export const PROCESSES: Process[] = [
+  { id: "press", name: "프레스", what: "패널", room: "press-shop" },
+  { id: "weld", name: "차체", what: "로봇", room: "body-shop" },
+  { id: "paint", name: "도장", what: "도료", room: "paint-shop" },
+  { id: "storage", name: "보관", what: "레인", room: "hall" },
+  { id: "line", name: "조립", what: "스테이션", room: "hall" },
+];
+const PLACES: [RegExp, ProcessId][] = [[/^press-cell$/, "press"], [/^weld-cell$/, "weld"], [/^paint-booth$/, "paint"], [/^pbs-/, "storage"], [/^station/, "line"]];
+
+export const processAt = (station: string): ProcessId | null => PLACES.find(([name]) => name.test(lastPart(station)))?.[1] ?? null;
+export const roomOf = (process: ProcessId): RoomId => PROCESSES.find((p) => p.id === process)!.room;
+
+export interface Stay { process: ProcessId; station: string; from: number; to: number; text: string }
+export interface Journey { unit: string; name: string; kind: string; colour: string | null; stays: Stay[] }
+
+const MODEL: Record<string, string> = { sedan: "세단", suv: "SUV" };
+export const COLOUR: Record<string, string> = { red: "빨강", white: "흰색", blue: "파랑" };
+
+/** The robots that reported that they were running within this work. */
+const ranIn = (runs: Run[], work: Work) => runs.filter((r) => r.from >= work.from && r.to <= work.to).map((r) => lastPart(r.device).replace(/^\D+/, ""));
+
+/** In the order in which the bodies were built. */
+export function journeys(state: State): Journey[] {
+  const at = (process: ProcessId) => state.works.filter((w) => processAt(w.station) === process).sort((a, b) => a.from - b.from);
+  return at("weld").map((weld) => {
+    const unit = weld.made[0]!;
+    const stay = (process: ProcessId, { station, from, to }: { station: string; from: number; to: number }, text: string): Stay => ({ process, station, from, to, text });
+    const pressed = at("press").filter((w) => w.made.some((m) => weld.used.includes(m)));
+    const visits = [...state.visits.values()].filter((v) => v.unit === unit && ["storage", "line"].includes(processAt(v.station) ?? "")).sort((a, b) => a.enter - b.enter);
+    const body = state.bodies.get(unit);
+    return {
+      unit, name: shortName(unit), colour: body?.colour ?? null,
+      kind: [MODEL[body?.model ?? ""] ?? body?.model, COLOUR[body?.colour ?? ""] ?? body?.colour].filter(Boolean).join(" "),
+      stays: [
+        ...pressed.map((w) => stay("press", w, w.made.filter((m) => weld.used.includes(m)).join("·"))),
+        stay("weld", weld, ranIn(state.runs, weld).join("·")),
+        ...at("paint").filter((w) => w.made.includes(unit)).map((w) => stay("paint", w, w.used.join("·"))),
+        ...visits.map((v) => stay(processAt(v.station)!, { station: v.station, from: v.enter, to: v.leave ?? Infinity }, lastPart(v.station).replace(/^\D+/, ""))),
+      ].sort((a, b) => a.from - b.from),
+    };
+  });
+}
+
+export const stayAt = (journey: Journey, time: number): Stay | null => journey.stays.find((s) => s.from <= time && time < s.to) ?? null;
+export const nextStay = (journey: Journey, time: number): Stay | null => journey.stays.find((s) => s.from > time) ?? null;
+
+/** A body in a shop, before it reaches the store. It takes its colour when a coat ends, so the first coat goes on bare steel. */
+export interface ShopBody { unit: string; station: string; model?: string; state: "welded" | "painted"; colour?: string }
+
+export function bodiesIn(room: RoomId, state: State, time: number): ShopBody[] {
+  const process = room === "body-shop" ? "weld" : room === "paint-shop" ? "paint" : null;
+  return state.works.filter((w) => process && processAt(w.station) === process && w.from <= time && time < w.to).map((w) => {
+    const unit = w.made[0]!;
+    const coat = state.works.findLast((c) => c.colour && c.made.includes(unit) && c.to <= time);
+    return { unit, station: w.station, model: state.bodies.get(unit)?.model, ...(coat ? { state: "painted" as const, colour: coat.colour! } : { state: "welded" as const }) };
+  });
+}
+
+/** Cars in the assembly hall. One that is between two buildings is nowhere in the record. */
+export const carsInHall = (state: State, time: number) =>
+  carsAt(state.visits.values(), time, "hindsight").filter((c) => [c.station, ...(c.next ? [c.next] : [])].every((s) => ["storage", "line"].includes(processAt(s) ?? "")));
+
+/** What a machine was doing, by equipment id: the work at its place, or that it reported it was running. */
+export function doing(state: State, time: number): Map<string, string> {
+  const notes = new Map<string, string>();
+  for (const w of state.works.filter((w) => w.from <= time && time < w.to)) {
+    const id = lastPart(w.station);
+    if (id === "press-cell") notes.set(id, `코일 ${w.used.join("·")} → 패널 ${w.made.join("·")}`);
+    if (id === "paint-booth") notes.set(id, `${COLOUR[w.colour ?? ""] ?? w.colour} 도장 중 · 도료 ${w.used.join("·")}`);
+  }
+  for (const r of state.runs) if (r.from <= time && time < r.to) notes.set(lastPart(r.device), "가동 중");
+  return notes;
+}
+
+export type When = "before" | "now" | "done";
+export interface Cell { process: ProcessId; text: string; when: When; from: number }
+
+/** One cell per process. A process that a car went through more than once, or in several places, is one cell. */
+export function cellsOf(journey: Journey, time: number): Cell[] {
+  return PROCESSES.flatMap(({ id }) => {
+    const own = journey.stays.filter((s) => s.process === id && lastPart(s.station) !== "pbs-lift1");
+    if (!own.length) return [];
+    const all = journey.stays.filter((s) => s.process === id);
+    const [from, to] = [all[0]!.from, Math.max(...all.map((s) => s.to))];
+    const now = all.some((s) => s.from <= time && time < s.to);
+    return [{ process: id, text: [...new Set(own.flatMap((s) => s.text.split("·")))].join("·"), from, when: now ? "now" : time < from ? "before" : time >= to ? "done" : "before" } as Cell];
+  });
+}
+
+const node = (tag: string, text = "", className = "") => Object.assign(document.createElement(tag), { textContent: text, className });
+const WHEN: Record<When, string> = { before: "아직", now: "지금", done: "지남" };
+
+export interface StripActions { go: (process: ProcessId) => void; see: (unit: string, process: ProcessId) => void; follow: (unit: string | null) => void }
+
+export function drawStrip(host: HTMLElement, all: Journey[], time: number, room: { process: ProcessId; followed: string | null }, actions: StripActions): void {
+  const button = (key: string, label: string, act: () => void) => {
+    const b = node("button") as HTMLButtonElement;
+    b.type = "button";
+    b.dataset.key = key;
+    b.title = label;
+    b.setAttribute("aria-label", label);
+    b.addEventListener("click", act);
+    return b;
+  };
+  const table = node("table");
+  const head = node("tr");
+  head.append(node("td"), ...PROCESSES.map(({ id, name, what }) => {
+    const b = button(id, `${name} 구역 보기`, () => actions.go(id));
+    b.append(node("span", name), node("small", what));
+    b.setAttribute("aria-pressed", String(id === room.process));
+    const cell = node("th");
+    cell.append(b);
+    return cell;
+  }));
+  table.append(head, ...all.map((journey) => {
+    const line = node("tr");
+    const followed = journey.unit === room.followed;
+    const name = button(journey.unit, `${journey.name} 따라가기`, () => actions.follow(followed ? null : journey.unit));
+    name.append(node("span", journey.name), node("small", journey.kind));
+    name.setAttribute("aria-pressed", String(followed));
+    const first = node("th");
+    first.append(name);
+    const cells = cellsOf(journey, time);
+    line.append(first, ...PROCESSES.map(({ id, name: process, what }) => {
+      const cell = node("td");
+      const at = cells.find((c) => c.process === id);
+      if (!at) return cell;
+      const b = button(`${journey.unit} ${id}`, `${journey.name} ${process}, ${what} ${at.text}, ${WHEN[at.when]}`, () => actions.see(journey.unit, id));
+      b.dataset.when = at.when;
+      b.textContent = at.text;
+      cell.append(b);
+      return cell;
+    }));
+    return line;
+  }));
+  // The table is built again when something changed; the button in use keeps the keyboard.
+  const focused = (document.activeElement as HTMLElement | null)?.dataset?.key;
+  host.replaceChildren(node("h2", "전 공정"),
+    node("p", "차량을 고르면 재생 중에 그 차량을 따라 구역을 옮깁니다. 구역과 구역 사이의 이동은 기록에 없어 건너뜁니다.", "quiet"), table);
+  if (focused) host.querySelector<HTMLElement>(`[data-key="${CSS.escape(focused)}"]`)?.focus();
+}

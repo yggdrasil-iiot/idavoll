@@ -46,7 +46,7 @@ def test_every_third_party_file_is_recorded():
 def test_models_live_only_in_the_third_party_folder():
     ignored = {"node_modules", "dist", ".venv", ".git"}
     stray = [p for p in ROOT.rglob("*") if p.suffix.lower() in MODELS and not ignored & set(p.relative_to(ROOT).parts)
-             and FOLDER not in p.parents and p.parent != ROOT / "public" / "hall"]
+             and FOLDER not in p.parents and p.parent not in (ROOT / "public" / "hall", ROOT / "public" / "shops")]
     assert stray == []
 
 

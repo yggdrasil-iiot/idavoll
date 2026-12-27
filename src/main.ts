@@ -1,16 +1,19 @@
 import "./style.css";
-import { type Object3D, Vector3 } from "three";
+import type { Object3D, Vector3 } from "three";
 import { Fleet, placeBodies } from "./cars";
+import type { View as ViewPoint } from "./views";
 import { type Definition, type Mark, type Report, type Row, type View, headline, parseReport, sha256, together, viewOf } from "./report";
 import { drawCommands, flightAt } from "./commands";
 import { type HallIndex, checkHall, findExported, openHall } from "./hall";
+import type { ProcessId, RoomId } from "./plant";
 import { drawIncidents, rowsOf } from "./incidents";
 import { type Moment, Player, type PlayerOptions } from "./player";
 import { Replay, lastPart, parseEvents, shortName } from "./replay";
-import { findPrim, openScene, paint } from "./scene";
+import { type Placed, findPrim, openScene, paint } from "./scene";
 import { Stage } from "./stage";
 import { Store, clearSkids, drawStore, spotOf, storeRows } from "./store";
-import { STOPS, nameIn, viewNamed } from "./views";
+import { type Room, Tour, isProcess, placeOf } from "./tour";
+import { SHOP_STOPS, SHOP_VIEWS, STOPS, VIEWS, nameIn, viewNamed } from "./views";
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const stage = newStage();
@@ -19,6 +22,7 @@ let latest = 0;
 const TOOL = "nutrunner1";
 /** The judged layers of the hall, by the scene id of their approved prim table. */
 const LAYERS = { "line2-cell": "examples/line2.usda", "pbs-exit": "examples/pbs.usda" };
+const SHOPS: Record<Exclude<RoomId, "hall">, string> = { "press-shop": "examples/press.usda", "body-shop": "examples/body.usda", "paint-shop": "examples/paint.usda" };
 
 /** What an example shows: the reports of the judged layers, a record to play back, and where to look first. store: the lanes hold only recorded bodies. */
 interface Example { reports: Partial<Record<keyof typeof LAYERS, string>>; manifest: string; player: (from: number) => PlayerOptions; view?: string; store?: boolean }
@@ -126,39 +130,60 @@ function list(rows: Row[]): void {
 interface Hall { fleet: Fleet; replay: Replay; options: PlayerOptions; store: Store | null; more: (() => Promise<void>) | null }
 /** judged: each layer with the report written for its bytes. root: what is drawn for them. */
 interface Loaded { judged: { scene: Bytes; report: string }[]; root: Object3D; find: typeof findPrim; hall?: Hall }
+type Prepared = { root: Object3D; rows: Row[]; painted: (Judged & { placed: Placed[] })[] };
+
+async function prepare({ judged, root, find }: Loaded, recorded: boolean): Promise<Prepared> {
+  const views = await Promise.all(judged.map(async ({ scene, report: text }) => {
+    const report = parseReport(text);
+    return { report, view: viewOf(report, await sha256(scene), recorded && report.head ? new Date(report.head.checkedAt) : new Date()) };
+  }));
+  const usable = views.every(({ view }) => !view.withheld);
+  return { root, painted: views.map((v) => ({ ...v, ...paint(root, usable ? v.view.rows : [], find) })), rows: usable ? views.flatMap(({ view }) => view.rows) : [] };
+}
+
+function present({ root, painted, rows }: Prepared, view?: ViewPoint): void {
+  shown = rows;
+  stage.show(root, painted.flatMap((p) => p.placed), view);
+  list(rows);
+  describe(painted);
+  select(rows.find((r) => r.mark === "problem")?.equipment.equipmentInstanceId ?? null);
+}
+
+/** Which parts of the page an example uses. */
+function sections(used: { replay?: boolean; incidents?: boolean; commands?: boolean; store?: boolean; plant?: boolean }): void {
+  el("stops").hidden = el("replay").hidden = !used.replay;
+  for (const id of ["incidents", "commands", "store", "plant"] as const) el(id).hidden = !used[id];
+  drawStops(used.plant ? SHOP_STOPS : STOPS);
+}
+
+function showNothing(title: string, e: unknown): void {
+  player?.pause();
+  shown = [];
+  stage.show(null, []);
+  list([]);
+  select(null);
+  failed(title, e);
+}
+const failed = (title: string, e: unknown) => verdict("unknown", title, e instanceof Error ? e.message : String(e));
 
 /** An example is a recorded run, so it is shown as of the moment it was checked. */
 async function open(load: () => Promise<Loaded>, recorded: boolean): Promise<void> {
   const turn = ++latest;
-  const failed = (title: string, e: unknown) => verdict("unknown", title, e instanceof Error ? e.message : String(e));
+  tour = null;
   try {
-    const { judged: given, root, find, hall } = await load();
-    const views = await Promise.all(given.map(async ({ scene, report: text }) => {
-      const report = parseReport(text);
-      return { report, view: viewOf(report, await sha256(scene), recorded && report.head ? new Date(report.head.checkedAt) : new Date()) };
-    }));
+    const loaded = await load();
+    const prepared = await prepare(loaded, recorded);
     if (turn !== latest) return;
-    const usable = views.every(({ view }) => !view.withheld);
-    const painted = views.map((v) => ({ ...v, ...paint(root, usable ? v.view.rows : [], find) }));
-    shown = usable ? views.flatMap(({ view }) => view.rows) : [];
-    stage.show(root, painted.flatMap((p) => p.placed), hall && viewNamed(location.hash));
-    el("stops").hidden = el("replay").hidden = !hall;
+    const { root, hall } = loaded;
     const commands = Boolean(hall?.replay.all.commands.size);
-    el("incidents").hidden = !hall || commands || Boolean(hall.store);
-    el("commands").hidden = !commands;
-    el("store").hidden = !hall?.store;
+    sections({ replay: Boolean(hall), incidents: Boolean(hall) && !commands && !hall!.store, commands, store: Boolean(hall?.store) });
+    present(prepared, hall && viewNamed(location.hash));
     if (hall) startReplay(root, hall);
-    list(shown);
-    describe(painted);
+    // Drawing the replay adds labels, so what is selected is marked again.
     select(shown.find((r) => r.mark === "problem")?.equipment.equipmentInstanceId ?? null);
     hall?.more?.().then(() => { if (turn === latest) player?.refresh(); }, (e: unknown) => { if (turn === latest) failed("차체 모델을 열 수 없습니다", e); });
   } catch (e) {
-    if (turn !== latest) return;
-    shown = [];
-    stage.show(null, []);
-    list([]);
-    select(null);
-    failed("파일을 열 수 없습니다", e);
+    if (turn === latest) showNothing("파일을 열 수 없습니다", e);
   }
 }
 
@@ -169,16 +194,12 @@ async function fetched(path: string): Promise<Uint8Array<ArrayBuffer>> {
 }
 
 type Bytes = Uint8Array<ArrayBuffer>;
-type Six = [Bytes, Bytes, Bytes, Bytes, Bytes, Bytes];
+type Five = [Bytes, Bytes, Bytes, Bytes, Bytes];
 
 let player: Player | null = null;
 
 function startReplay(root: Object3D, { fleet, replay, options, store }: Hall): void {
-  const place = (path: string) => {
-    const machine = root.children.find((c) => typeof c.userData.primPath === "string" && c.userData.equipment === lastPart(path));
-    if (!machine) throw new Error(`장면에 ${lastPart(path)}이(가) 없습니다.`);
-    return machine.getWorldPosition(new Vector3());
-  };
+  const place = (path: string) => placeOf(root, path);
   let chosen: string | null = "inc-1";
   let drawn = "";
   let still: string | null = null;
@@ -244,6 +265,112 @@ function startReplay(root: Object3D, { fleet, replay, options, store }: Hall): v
   player.refresh();
 }
 
+let tour: Tour | null = null;
+
+const nameEquipment = (root: Object3D, index: HallIndex) => {
+  for (const { equipmentInstanceId, primPath } of index.bindings.flatMap((b) => b.equipment)) findExported(root, primPath)!.userData.equipment = equipmentInstanceId;
+};
+
+/** The record named in a manifest, once it has the hash written there. */
+async function recordOf(listed: string): Promise<Replay> {
+  const text = new TextDecoder();
+  const { events: named } = JSON.parse(text.decode(await fetched(`replay/${listed}`))) as { events: { file: string; sha256: string } };
+  const events = await fetched(`replay/${named.file}`);
+  if ((await sha256(events)) !== named.sha256) throw new Error("재생 기록이 목록에 적힌 파일과 다릅니다.");
+  return new Replay(parseEvents(text.decode(events)));
+}
+
+const PLANT: PlayerOptions = { start: 0, speed: 15, modes: false, mode: "hindsight", note: "구역 사이의 이동은 기록에 없어 그리지 않습니다. 레인 안의 자리와 조립 건물 안에서 이동 중인 위치는 추정입니다." };
+/** A minute in which three robots run. */
+const FIRST: { process: ProcessId; after: number } = { process: "weld", after: 1_180_000 };
+
+/** The whole plant. The first building comes with the car model; the others are fetched while the first is on the screen. */
+async function openPlant(): Promise<void> {
+  const turn = ++latest;
+  tour = null;
+  const text = new TextDecoder();
+  const report = async (id: string) => text.decode(await fetched(`examples/plant-${id}.json`));
+  try {
+    const [replay, hallIndex, carFile] = await Promise.all([recordOf("plant.manifest.json"), fetched("hall/hall.json").then((b) => JSON.parse(text.decode(b)) as HallIndex), fetched("hall/car.glb")]);
+    if ((await sha256(carFile)) !== hallIndex.carSha256) throw new Error("차체 모델 파일이 색인에 적힌 파일과 다릅니다.");
+    const model = await openHall(carFile);
+
+    const loadShop = async (id: Exclude<RoomId, "hall">): Promise<Loaded> => {
+      const [layer, listed, glb, judged] = await Promise.all([fetched(SHOPS[id]), fetched(`shops/${id}.json`), fetched(`shops/${id}.glb`), report(id)]);
+      const index = await checkHall(text.decode(listed), { [id]: layer }, glb);
+      const root = await openHall(glb);
+      nameEquipment(root, index);
+      root.add(placeBodies(model, index.bodies));
+      return { judged: [{ scene: layer, report: judged }], root, find: findExported };
+    };
+    const loadHall = async (): Promise<Loaded> => {
+      const [line, pbs, listed, glb, ...judged] = await Promise.all([fetched(LAYERS["line2-cell"]), fetched(LAYERS["pbs-exit"]), fetched("hall/hall.json"), fetched("hall/hall.glb"), report("line2-cell"), report("pbs-exit")]);
+      const index = await checkHall(text.decode(listed), { "line2-cell": line, "pbs-exit": pbs }, glb);
+      const root = await openHall(glb);
+      nameEquipment(root, index);
+      const stored = index.bodies.filter((b) => b.state === "painted");
+      clearSkids(root, stored);
+      root.add(placeBodies(model, index.bodies.filter((b) => !stored.includes(b))));
+      return { judged: [{ scene: line, report: judged[0]! }, { scene: pbs, report: judged[1]! }], root, find: findExported };
+    };
+    const rooms = new Map<RoomId, Promise<Room>>();
+    const room = (id: RoomId): Promise<Room> => {
+      const known = rooms.get(id);
+      if (known) return known;
+      const loading = (id === "hall" ? loadHall() : loadShop(id)).then(async (loaded) => {
+        const prepared = await prepare(loaded, true);
+        let on = false;
+        return {
+          root: loaded.root, store: id === "hall" ? new Store(loaded.root) : null,
+          show: (process: ProcessId) => {
+            const view = { ...VIEWS, ...SHOP_VIEWS }[process]!;
+            on = shownRoot === loaded.root;
+            // Within a building the camera flies. Into another one it cuts.
+            if (on) return stage.fly(view);
+            shownRoot = loaded.root;
+            present(prepared, view);
+          },
+        };
+      });
+      rooms.set(id, loading);
+      // A building that did not come can be asked for again.
+      loading.catch(() => rooms.delete(id));
+      return loading;
+    };
+    let shownRoot: Object3D | null = null;
+
+    const wanted = nameIn(location.hash, { ...VIEWS, ...SHOP_VIEWS });
+    const begin = isProcess(wanted) && location.hash ? wanted : FIRST.process;
+    const { root: body } = await room("body-shop"); // its skid is the one that every body stands on
+    const fleet = new Fleet(body.getObjectByName("Skid")!, [...replay.all.bodies.keys()], hallIndex.lineHeights.skid);
+    fleet.add("sedan", model, hallIndex.lineHeights.body);
+    if (turn !== latest) return;
+
+    sections({ replay: true, plant: true });
+    const current = new Tour({
+      stage, fleet, host: el("plant"), room,
+      looking: (process, ready) => {
+        history.replaceState(null, "", `#view=${process}`);
+        markStop();
+        el("stage").toggleAttribute("data-loading", !ready);
+      },
+      failed: (e) => { if (turn === latest) { el("stage").removeAttribute("data-loading"); failed("이 구역을 열 수 없습니다", e); } },
+    }, replay.all, begin);
+    player?.pause();
+    const start = begin === FIRST.process ? replay.from + FIRST.after : replay.from;
+    player = new Player(el("replay"), replay, { ...PLANT, start }, current.draw);
+    current.player = player;
+    tour = current;
+    if (begin === FIRST.process) await current.look(begin);
+    else current.go(begin);
+    if (turn !== latest) return;
+    await addSuv(fleet, hallIndex).then(() => { if (turn === latest) player?.refresh(); }, (e: unknown) => { if (turn === latest) failed("차체 모델을 열 수 없습니다", e); });
+    for (const id of ["press-shop", "body-shop", "paint-shop", "hall"] as const) if (turn === latest) await room(id).catch(() => {});
+  } catch (e) {
+    if (turn === latest) showNothing("전 공정 기록을 열 수 없습니다", e);
+  }
+}
+
 /** A second car model is large and most records do without it, so it comes after the first picture. */
 async function addSuv(fleet: Fleet, index: HallIndex): Promise<void> {
   const glb = await fetched("hall/suv.glb");
@@ -252,22 +379,20 @@ async function addSuv(fleet: Fleet, index: HallIndex): Promise<void> {
 }
 
 function openExample(name: string): void {
+  if (name === "plant") return void openPlant();
   const { reports, manifest: listed, player: options, store } = EXAMPLES[name]!;
   void open(async () => {
     const text = new TextDecoder();
-    const [[line, pbs, hallIndex, glb, car, manifest], ...judged] = await Promise.all([
-      Promise.all([LAYERS["line2-cell"], LAYERS["pbs-exit"], "hall/hall.json", "hall/hall.glb", "hall/car.glb", `replay/${listed}`].map(fetched)) as Promise<Six>,
+    const [[line, pbs, hallIndex, glb, car], replay, ...judged] = await Promise.all([
+      Promise.all([LAYERS["line2-cell"], LAYERS["pbs-exit"], "hall/hall.json", "hall/hall.glb", "hall/car.glb"].map(fetched)) as Promise<Five>,
+      recordOf(listed),
       ...Object.entries(reports).map(async ([id, report]) => ({ id: id as keyof typeof LAYERS, report: text.decode(await fetched(`examples/${report}.json`)) })),
     ]);
     const layers = { "line2-cell": line, "pbs-exit": pbs };
     const index = await checkHall(text.decode(hallIndex), layers, glb, car);
-    const { bodies, bindings, lineHeights } = index;
+    const { bodies, lineHeights } = index;
     const [root, model] = await Promise.all([openHall(glb), openHall(car)]);
-    for (const { equipmentInstanceId, primPath } of bindings.flatMap((b) => b.equipment)) findExported(root, primPath)!.userData.equipment = equipmentInstanceId;
-    const { events: named } = JSON.parse(text.decode(manifest)) as { events: { file: string; sha256: string } };
-    const events = await fetched(`replay/${named.file}`);
-    if ((await sha256(events)) !== named.sha256) throw new Error("재생 기록이 목록에 적힌 파일과 다릅니다.");
-    const replay = new Replay(parseEvents(text.decode(events)));
+    nameEquipment(root, index);
     const fleet = new Fleet(root.getObjectByName("Skid")!, [...new Set([...replay.all.visits.values()].map((v) => v.unit))], lineHeights.skid);
     fleet.add("sedan", model, lineHeights.body);
     const stored = bodies.filter((b) => b.state === "painted");
@@ -294,7 +419,7 @@ function openFiles(files: File[]): void {
 
 const example = el<HTMLSelectElement>("example");
 example.addEventListener("change", () => {
-  const { view } = EXAMPLES[example.value]!;
+  const view = example.value === "plant" ? "weld" : EXAMPLES[example.value]!.view;
   if (view) location.hash = `view=${view}`;
   openExample(example.value);
 });
@@ -309,20 +434,31 @@ document.addEventListener("drop", (e) => {
   if (e.dataTransfer?.files.length) openFiles([...e.dataTransfer.files]);
 });
 stage.onPick = select;
-const stops = el("stops");
-stops.append(...Object.entries(STOPS).map(([name, text]) => {
-  const link = node("a", text) as HTMLAnchorElement;
-  link.href = `#view=${name}`;
-  // The same stop again brings the camera back, although the address does not change.
-  link.addEventListener("click", () => { if (nameIn(location.hash) === name) stage.fly(viewNamed(`#view=${name}`)); });
-  return link;
-}));
-function markStop(): void {
-  for (const a of stops.querySelectorAll("a")) a.setAttribute("aria-current", String(a.hash === `#view=${nameIn(location.hash)}`));
-}
-markStop();
-addEventListener("hashchange", () => {
+function drawStops(named: Record<string, string>): void {
+  el("stops").replaceChildren(...Object.entries(named).map(([name, text]) => {
+    const link = node("a", text) as HTMLAnchorElement;
+    link.href = `#view=${name}`;
+    link.addEventListener("click", (e) => {
+      if (tour) {
+        e.preventDefault();
+        return tour.go(name as ProcessId);
+      }
+      // The same stop again brings the camera back, although the address does not change.
+      if (nameIn(location.hash) === name) stage.fly(viewNamed(`#view=${name}`));
+    });
+    return link;
+  }));
   markStop();
-  if (!stops.hidden) stage.fly(viewNamed(location.hash));
+}
+function markStop(): void {
+  const name = tour ? tour.process : nameIn(location.hash);
+  for (const a of el("stops").querySelectorAll("a")) a.setAttribute("aria-current", String(a.hash === `#view=${name}`));
+}
+addEventListener("hashchange", () => {
+  const { process } = tour ?? {};
+  const asked = nameIn(location.hash, { ...VIEWS, ...SHOP_VIEWS });
+  if (tour) return void (asked !== process && isProcess(asked) && tour.go(asked));
+  markStop();
+  if (!el("stops").hidden) stage.fly(viewNamed(location.hash));
 });
 openExample(example.value);

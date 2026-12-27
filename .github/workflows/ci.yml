@@ -27,12 +27,17 @@ jobs:
           cache-dependency-path: checker/pyproject.toml
       - run: python -m pip install -e './checker[dev]'
       - run: python -m scene.export
-      - run: git diff --exit-code public/hall scene/hall
+      - run: git diff --exit-code public/hall public/shops scene/hall scene/buildings
       - name: the exported scene says what its judged layers say
         run: >
           python -m checker.check_composition --stage scene/hall/root.usda --index public/hall/hall.json --glb public/hall/hall.glb
           --binding line2-cell public/examples/line2.usda public/examples/store-line2-cell.json
           --binding pbs-exit public/examples/pbs.usda public/examples/store-pbs-exit.json
+      - name: so do the shops before the hall
+        run: >
+          for shop in press body paint; do
+          python -m checker.check_composition --stage scene/buildings/$shop-shop/root.usda --index public/shops/$shop-shop.json --glb public/shops/$shop-shop.glb
+          --binding $shop-shop public/examples/$shop.usda public/examples/plant-$shop-shop.json || exit 1; done
       - run: npm ci
       - run: npm test
       - run: npm run build

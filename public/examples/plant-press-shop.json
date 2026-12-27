@@ -1,0 +1,58 @@
+{
+  "kind": "usd-binding-report",
+  "ruleVersion": "2.1.0",
+  "sceneSha256": "6fbfebb29ce94985832694ff032add53925e26ff60474ec04bddf47aab1323b2",
+  "streamId": "line2",
+  "sceneId": "press-shop",
+  "scopeRoot": "press-line",
+  "approvedTable": {
+    "id": "press-shop",
+    "version": "1.0.0",
+    "sha256": "9aedf421df291faebc86301e25d5d7da34fd783000d816651dc52058a6aece2e"
+  },
+  "authoredAgainst": {
+    "id": "line2-release",
+    "version": "1.4.0",
+    "sha256": "87fe5e4165bb81a591de72db2aed7d1f264589834053f0c9ffd770a5c49d9120"
+  },
+  "current": {
+    "id": "line2-release",
+    "version": "1.4.0",
+    "sha256": "87fe5e4165bb81a591de72db2aed7d1f264589834053f0c9ffd770a5c49d9120"
+  },
+  "head": {
+    "headVersion": 4,
+    "signedAt": "2026-12-27T04:54:43Z",
+    "expires": "2027-03-27T04:54:43Z",
+    "publishedBy": "proposer",
+    "approvedBy": "approver",
+    "previouslyTrustedVersion": null,
+    "checkedAt": "2026-12-27T00:00:00Z"
+  },
+  "exitCode": 0,
+  "findings": [],
+  "equipment": [
+    {
+      "equipmentInstanceId": "press-cell",
+      "primPaths": [
+        "/PressShop/Guard"
+      ],
+      "status": "no-definition",
+      "approvedPrimPath": "/PressShop/Guard",
+      "primStatus": "match",
+      "authoredDefinitions": [],
+      "currentDefinitions": []
+    },
+    {
+      "equipmentInstanceId": "press1",
+      "primPaths": [
+        "/PressShop/Press1"
+      ],
+      "status": "no-definition",
+      "approvedPrimPath": "/PressShop/Press1",
+      "primStatus": "match",
+      "authoredDefinitions": [],
+      "currentDefinitions": []
+    }
+  ]
+}

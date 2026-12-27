@@ -14,11 +14,19 @@ export const VIEWS: Record<string, View> = {
   storage: { from: [-9.4, 4.5, 8.6], to: [-23.5, 0.7, -2.8] },
 };
 
+/** Views in the buildings before the hall. Only the example of the whole plant has them. */
+export const SHOP_VIEWS: Record<string, View> = {
+  press: { from: [-8.6, 5.2, 13.2], to: [0.2, 2.5, 0] },
+  weld: { from: [-6.4, 4.3, 7.6], to: [0.4, 1.1, -0.4] },
+  paint: { from: [-15.6, 4.7, 10.2], to: [-5.0, 1.9, 0] },
+};
+export const SHOP_STOPS: Record<string, string> = { press: "프레스", weld: "차체", paint: "도장", storage: "보관", line: "조립" };
+
 /** The stops that have a button. */
 export const STOPS: Record<string, string> = { line: "라인 전체", station1: "스테이션 1", boundary: "쓰기 경계", storage: "도장 차체 보관" };
 
-export const nameIn = (hash: string): string => {
+export const nameIn = (hash: string, views = VIEWS): string => {
   const name = new URLSearchParams(hash.slice(1)).get("view") ?? "";
-  return Object.hasOwn(VIEWS, name) ? name : "line";
+  return Object.hasOwn(views, name) ? name : "line";
 };
 export const viewNamed = (hash: string): View => VIEWS[nameIn(hash)]!;

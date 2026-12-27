@@ -62,6 +62,7 @@ def registry(case):
 
 
 PBS = Path(__file__).parent / "fixtures" / "pbs-exit"
+PLANT = Path(__file__).parent / "fixtures" / "plant"
 PBS_HEAD = ReleaseRef(**json.loads((PBS / "summary.json").read_bytes())["head"])
 STORE = {"pbs": "/Pbs/Exit", **{f"pbs-lane{n}": f"/Pbs/Lane{n}" for n in (1, 2, 3, 4)}, "pbs-lift1": "/Pbs/Lift1"}
 
@@ -90,7 +91,7 @@ def statuses(report):
     return {e["equipmentInstanceId"]: e["status"] for e in report["equipment"]}
 
 
-@pytest.mark.parametrize("folder", [FIXTURES, PBS], ids=lambda f: f.name)
+@pytest.mark.parametrize("folder", [FIXTURES, PBS, PLANT], ids=lambda f: f.name)
 def test_fixture_bytes_equal_their_pins(folder):
     lines = (folder / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
     pins = {name.lstrip("*"): sha for sha, name in (line.split(None, 1) for line in lines)}
@@ -234,6 +235,53 @@ def test_a_scene_may_be_written_for_either_rule(store, rule):
 def test_the_line_still_matches_after_the_store_was_added(store):
     report = store(PRIMS, root="line2", scene_id="line2-cell")
     assert (report["exitCode"], report["head"]["headVersion"]) == (0, 3)
+
+
+ROBOTS = {f"weld-robot{n}": f"/BodyShop/Robot{n}" for n in (1, 2, 3, 4)}
+SHOPS = {"press-shop": ("press-line", {"press-cell": "/PressShop/Guard", "press1": "/PressShop/Press1"}),
+         "body-shop": ("body-line", {"weld-cell": "/BodyShop/Cell"} | ROBOTS),
+         "paint-shop": ("paint-line", {"paint-booth": "/PaintShop/Booth", "paint-oven": "/PaintShop/Oven"})}
+
+
+@pytest.fixture
+def shop(tmp_path):
+    """Judges one of the shops before the assembly hall. Each has a table of its own."""
+    head = ReleaseRef(**json.loads((PLANT / "summary.json").read_bytes())["head"])
+    trust = write_trust(tmp_path / "trust", keys=PLANT / "registry/identity/authorized-keys.jsonl")
+    def run(name, change=None, root=None, trust=trust):
+        prims = tuple((p, e) for e, p in (SHOPS[name][1] | (change or {})).items() if p)
+        return usd_binding.judge(scene(prims, scene_id=name, authored_against=head), PLANT / "registry", Expected("line2", name, root or SHOPS[name][0]), trust)
+    return run
+
+
+@pytest.mark.parametrize("name", SHOPS)
+def test_every_shop_is_judged_against_its_own_table(shop, name):
+    report = shop(name)
+    assert (report["exitCode"], report["findings"], report["head"]["headVersion"]) == (0, [], 4)
+    assert {e["primStatus"] for e in report["equipment"]} == {"match"}
+
+
+@pytest.mark.parametrize(("change", "expected"), [
+    ({"weld-robot1": ROBOTS["weld-robot2"], "weld-robot2": ROBOTS["weld-robot1"]}, [("prim-mismatch", "weld-robot1"), ("prim-mismatch", "weld-robot2")]),
+    ({"weld-robot3": None}, [("equipment-missing", "weld-robot3")]),
+    ({"weld-robot5": "/BodyShop/Robot5"}, [("equipment-unresolved", "weld-robot5")]),
+    ({"press1": "/BodyShop/Press1"}, [("equipment-not-approved", "press1")]),
+], ids=["robots swapped", "robot left out", "unknown robot", "machine of another shop"])
+def test_a_body_shop_that_is_not_the_approved_one_is_refused(shop, change, expected):
+    report = shop("body-shop", change)
+    assert (report["exitCode"], codes(report)) == (1, expected)
+
+
+@pytest.mark.parametrize(("root", "code"), [("press-line", "scope-empty"), ("synthetic-site", "scope-mismatch")])
+def test_the_table_of_one_shop_does_not_answer_for_another(shop, root, code):
+    report = shop("body-shop", root=root)
+    assert report["exitCode"] == 1 and (code, None) in codes(report)
+
+
+def test_a_shop_is_not_judged_after_its_head_expired(shop, tmp_path):
+    trust = write_trust(tmp_path / "late", keys=PLANT / "registry/identity/authorized-keys.jsonl")
+    report = shop("press-shop", trust=dataclasses.replace(trust, now=trust.now.replace(year=2028)))
+    assert report["exitCode"] == 2 and report["equipment"] == []
 
 
 def _republish(root, change):

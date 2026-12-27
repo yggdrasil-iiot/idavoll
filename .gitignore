@@ -13,3 +13,5 @@ public/hall/*.glb
 scene/hall/kit/
 # Fetched by the same command; scene/assets.json has the source and hash.
 scene/third-party/
+public/shops/*.glb
+scene/buildings/*/kit/
