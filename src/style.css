@@ -176,6 +176,11 @@ select, .file { font: inherit; color: var(--ink); padding: 8px 10px; border: 1px
 /* CSS2DRenderer writes z-index inline, by distance. */
 .tag[data-mark="problem"] { z-index: 1000 !important; }
 .tag.selected { outline: 2px solid var(--ink); }
+/* Side by side at the bottom, the places and the player need this much room. */
+#stage { container-type: inline-size; }
+@container (max-width: 1072px) {
+  #stops:has(+ #replay:not([hidden])) { top: 16px; bottom: auto; right: 16px; width: fit-content; }
+}
 @media (max-width: 800px) {
   body { grid-template-columns: 1fr; grid-template-rows: 45dvh minmax(0, 1fr); }
   aside { border-left: 0; border-top: 1px solid var(--line); }
