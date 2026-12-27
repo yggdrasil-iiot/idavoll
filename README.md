@@ -2,6 +2,8 @@
 
 공장 3D 장면(OpenUSD `.usda`)의 설비가 Bifrost에서 승인된 정의와 맞는지 웹 브라우저에서 보여 주는 뷰어입니다. 어긋난 설비만 다른 색으로 표시합니다.
 
+뷰어는 https://yggdrasil-iiot.github.io/idavoll/ 에서 바로 볼 수 있습니다. 여기에 담긴 설비와 기록은 모두 합성 데이터입니다.
+
 이름은 북유럽 신화에서 신들이 대장간을 세우고 도구를 만든 들판인 Idavoll에서 따왔습니다.
 
 ## 동작 방식
@@ -100,17 +102,19 @@ python -m pytest checker scene replay -q
 
 각 장면은 주소의 쿼리 문자열로 구분합니다. 해시는 시점을 지정하며, 브라우저의 뒤로 가기 버튼으로 앞에 본 장면에 돌아갑니다. 장면 주소를 생략하면 write 장면이 열리고, 없는 장면 이름을 넣으면 오류를 보여 줍니다.
 
-| 주소 | 보여 주는 것 |
-| --- | --- |
-| `?scene=write` | 막힌 쓰기 명령 두 건과 적용된 명령 한 건, 태그 이력으로 이어지는 링크 |
-| `?scene=definition` | 체결 공구 정의 변경의 영향 범위와 토크 상한 비교 |
-| `?scene=quality` | 용접 로봇 1 점검 불합격과 의심 구간에 셀에 있던 차량 여섯 대의 판정 |
-| `?scene=communication` | nutrunner1 제어기로 들어온 요청과 선언 여부 |
-| `?scene=drift` | 도장 차체 보관장 레인 3 막힘과 트윈의 판단 |
-| `?scene=history` | 태그 이력 |
-| `?scene=plant` | 전 공정 재생 |
-| `?scene=store` | 도장 차체 보관장 |
-| `?scene=republished` | 정의는 그대로 다시 발행한 릴리스의 판정과 품질 문제 되감기 |
+| 주소 | 보여 주는 것 | 영상 |
+| --- | --- | --- |
+| [`?scene=write`](https://yggdrasil-iiot.github.io/idavoll/?scene=write) | 막힌 쓰기 명령 두 건과 적용된 명령 한 건, 태그 이력으로 이어지는 링크 | [영상](https://github.com/yggdrasil-iiot/idavoll/releases/download/scene-videos-1/write.mp4) |
+| [`?scene=definition`](https://yggdrasil-iiot.github.io/idavoll/?scene=definition) | 체결 공구 정의 변경의 영향 범위와 토크 상한 비교 | [영상](https://github.com/yggdrasil-iiot/idavoll/releases/download/scene-videos-1/definition.mp4) |
+| [`?scene=quality`](https://yggdrasil-iiot.github.io/idavoll/?scene=quality) | 용접 로봇 1 점검 불합격과 의심 구간에 셀에 있던 차량 여섯 대의 판정 | [영상](https://github.com/yggdrasil-iiot/idavoll/releases/download/scene-videos-1/quality.mp4) |
+| [`?scene=communication`](https://yggdrasil-iiot.github.io/idavoll/?scene=communication) | nutrunner1 제어기로 들어온 요청과 선언 여부 | [영상](https://github.com/yggdrasil-iiot/idavoll/releases/download/scene-videos-1/communication.mp4) |
+| [`?scene=drift`](https://yggdrasil-iiot.github.io/idavoll/?scene=drift) | 도장 차체 보관장 레인 3 막힘과 트윈의 판단 | [영상](https://github.com/yggdrasil-iiot/idavoll/releases/download/scene-videos-1/drift.mp4) |
+| [`?scene=history`](https://yggdrasil-iiot.github.io/idavoll/?scene=history) | 태그 이력 | |
+| [`?scene=plant`](https://yggdrasil-iiot.github.io/idavoll/?scene=plant) | 전 공정 재생 | |
+| [`?scene=store`](https://yggdrasil-iiot.github.io/idavoll/?scene=store) | 도장 차체 보관장 | |
+| [`?scene=republished`](https://yggdrasil-iiot.github.io/idavoll/?scene=republished) | 정의는 그대로 다시 발행한 릴리스의 판정과 품질 문제 되감기 | |
+
+공개 사이트는 main에 머지할 때 CI가 배포합니다. 뷰어 빌드와 검사기 시험을 모두 통과한 빌드만 올라갑니다. 3D 모델 파일도 CI가 만들어 함께 올립니다.
 
 ### 영상 만들기
 

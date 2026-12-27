@@ -41,6 +41,10 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: dist
 
   checker:
     name: checker tests
@@ -55,3 +59,20 @@ jobs:
           cache-dependency-path: checker/pyproject.toml
       - run: python -m pip install -e './checker[dev]'
       - run: python -m pytest checker scene replay -q
+
+  pages:
+    name: publish the viewer
+    needs: [web, checker]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    concurrency: pages
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5
