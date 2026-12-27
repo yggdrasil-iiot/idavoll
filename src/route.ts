@@ -4,6 +4,8 @@ import { BoxGeometry, CatmullRomCurve3, Group, Mesh, MeshBasicMaterial, Octahedr
 import { CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
 import type { Flight, Mark } from "./commands";
 
+/** Where the other way comes from: the cable tray over the line. */
+const NETWORK = new Vector3(-9.2, 3.5, -2.6);
 /** The top of the control cabinet behind station 1, in scene metres. */
 const CONTROLLER = new Vector3(-4.75, 2.05, -3.6);
 const COLOR: Record<Mark, number> = { sent: 0x1d2529, denied: 0xc2410c, applied: 0x2f7dc1, unrecorded: 0xc2185b };
@@ -22,18 +24,22 @@ export class Route {
   readonly group = new Group();
   /** One curve up to the boundary, one from there to the tool. */
   private ways: [CatmullRomCurve3, CatmullRomCurve3];
+  private direct: CatmullRomCurve3;
   private token = new Mesh(new OctahedronGeometry(0.15), flat(COLOR.sent));
   private bar = new Mesh(new BoxGeometry(0.9, 0.07, 0.05), flat(COLOR.denied));
   private frame: Mesh<ShapeGeometry, MeshBasicMaterial>;
   private name = label("", "command", new Vector3());
 
-  constructor(tool: Vector3) {
+  /** open: draws a second way that does not go through the boundary. */
+  constructor(tool: Vector3, open = false) {
     const boundary = new Vector3(tool.x, 2.85, -1.8);
     const way = (...points: Vector3[]) => new CatmullRomCurve3(points, false, "catmullrom", 0.15);
     this.ways = [
       way(CONTROLLER, new Vector3(CONTROLLER.x, 2.85, -3.3), new Vector3(tool.x + 0.3, 2.85, -3.3), new Vector3(tool.x, 2.85, -3), boundary),
       way(boundary, new Vector3(tool.x, 2.85, tool.z - 0.2), tool),
     ];
+    this.direct = way(NETWORK, new Vector3(-9.2, 2.6, -1.6), new Vector3(tool.x - 0.9, 2.35, -0.6), tool.clone().add(new Vector3(-0.12, 0, 0)));
+    if (open) this.group.add(new Mesh(new TubeGeometry(this.direct, 60, 0.022, 6), flat(0x1d2529)), label("라인 네트워크", "boundary", NETWORK.clone().add(new Vector3(0, 0.3, 0))));
     const corners = (a: number) => [new Vector2(-a, -a), new Vector2(a, -a), new Vector2(a, a), new Vector2(-a, a)];
     const shape = new Shape(corners(0.5));
     shape.holes.push(new Path(corners(0.44)));
@@ -45,7 +51,7 @@ export class Route {
     this.show(null);
   }
 
-  private at = (along: number) => (along < 0.5 ? this.ways[0].getPointAt(along * 2) : this.ways[1].getPointAt(along * 2 - 1));
+  private at = (along: number, direct = false) => (direct ? this.direct.getPointAt(along) : along < 0.5 ? this.ways[0].getPointAt(along * 2) : this.ways[1].getPointAt(along * 2 - 1));
 
   show(flight: Flight | null): void {
     this.token.visible = this.name.visible = flight !== null;
@@ -53,7 +59,7 @@ export class Route {
     this.frame.material.color.set(flight && flight.along === 0.5 ? COLOR[flight.mark] : COLOR.sent);
     if (!flight) return;
     // A refused command stands in front of the boundary, not in it.
-    const at = this.at(flight.mark === "denied" ? 0.47 : flight.along);
+    const at = this.at(flight.mark === "denied" ? 0.47 : flight.along, flight.direct);
     this.token.position.copy(at);
     this.token.material.color.set(COLOR[flight.mark]);
     this.name.position.copy(at).y -= 0.42;

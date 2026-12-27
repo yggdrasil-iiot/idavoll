@@ -17,14 +17,8 @@
         <p>3D 장면의 설비가 승인된 정의와 맞는지 보여 줍니다.</p>
       </header>
       <div id="open">
-        <label>예제
+        <label>장면
           <select id="example">
-            <option value="revised">정의가 개정된 릴리스</option>
-            <option value="republished">정의는 그대로 다시 발행한 릴리스</option>
-            <option value="command">작업지시에 없는 명령 차단</option>
-            <option value="history">명령 없이 바뀐 태그와 태그 이력</option>
-            <option value="store">도장 차체 보관장에서 조립 라인까지</option>
-            <option value="plant">프레스부터 조립까지 전 공정</option>
             <option value="" hidden>직접 연 파일</option>
           </select>
         </label>
@@ -32,6 +26,11 @@
           <input id="files" type="file" accept=".usda,.json" multiple />
         </label>
       </div>
+      <section id="scene" aria-label="장면 설명" hidden></section>
+      <section id="definition" aria-label="바뀐 정의" hidden></section>
+      <section id="incidents" aria-label="품질 사건" hidden></section>
+      <section id="traffic" aria-label="통신" hidden></section>
+      <section id="drift" aria-label="트윈과 보관장" hidden></section>
       <section id="commands" aria-label="체결기 명령" hidden></section>
       <section id="tags" aria-label="태그 이력" hidden></section>
       <section id="plant" aria-label="전 공정" hidden></section>
@@ -39,9 +38,8 @@
       <section id="verdict" role="status"></section>
       <ul id="equipment" aria-label="설비"></ul>
       <section id="detail" aria-live="polite"></section>
-      <section id="incidents" aria-label="품질 사건" hidden></section>
       <footer>
-        <p>건물, 차체, 비품은 보기용 형상이며 판정 대상이 아닙니다. 라인 위 차량과 품질 사건은 Forseti의 합성 시나리오 기록이며, 영향 판정은 Forseti가 냈습니다. 보관장과 리프트의 기록은 resequence-twin-lab과 Sindri를 돌려 남긴 합성 기록입니다. 전 공정 기록은 yggdrasil-integration의 E20 게이트가 남긴 합성 기록이며, 로봇의 자세는 고정된 그림입니다. 명령 기록과 태그 이력은 합성 설비로 Heimdall을 실제로 돌려 남긴 것이며, 태그 이력의 판정은 Bifrost가 냈습니다.</p>
+        <p>건물, 차체, 비품은 보기용 형상이며 판정 대상이 아닙니다. 라인 위 차량과 품질 사건은 Forseti의 합성 시나리오 기록이며, 영향 판정은 Forseti가 냈습니다. 보관장과 리프트의 기록은 resequence-twin-lab과 Sindri를 돌려 남긴 합성 기록입니다. 전 공정 기록은 yggdrasil-integration의 E20 게이트가 남긴 합성 기록이며, 로봇의 자세는 고정된 그림입니다. 명령 기록과 태그 이력은 합성 설비로 Heimdall을 실제로 돌려 남긴 것이며, 태그 이력의 판정은 Bifrost가 냈습니다. 통신은 합성 캡처를 Huginn이 대조한 것이고, 보관장의 다른 점은 resequence-twin-lab이 합성 제어기를 읽어 보고한 것입니다.</p>
         <p>차체 모델: <a href="https://sketchfab.com/3d-models/122a22d210234596ad23623588d0d166" target="_blank" rel="noreferrer">City Compact '95</a>,
           Daniel Zhabotinsky, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>, 일부 수정.
           <a href="https://sketchfab.com/3d-models/mmc-generic-small-suv-car-5db696c6ed5d4bdc87905c1040fa072a" target="_blank" rel="noreferrer">MMC Generic Small SUV Car</a>,

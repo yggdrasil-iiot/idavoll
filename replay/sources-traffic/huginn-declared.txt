@@ -1,0 +1,20 @@
+Huginn — 통신 대사 결과
+  처리 패킷                 33
+  대상 외 패킷               0
+  해독한 대화                3
+  대상 외 대화               0
+  UNDECIDABLE 대화           0
+  UNDECIDABLE 관찰           0
+  미관측 바이트              0 (0.0%)
+
+  프로토콜        해독 대화  UNDEC 대화        관찰  UNDEC 관찰       미관측 바이트
+  MODBUS_TCP             3           0          12           0           0 (0.0%)
+  S7COMM                 0           0           0           0           0 (0.0%)
+
+위반 3건
+  [MEDIUM] 10.20.9.77:49203 → 10.20.2.11:502  MODBUS_TCP READ  holding:40021
+           선언되지 않은 통신: 10.20.9.77:49203 → 10.20.2.11:502 MODBUS_TCP READ
+  [HIGH] 10.20.9.77:49203 → 10.20.2.11:502  MODBUS_TCP WRITE  holding:40021
+           선언되지 않은 통신: 10.20.9.77:49203 → 10.20.2.11:502 MODBUS_TCP WRITE
+  [HIGH] 10.20.9.77:49203 → 10.20.2.11:502  MODBUS_TCP WRITE  holding:40101
+           선언되지 않은 통신: 10.20.9.77:49203 → 10.20.2.11:502 MODBUS_TCP WRITE

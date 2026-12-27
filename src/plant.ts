@@ -81,6 +81,14 @@ export function doing(state: State, time: number): Map<string, string> {
   return notes;
 }
 
+/** Where a car was, in words, for a reader who has the names of the processes. */
+export function whereAt(journey: Journey, time: number): string {
+  const stay = stayAt(journey, time);
+  if (!stay) return nextStay(journey, time) ? "이동 중" : "조립을 마침";
+  const id = lastPart(stay.station);
+  return stay.process === "line" ? `스테이션 ${stay.text}` : id.startsWith("pbs-lane") ? `레인 ${stay.text}` : id.startsWith("pbs-") ? "리프트" : PROCESSES.find((p) => p.id === stay.process)!.name;
+}
+
 export type When = "before" | "now" | "done";
 export interface Cell { process: ProcessId; text: string; when: When; from: number }
 

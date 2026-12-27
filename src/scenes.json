@@ -1,0 +1,98 @@
+{
+  "write": {
+    "title": "작업지시에 없는 명령 차단",
+    "text": "체결기에 명령 세 개를 보냅니다. 작업지시가 없거나 작업지시와 다른 명령은 쓰기 경계에서 막히고, 작업지시대로인 명령만 적용됩니다.",
+    "view": "boundary",
+    "next": "history",
+    "video": {
+      "intro": 2, "outro": 2,
+      "steps": [
+        { "at": 0, "title": "작업지시에 없는 명령은 설비에 닿지 않습니다", "text": "합성 조립 라인 2, 스테이션 1", "view": "line" },
+        { "at": 0.7, "view": "boundary" },
+        { "at": 2, "title": "차량 001이 스테이션 1에 섰습니다", "text": "체결기에는 TP-10이 선택돼 있습니다", "click": ".play" },
+        { "on": "command.proposed#0", "title": "TP-17로 바꾸라는 명령이 출발합니다", "text": "라인 제어기와 사람 승인자가 서명했습니다" },
+        { "on": "command.recorded#0", "title": "작업지시가 없어 쓰기 경계에서 막힙니다", "text": "체결기는 TP-10으로 계속 돕니다" },
+        { "on": "permit.issued#0", "title": "Sindri가 작업 허가를 냅니다", "text": "이 차량은 SUV이고 체결 프로그램은 TP-17입니다" },
+        { "on": "command.proposed#1", "title": "같은 허가로 TP-10을 고르는 명령이 출발합니다", "text": "다른 차종의 체결 프로그램입니다" },
+        { "on": "command.recorded#1", "title": "작업지시와 다른 프로그램이라 쓰기 경계에서 막힙니다", "text": "Sindri도 이 명령에는 서명하지 않았습니다" },
+        { "on": "command.proposed#2", "title": "작업지시대로 TP-17을 고르는 명령이 출발합니다", "text": "라인 제어기와 Sindri가 서명했습니다" },
+        { "on": "command.recorded#3", "title": "경계를 통과해 TP-17이 적용됩니다", "text": "선택은 한 번만 바뀝니다" },
+        { "end": true, "title": "막힌 이유와 결과는 Heimdall 원장에 적힌 그대로입니다", "text": "합성 설비로 Bifrost와 Sindri를 실제로 돌린 기록" }
+      ]
+    }
+  },
+  "definition": {
+    "title": "정의 변경의 영향",
+    "text": "체결 공구의 정의가 개정됐습니다. 어느 설비가 옛 정의에 맞춰져 있는지 3D 장면에서 찾습니다.",
+    "view": "line",
+    "video": {
+      "length": 28,
+      "steps": [
+        { "at": 0, "title": "체결 공구의 정의가 새 버전으로 바뀌었습니다", "text": "합성 조립 라인 2", "view": "line" },
+        { "at": 6, "title": "토크 상한이 100 N.m에서 80 N.m로 내려갔습니다", "text": "승인된 두 릴리스의 정의를 비교한 값입니다" },
+        { "at": 12, "title": "옛 정의에 맞춰진 설비는 체결기 2 하나입니다", "text": "나머지 네 설비의 정의는 그대로입니다", "view": "tool2" },
+        { "at": 21, "title": "장면을 새 릴리스에 맞춰 다시 결속할 곳이 정해집니다", "text": "idavoll 검사기가 서명된 릴리스로 판정한 결과", "view": "line" }
+      ]
+    }
+  },
+  "quality": {
+    "title": "품질 추적",
+    "text": "용접 로봇 하나가 점검에서 불합격했습니다. 이 로봇이 작업한 차량을 찾아 그 용접 시각으로 되감습니다.",
+    "view": "line",
+    "video": {
+      "length": 30,
+      "steps": [
+        { "at": 0, "title": "용접 로봇 1의 점검 불합격이 접수됩니다", "text": "첫 차량들은 이미 조립 라인에 있습니다", "view": "line" },
+        { "at": 5, "title": "이 로봇이 작업한 세 대가 영향 후보입니다", "text": "의심 구간에 용접 셀에 있던 차량은 여섯 대입니다" },
+        { "at": 11, "title": "차량 006의 용접 시각으로 되감습니다", "text": "Forseti가 판정 근거로 적은 방문입니다", "click": "#incidents [data-key='robot1 UNIT0000000000006']" },
+        { "at": 14, "click": ".play" },
+        { "at": 15.5, "title": "로봇 1이 가동 중이었습니다", "text": "로봇이 직접 보낸 신호의 기록입니다", "click": ".play" },
+        { "at": 19, "title": "차량 004도 같은 로봇이 용접했습니다", "text": "사이에 들어온 차량 005에는 로봇 1을 쓰지 않았습니다", "click": "#incidents [data-key='robot1 UNIT0000000000004']" },
+        { "at": 24, "title": "접수 시각에 이 차량들이 있던 곳을 봅니다", "text": "yggdrasil-integration의 E20 게이트가 남긴 합성 기록", "click": "#incidents .back" }
+      ]
+    }
+  },
+  "communication": {
+    "title": "선언에 없는 통신",
+    "text": "체결기 제어기에 오간 통신을 승인된 정책과 대조합니다. 선언에 없는 상대의 쓰기를 Huginn이 찾아냅니다.",
+    "view": "network",
+    "video": {
+      "intro": 2, "outro": 3,
+      "steps": [
+        { "at": 0, "title": "체결기에 말을 거는 상대가 모두 선언돼 있을까요", "text": "합성 캡처와 가정한 주소로 만든 장면입니다", "view": "line" },
+        { "at": 0.7, "view": "network" },
+        { "at": 2, "title": "이력 서버가 값을 읽습니다", "text": "승인된 릴리스에서 만든 통신 정책에 현장이 더한 읽기입니다", "click": ".play" },
+        { "on": "traffic.seen#1", "title": "에지가 읽고 씁니다", "text": "정책이 쓰기를 허용한 상대는 에지 하나입니다" },
+        { "on": "traffic.seen#5", "title": "선언에 없는 주소가 값을 읽습니다", "text": "10.20.9.77은 정책 어디에도 없습니다" },
+        { "on": "traffic.seen#7", "title": "같은 주소가 값을 씁니다", "text": "쓰기 경계를 지나지 않고 제어기로 바로 갑니다" },
+        { "on": "traffic.seen#10", "title": "Huginn이 선언에 없는 요청 세 건을 보고합니다", "text": "Huginn은 통신을 지켜보고 정책과 대조합니다" },
+        { "end": true, "title": "정책은 승인된 설비 정의에서 나옵니다", "text": "Bifrost가 만든 정책과 Huginn의 판정은 실제 실행 결과" }
+      ]
+    }
+  },
+  "drift": {
+    "title": "트윈과 다른 보관장",
+    "text": "보관 레인 하나가 막혔습니다. 트윈은 처음 읽은 상태와 지금 읽은 상태를 견줘 다른 레인을 짚고, 확인을 제안합니다.",
+    "view": "lanes",
+    "video": {
+      "intro": 2, "outro": 3,
+      "steps": [
+        { "at": 0, "title": "트윈이 아는 보관장과 실제 보관장은 같을까요", "text": "제어기를 대신하는 합성 서버를 트윈이 실제로 읽습니다", "view": "storage" },
+        { "at": 0.7, "view": "lanes" },
+        { "at": 2, "title": "네 레인 모두 트윈이 아는 상태와 같습니다", "text": "트윈은 0.5초마다 제어기를 읽습니다", "click": ".play" },
+        { "on": "store.changed#0", "title": "레인 3이 막힙니다", "text": "트윈에는 아무도 알리지 않았습니다" },
+        { "on": "store.compared#1", "title": "트윈이 레인 3을 짚고 확인을 제안합니다", "text": "예상 못 한 차단입니다" },
+        { "on": "store.changed#1", "title": "레인 3이 다시 열립니다", "text": "다음에 읽을 때 트윈의 보고도 사라집니다" },
+        { "end": true, "title": "트윈은 다른 점을 알리고 판단은 사람이 합니다", "text": "yggdrasil-integration의 E23 게이트가 남긴 합성 기록" }
+      ]
+    }
+  },
+  "history": {
+    "title": "명령 없이 바뀐 태그와 태그 이력",
+    "text": "체결기 태그의 읽기와 쓰기를 시간순으로 봅니다. 원장에 없는 변경도 이력에 남습니다.",
+    "view": "boundary"
+  },
+  "plant": { "title": "프레스부터 조립까지 전 공정", "text": "차량 여덟 대가 프레스, 차체, 도장, 보관, 조립을 지납니다.", "view": "weld" },
+  "store": { "title": "도장 차체 보관장에서 조립 라인까지", "text": "도장을 마친 차체를 조립 순서로 바꿔 라인에 보냅니다.", "view": "storage" },
+  "republished": { "title": "정의는 그대로 다시 발행한 릴리스", "text": "릴리스 버전이 바뀌어도 정의가 같으면 모든 설비가 일치합니다.", "view": "line" }
+}

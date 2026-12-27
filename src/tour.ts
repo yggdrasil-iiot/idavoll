@@ -34,7 +34,7 @@ export class Tour {
   private drawn = "";
   private turn = 0;
 
-  constructor(private parts: TourParts, private state: State, public process: ProcessId) {
+  constructor(private parts: TourParts, private state: State, public process: ProcessId, private incident: string | null = null) {
     this.all = journeys(state);
   }
 
@@ -62,6 +62,13 @@ export class Tour {
     this.player?.refresh();
   }
 
+  /** Looks at a process at the given time. */
+  async at(process: ProcessId, time: number): Promise<void> {
+    this.followed = null;
+    this.player!.show(time);
+    await this.look(process);
+  }
+
   /** Looks at a process at a time when it was running: now, if it is, or from its first work. */
   go(process: ProcessId): void {
     this.followed = null;
@@ -71,6 +78,8 @@ export class Tour {
     if (now < from || now >= to) this.player!.show(from);
     void this.look(process);
   }
+
+  private verdictOf = (unit: string) => (this.incident && this.state.verdicts.get(this.incident)?.get(unit)?.status) || null;
 
   private see(unit: string, process: ProcessId): void {
     const stay = this.all.find((j) => j.unit === unit)!.stays.find((s) => s.process === process)!;
@@ -113,7 +122,7 @@ export class Tour {
       if (id !== "hall") {
         stage.showCars(fleet, bodiesIn(id, this.state, time).map((b) => {
           const { x, z } = placeOf(room.root, b.station);
-          return { ...b, name: shortName(b.unit), verdict: null, estimated: false, x, z, label: 1.75 }; // the arms above it have names of their own
+          return { ...b, name: shortName(b.unit), verdict: this.verdictOf(b.unit), estimated: false, x, z, label: 1.75 }; // the arms above it have names of their own
         }));
       } else {
         const store = room.store!;
@@ -122,7 +131,7 @@ export class Tour {
           const at = spot ?? placeOf(room.root, car.station);
           if (!spot && car.next) (at as Vector3).lerp(placeOf(room.root, car.next), car.fraction);
           const stored = lastPart(car.station).startsWith("pbs-");
-          return { unit: car.unit, name: shortName(car.unit), verdict: null, estimated: car.next !== null, x: at.x, z: at.z, lift: spot?.lift,
+          return { unit: car.unit, name: shortName(car.unit), verdict: this.verdictOf(car.unit), estimated: car.next !== null, x: at.x, z: at.z, lift: spot?.lift,
             state: stored ? "painted" as const : "doors-off" as const, ...this.state.bodies.get(car.unit) };
         });
         stage.showCars(fleet, cars, store.move(visits.filter((v) => lastPart(v.station).startsWith("pbs-")), cars.flatMap((c) => c.lift === undefined ? [] : [{ x: c.x, z: c.z, lift: c.lift }]), time));

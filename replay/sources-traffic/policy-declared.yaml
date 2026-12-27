@@ -1,0 +1,34 @@
+# Governed conduits projected from the Bifrost registry at registry (stream line2, release line2-joining 1.0.0, sha256 a603a56ffc7665bfdc6cb8ae17ebc08916ae577a7ca2068aefd711401f72eb36)
+# Produced by: gates conduit-project. Bifrost enforces nothing here -- this is an
+# artifact for Huginn to check the wire against.
+#
+# THE EQUIPMENT-TO-ADDRESS BINDING IS DECLARED, NOT DISCOVERED. Nothing on the wire
+# says which address is which governed equipment; an operator asserted it.
+#
+# This is a FRAGMENT, not a complete site policy. It says who may WRITE the governed
+# equipment. Bifrost does not know which HMIs and historians may legitimately read
+# it, so merge this into the site's declaration -- used alone, deny-by-default will
+# report every legitimate read as a violation.
+version: 1
+
+peers:
+  - id: line2-historian
+    address: 10.20.2.30
+  - id: 'heimdall-edge'
+    address: 10.20.2.5
+  - id: 'nutrunner1'
+    address: 10.20.2.11
+
+allowed:
+  - from: line2-historian
+    to: nutrunner1
+    protocol: MODBUS_TCP
+    access: [READ]
+  - from: 'heimdall-edge'
+    to: 'nutrunner1'
+    protocol: MODBUS_TCP
+    access: [READ, WRITE]
+  - from: 'heimdall-edge'
+    to: 'nutrunner1'
+    protocol: S7COMM
+    access: [READ, WRITE]
