@@ -11,6 +11,7 @@ import { type Moment, Player, type PlayerOptions } from "./player";
 import { Replay, lastPart, parseEvents, shortName } from "./replay";
 import { type Placed, findPrim, openScene, paint } from "./scene";
 import { Stage } from "./stage";
+import { drawTags, entriesOf, eventAt } from "./tags";
 import { Store, clearSkids, drawStore, spotOf, storeRows } from "./store";
 import { type Room, Tour, isProcess, placeOf } from "./tour";
 import { SHOP_STOPS, SHOP_VIEWS, STOPS, VIEWS, nameIn, viewNamed } from "./views";
@@ -19,6 +20,7 @@ const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as
 const stage = newStage();
 let shown: Row[] = [];
 let latest = 0;
+let selected: string | null = null;
 const TOOL = "nutrunner1";
 /** The judged layers of the hall, by the scene id of their approved prim table. */
 const LAYERS = { "line2-cell": "examples/line2.usda", "pbs-exit": "examples/pbs.usda" };
@@ -32,6 +34,7 @@ const EXAMPLES: Record<string, Example> = {
   revised: { reports: { "line2-cell": "revised" }, ...LINE },
   republished: { reports: { "line2-cell": "republished" }, ...LINE },
   command: { reports: { "line2-cell": "republished" }, manifest: "command.manifest.json", player: (from) => ({ start: from, speed: 1, modes: false }), view: "boundary" },
+  history: { reports: { "line2-cell": "republished" }, manifest: "history.manifest.json", player: (from) => ({ start: from, speed: 1, modes: false }), view: "boundary" },
   store: {
     reports: { "line2-cell": "store-line2-cell", "pbs-exit": "store-pbs-exit" }, manifest: "store.manifest.json", view: "storage", store: true,
     player: (from) => ({ start: from + 5000, speed: 15, modes: false, mode: "hindsight", note: "레인 안의 자리와 이동 중인 위치는 기록된 순서와 시각으로 추정했습니다." }),
@@ -79,6 +82,8 @@ function verdict(mark: Mark, title: string, ...lines: string[]): void {
 
 function select(id: string | null): void {
   stage.select(id);
+  selected = id;
+  if (!el("tags").hidden) player?.refresh();
   for (const b of el("equipment").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.id === id));
   const row = shown.find((r) => r.equipment.equipmentInstanceId === id);
   if (!row) return el("detail").replaceChildren();
@@ -150,9 +155,9 @@ function present({ root, painted, rows }: Prepared, view?: ViewPoint): void {
 }
 
 /** Which parts of the page an example uses. */
-function sections(used: { replay?: boolean; incidents?: boolean; commands?: boolean; store?: boolean; plant?: boolean }): void {
+function sections(used: { replay?: boolean; incidents?: boolean; commands?: boolean; store?: boolean; plant?: boolean; tags?: boolean }): void {
   el("stops").hidden = el("replay").hidden = !used.replay;
-  for (const id of ["incidents", "commands", "store", "plant"] as const) el(id).hidden = !used[id];
+  for (const id of ["incidents", "commands", "store", "plant", "tags"] as const) el(id).hidden = !used[id];
   drawStops(used.plant ? SHOP_STOPS : STOPS);
 }
 
@@ -175,12 +180,13 @@ async function open(load: () => Promise<Loaded>, recorded: boolean): Promise<voi
     const prepared = await prepare(loaded, recorded);
     if (turn !== latest) return;
     const { root, hall } = loaded;
-    const commands = Boolean(hall?.replay.all.commands.size);
-    sections({ replay: Boolean(hall), incidents: Boolean(hall) && !commands && !hall!.store, commands, store: Boolean(hall?.store) });
+    const tags = Boolean(hall?.replay.all.tags.size);
+    const commands = Boolean(hall?.replay.all.commands.size) && !tags;
+    sections({ replay: Boolean(hall), incidents: Boolean(hall) && !commands && !tags && !hall!.store, commands, store: Boolean(hall?.store), tags });
     present(prepared, hall && viewNamed(location.hash));
     if (hall) startReplay(root, hall);
     // Drawing the replay adds labels, so what is selected is marked again.
-    select(shown.find((r) => r.mark === "problem")?.equipment.equipmentInstanceId ?? null);
+    select(shown.find((r) => r.mark === "problem")?.equipment.equipmentInstanceId ?? (tags ? TOOL : null));
     hall?.more?.().then(() => { if (turn === latest) player?.refresh(); }, (e: unknown) => { if (turn === latest) failed("차체 모델을 열 수 없습니다", e); });
   } catch (e) {
     if (turn === latest) showNothing("파일을 열 수 없습니다", e);
@@ -203,6 +209,7 @@ function startReplay(root: Object3D, { fleet, replay, options, store }: Hall): v
   let chosen: string | null = "inc-1";
   let drawn = "";
   let still: string | null = null;
+  let opened: string | null = "SelectedJoiningProcessId";
   const onMoment = ({ mode, time: now, state, cars, version }: Moment) => {
     const verdicts = state.verdicts.get(chosen ?? "");
     const visits = [...state.visits.values()];
@@ -225,10 +232,25 @@ function startReplay(root: Object3D, { fleet, replay, options, store }: Hall): v
       return;
     }
     if (replay.all.commands.size) {
-      const flight = flightAt(state, now);
+      const flight = (replay.all.tags.size ? eventAt : flightAt)(state, now);
       const picture = JSON.stringify(flight);
       if (picture !== still) stage.showCommand(TOOL, flight);
       still = picture;
+      if (replay.all.tags.size) {
+        // The strips follow the clock, a quarter of a second at a time.
+        const picked = `${version} ${selected} ${opened} ${Math.floor(now / 250)}`;
+        if (drawn !== picked) {
+          drawTags(el("tags"), state, {
+            equipment: selected, opened, from: replay.from, to: replay.to, now,
+            open: (metric) => { opened = opened === metric ? null : metric; player!.refresh(); },
+            go: (at) => { player!.pause(); player!.show(at); },
+          });
+          const tag = [...state.tags.values()].find((t) => t.metric === opened) ?? [...state.tags.values()][0];
+          player?.mark(tag ? entriesOf(tag).filter((e) => e.mark !== "plain").map((e) => ({ known: e.at, label: `${e.title} ${e.state}`, chosen: e.mark === "unrecorded" })) : [], null);
+        }
+        drawn = picked;
+        return;
+      }
       if (drawn !== version) {
         drawCommands(el("commands"), state);
         player?.mark([...replay.all.commands.values()].flatMap((c) => c.answers.filter((a) => a.outcome !== "reserved" && a.at <= now)

@@ -100,13 +100,42 @@ select, .file { font: inherit; color: var(--ink); padding: 8px 10px; border: 1px
 #detail dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 8px 0 0; }
 #detail dt { color: var(--quiet); }
 #detail dd { margin: 0; overflow-wrap: anywhere; }
-#commands[hidden], #incidents[hidden], #plant[hidden], .modes[hidden] { display: none; }
+#commands[hidden], #tags[hidden], #incidents[hidden], #plant[hidden], .modes[hidden] { display: none; }
 #commands ul { list-style: none; margin: 0; padding: 0; }
 #commands li { padding: 8px 0 12px; border-top: 1px solid var(--line); }
 #commands dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 6px 0 16px; }
 #commands li dl { margin-bottom: 0; font-size: 13px; }
 #commands dt { color: var(--quiet); }
 #commands dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+#tags ul, #tags ol { list-style: none; margin: 0; padding: 0; }
+#tags ul > li { padding: 0 0 12px; border-top: 1px solid var(--line); }
+#tags button { all: unset; box-sizing: border-box; width: 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; padding: 7px 6px; cursor: pointer; font-variant-numeric: tabular-nums; }
+#tags button:hover { background: var(--ground); }
+#tags button:focus-visible { outline: 2px solid var(--match); outline-offset: 1px; }
+#tags .state { margin-left: auto; font-size: 13px; }
+#tags .tag-head { font-weight: 600; }
+#tags .tag-head .state { font-size: 15px; }
+#tags ol button { font-size: 13px; border-bottom: 1px solid var(--line); }
+#tags .when { color: var(--quiet); }
+#tags small { flex-basis: 100%; color: var(--quiet); }
+#tags p { font-size: 12px; padding: 4px 6px; }
+#tags button[data-mark] .state { font-weight: 600; }
+#tags [data-mark="denied"] .state { color: var(--problem); }
+#tags [data-mark="explained"] .state { color: var(--match); }
+#tags [data-mark="unrecorded"] .state { color: var(--affected); }
+#tags [data-mark="undecided"] .state { color: var(--unknown); }
+.strip { display: block; width: 100%; }
+.strip .axis { stroke: var(--line); }
+.strip .now { stroke: var(--ink); }
+.strip .value { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.strip .band { fill: var(--ground); stroke: var(--line); }
+.strip text { font-size: 12px; fill: var(--ink); }
+.strip [data-mark] { stroke-width: 2; }
+.strip [data-mark="denied"] { stroke: var(--problem); }
+.strip [data-mark="explained"] { stroke: var(--match); fill: var(--match); }
+.strip [data-mark="unrecorded"] { stroke: var(--affected); fill: var(--affected); }
+.strip [data-mark="undecided"] { stroke: var(--unknown); }
+.strip circle[data-mark="denied"], .strip circle[data-mark="undecided"] { fill: var(--paper); }
 .command { display: flex; }
 .command .state { margin-left: auto; font-weight: 600; }
 .command[data-outcome="denied"] .state { color: var(--problem); }
@@ -114,6 +143,7 @@ select, .file { font: inherit; color: var(--ink); padding: 8px 10px; border: 1px
 .tag.command { border-left: 3px solid var(--ink); font-weight: 600; z-index: 1001 !important; }
 .tag.command[data-mark="denied"] { background: var(--problem); border-color: var(--problem); color: #fff; }
 .tag.command[data-mark="applied"] { background: var(--match); border-color: var(--match); color: #fff; }
+.tag.command[data-mark="unrecorded"] { background: var(--affected); border-color: var(--affected); color: #fff; }
 .tag.boundary { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .tag { background: var(--paper); border: 1px solid var(--line); border-radius: 3px; padding: 1px 7px; font-size: 13px; white-space: nowrap; }
 .tag[data-mark="match"] { border-left: 3px solid var(--match); }

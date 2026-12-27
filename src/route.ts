@@ -6,7 +6,7 @@ import type { Flight, Mark } from "./commands";
 
 /** The top of the control cabinet behind station 1, in scene metres. */
 const CONTROLLER = new Vector3(-4.75, 2.05, -3.6);
-const COLOR: Record<Mark, number> = { sent: 0x1d2529, denied: 0xc2410c, applied: 0x2f7dc1 };
+const COLOR: Record<Mark, number> = { sent: 0x1d2529, denied: 0xc2410c, applied: 0x2f7dc1, unrecorded: 0xc2185b };
 
 const label = (text: string, className: string, at: Vector3) => {
   const element = document.createElement("div");

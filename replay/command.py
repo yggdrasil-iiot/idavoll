@@ -22,7 +22,7 @@ SOURCES = ROOT / "replay" / "sources-command"
 BIFROST, SINDRI, GATE = (f"https://github.com/yggdrasil-iiot/{n}" for n in ("bifrost", "sindri", "yggdrasil-integration"))
 KEPT = ("plant.jsonl", "commands.jsonl", "occupancy.jsonl", "permits.jsonl", "genealogy.jsonl", "blocked.json", "mismatched.json", "ordered.json",
         "steps.json")
-ORDER = ("work.recorded", "robot.ran", "body.built", "body.painted", "visit.departed", "visit.arrived", "permit.issued", "command.proposed", "command.recorded", "tool.read")
+ORDER = ("work.recorded", "robot.ran", "body.built", "body.painted", "visit.departed", "visit.arrived", "permit.issued", "command.proposed", "command.recorded", "tag.defined", "tag.commanded", "tag.read", "tag.changed", "tool.read")
 TOOL = "Line2/Station1/Nutrunner1"
 VALUES = {
     "running": f"{TOOL}.Running", "torque": f"{TOOL}.Torque", "unitId": f"{TOOL}.UnitId",
@@ -44,9 +44,9 @@ def event(product: str, kind: str, subject: str, time: int, file: str, line: int
     }
 
 
-def commands(sources: Path):
+def commands(sources: Path, names: tuple[str, ...] = ("blocked", "mismatched", "ordered")):
     steps = json.loads((sources / "steps.json").read_text(encoding="utf-8"))
-    for name in ("blocked", "mismatched", "ordered"):
+    for name in names:
         envelope = json.loads((sources / f"{name}.json").read_text(encoding="utf-8"))
         p = json.loads(base64.b64decode(envelope["payload"]))["predicate"]
         permit = p["evidence"] and json.loads(base64.b64decode(p["evidence"]["base64"]))["data"]
