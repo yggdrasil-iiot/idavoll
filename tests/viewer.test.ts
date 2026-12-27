@@ -9,9 +9,12 @@ import { type Label, fitting } from "../src/labels";
 import { LEG, flightAt } from "../src/commands";
 import { entriesOf, eventAt, tagsOf, valueText } from "../src/tags";
 import { rowsOf } from "../src/incidents";
+import { blockedNow, laneNotes, lanesOf } from "../src/drift";
+import { peersOf, requestAt } from "../src/traffic";
+import { SCENES, addressOf, isScene, sceneIn } from "../src/scenes";
 import { type Command, type Mode, Replay, STEP, type State, apply, emptyState, parseEvents } from "../src/replay";
 import { Store, carriageAt, clearSkids, spotOf, storeRows } from "../src/store";
-import { PROCESSES, bodiesIn, carsInHall, cellsOf, doing, journeys, processAt, stayAt } from "../src/plant";
+import { PROCESSES, bodiesIn, carsInHall, cellsOf, doing, journeys, processAt, stayAt, whereAt } from "../src/plant";
 import { SHOP_STOPS, SHOP_VIEWS, STOPS, VIEWS, nameIn } from "../src/views";
 import { type HallIndex, checkHall, findExported, openHall } from "../src/hall";
 import { COLORS, findPrim, openScene, paint } from "../src/scene";
@@ -673,6 +676,105 @@ describe("the whole plant", async () => {
   it("judges all five layers against one release", () => {
     const current = ["line2-cell", "pbs-exit", ...Object.keys(SHOPS)].map((id) => report(undefined, `plant-${id}.json`)).map((r) => [r.exitCode, r.current!.version]);
     expect(current).toEqual(Array(5).fill([0, "1.4.0"]));
+  });
+});
+
+describe("the quality incident in the whole plant", () => {
+  const replay = new Replay(parseEvents(readFileSync(new URL("../public/replay/plant.jsonl", import.meta.url), "utf-8")));
+  const incident = replay.all.incidents.get("robot1")!.at(-1)!;
+  const [row] = rowsOf(replay.all);
+
+  it("lists the three cars that the robot worked on before the three that were only in the cell", () => {
+    expect(row!.cars.map((c) => [+c.unit.slice(-3), c.status])).toEqual([
+      [2, "affected-candidate"], [4, "affected-candidate"], [6, "affected-candidate"],
+      [3, "not-affected-within-scope"], [5, "not-affected-within-scope"], [7, "not-affected-within-scope"]]);
+  });
+
+  it("goes back to a time at which the robot was running on that car", () => {
+    for (const { unit, visit, status } of row!.cars) {
+      const at = visit!.enter + 5000;
+      expect(bodiesIn("body-shop", replay.all, at).map((b) => b.unit)).toEqual([unit]);
+      // The robot worked on car 7 too, but after the time under suspicion.
+      expect(doing(replay.all, at).has("weld-robot1") && at <= incident.suspectTo!).toBe(status === "affected-candidate");
+    }
+  });
+
+  it("says where each car was when the incident was reported", () => {
+    const all = journeys(replay.all);
+    expect(all.map((j) => whereAt(j, incident.known))).toEqual(
+      ["조립을 마침", "조립을 마침", "스테이션 2", "스테이션 3", "레인 1", "스테이션 1", "레인 1", "레인 2"]);
+  });
+
+  it("knows nothing of it before it was reported", () => {
+    expect(replay.at(incident.known - 1, "observed").state.incidents.size).toBe(0);
+    expect(replay.at(incident.known - 1, "observed").state.verdicts.size).toBe(0);
+  });
+});
+
+describe("requests that nobody declared", () => {
+  const replay = new Replay(parseEvents(readFileSync(new URL("../public/replay/traffic.jsonl", import.meta.url), "utf-8")));
+  const at = (seconds: number) => replay.at(replay.from + 1000 * seconds, "observed").state;
+
+  it("counts what each peer did", () => {
+    expect(peersOf(replay.all).map((p) => [p.address, p.reads, p.writes, p.declared])).toEqual(
+      [["10.20.2.30", 6, 0, true], ["10.20.2.5", 2, 1, true], ["10.20.9.77", 1, 2, false]]);
+    expect(peersOf(at(13.9)).every((p) => p.declared)).toBe(true);
+  });
+
+  it("leads only the edge through the write boundary", () => {
+    const flight = (seconds: number) => requestAt(at(seconds), replay.from + 1000 * seconds)!;
+    expect(requestAt(at(0.5), replay.from + 500)).toBeNull();
+    expect([flight(8.4).direct, flight(8.4).mark, flight(8.8).along]).toEqual([false, "sent", 0.5]);
+    expect([flight(18.4).direct, flight(18.4).mark, flight(19).along]).toEqual([true, "unrecorded", 1]);
+    expect(flight(18.4).text).toBe("10.20.9.77 쓰기 · 선언에 없음");
+  });
+});
+
+describe("a lane that the twin did not expect to be blocked", () => {
+  const events = parseEvents(readFileSync(new URL("../public/replay/drift.jsonl", import.meta.url), "utf-8"));
+  const replay = new Replay(events);
+  const answers = events.filter((e) => e.kind === "store.compared").map((e) => e.known);
+  const changes = events.filter((e) => e.kind === "store.changed").map((e) => e.known);
+  const at = (time: number) => replay.at(time, "observed").state;
+  const differing = (state: State) => lanesOf(state).filter((l) => l.difference).map((l) => l.id.split(":").at(-1));
+
+  it("is blocked before the twin has read it, and is a difference from then on until it is free", () => {
+    expect([blockedNow(at(changes[0]!)), differing(at(changes[0]!))]).toEqual([["pbs-lane3"], []]);
+    expect(laneNotes(at(changes[0]!)).get("pbs-lane3")).toBe("막힘");
+    expect([blockedNow(at(answers[1]!)), differing(at(answers[1]!))]).toEqual([["pbs-lane3"], ["pbs-lane3"]]);
+    expect(laneNotes(at(answers[1]!))).toEqual(new Map([["pbs-lane3", "막힘 · 트윈과 다름"]]));
+    expect([blockedNow(at(answers[2]!)), differing(at(answers[2]!))]).toEqual([[], []]);
+  });
+
+  it("does not call a store that cannot be read the same", () => {
+    const state = { ...emptyState(), twin: { ...at(replay.from).twin, answers: [{ available: false, blocked: [], findings: [], at: 0 }] } };
+    expect(lanesOf(state).map((l) => l.read)).toEqual(Array(4).fill("읽지 못함"));
+  });
+});
+
+describe("the change of a definition", () => {
+  it("is told of the equipment and the scene that the report names", () => {
+    const change = JSON.parse(readFileSync(new URL("../public/examples/revised-change.json", import.meta.url), "utf-8"));
+    const judged = report(undefined, "revised.json");
+    expect(change.changed.map((c: { equipment: string }) => c.equipment)).toEqual(judged.equipment.filter((e) => e.status === "definition-changed").map((e) => e.equipmentInstanceId));
+    expect(change.sceneSha256).toBe(judged.sceneSha256);
+    expect(change.changed[0].changes).toEqual([{ member: "torque", field: "range.high", before: "100", after: "80", unit: "N.m" }]);
+  });
+});
+
+describe("the addresses of the scenes", () => {
+  it("names a scene, or says that there is none", () => {
+    expect([sceneIn(""), sceneIn("?scene=drift"), sceneIn("?scene=nothing"), sceneIn("?scene=toString")]).toEqual(["write", "drift", null, null]);
+    expect(addressOf("quality")).toBe("?scene=quality#view=line");
+  });
+
+  it("looks from a place that there is, in the scene and in its video", () => {
+    const views = { ...VIEWS, ...SHOP_VIEWS };
+    for (const { view, next, video } of Object.values(SCENES)) {
+      expect(views).toHaveProperty(view);
+      if (next) expect(isScene(next)).toBe(true);
+      for (const step of (video as { steps: { view?: string }[] } | undefined)?.steps ?? []) if (step.view) expect(views).toHaveProperty(step.view);
+    }
   });
 });
 

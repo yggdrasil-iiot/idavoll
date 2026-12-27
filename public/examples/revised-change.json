@@ -1,0 +1,46 @@
+{
+  "releases": [
+    {
+      "id": "line2-release",
+      "version": "1.0.0",
+      "publishedAt": "2026-12-26T13:12:03.463510800Z"
+    },
+    {
+      "id": "line2-release",
+      "version": "1.1.0",
+      "publishedAt": "2026-12-26T13:12:18.543190900Z"
+    }
+  ],
+  "sceneSha256": "437cebf84d8ad03d4f31852c59f6d7f4e4d5406670e7d8e8085279769dd84496",
+  "changed": [
+    {
+      "equipment": "nutrunner2",
+      "definition": "tool-model",
+      "versions": [
+        "1.0.0",
+        "1.1.0"
+      ],
+      "ranges": {
+        "torque": [
+          {
+            "low": "0",
+            "high": "100"
+          },
+          {
+            "low": "0",
+            "high": "80"
+          }
+        ]
+      },
+      "changes": [
+        {
+          "member": "torque",
+          "field": "range.high",
+          "before": "100",
+          "after": "80",
+          "unit": "N.m"
+        }
+      ]
+    }
+  ]
+}

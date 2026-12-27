@@ -11,8 +11,8 @@ const OUTCOME: Record<string, string> = { denied: "막힘", reserved: "통과, �
 export const LEG = 800;
 /** unrecorded: a value that changed at the tool without a command. */
 export type Mark = "sent" | "denied" | "applied" | "unrecorded";
-/** along: 0 at the controller, 0.5 at the boundary, 1 at the tool. */
-export interface Flight { along: number; mark: Mark; text: string }
+/** along: 0 at the controller, 0.5 at the boundary, 1 at the tool. direct: on the other way, from the network of the line to the tool. */
+export interface Flight { along: number; mark: Mark; text: string; direct?: boolean }
 
 const codeOf = (reason: string) => reason.split(":")[0]!;
 export const reasonText = (reason: string | null): string => (reason ? (REASON[codeOf(reason)] ?? codeOf(reason)) : "");

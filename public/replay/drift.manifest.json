@@ -1,0 +1,22 @@
+{
+  "replayVersion": 1,
+  "events": {
+    "file": "drift.jsonl",
+    "sha256": "aa931d7e2617e8143f6b848ff042fed53134652582c7dba695ca56e3e38b6584",
+    "count": 7
+  },
+  "origin": {
+    "repository": "https://github.com/yggdrasil-iiot/yggdrasil-integration",
+    "gate": "E23",
+    "commits": {
+      "resequence-twin-lab": "b017d813a8a2e41a93946b0649e77fa200895fb3"
+    },
+    "synthetic": true
+  },
+  "sources": {
+    "difference.json": "e305607ac2f09be6ed78b45b1acf0673c18d26a1b9ab79ea1bc767e0732bd7fa",
+    "recording.json": "ea49eba79cbf0a9703c4e8a097fcaac1fecc3bb23a8e365fd63aad233055e4b0",
+    "stack-lock.json": "b27b686b0d12fdd2caa9adfa2b3f128144c340bc183dc2d087512f9d1f0e7530",
+    "store.jsonl": "5637bae2a666d1937142b91be28af6c56ccf0774966e077bc968b996302c92f1"
+  }
+}

@@ -1,6 +1,6 @@
 // The 3D view: camera, light, labels and picking. Draws only when something changed.
 
-import { Box3, Box3Helper, Color, DirectionalLight, HemisphereLight, type Material, Mesh, MeshBasicMaterial, NeutralToneMapping, type Object3D, PCFShadowMap, Path, PerspectiveCamera,
+import { Box3, Box3Helper, BoxGeometry, Color, DirectionalLight, HemisphereLight, type Material, Mesh, MeshBasicMaterial, NeutralToneMapping, type Object3D, PCFShadowMap, Path, PerspectiveCamera,
   PMREMGenerator, Raycaster, Scene, Shape, ShapeGeometry, Vector2, Vector3, WebGLRenderer } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
@@ -47,6 +47,7 @@ export class Stage {
   private flight = 0;
   private outlines = new Map<string, Box3Helper[]>();
   private route: Route | null = null;
+  private bars: Mesh[] = [];
   /** Machines at work and the cars, while annotate() is used. */
   private busy = new Set<string>();
   private followed: string | null = null;
@@ -90,6 +91,7 @@ export class Stage {
     this.carTags.clear();
     this.carPlaces = "";
     this.route = null;
+    this.bars = [];
     this.busy.clear();
     this.followed = null;
     this.selected = null;
@@ -167,15 +169,37 @@ export class Stage {
     this.draw();
   }
 
-  /** Draws a command on its way to a piece of equipment. The way is drawn with the first call. */
-  showCommand(equipmentId: string, flight: Flight | null): void {
+  /** Draws a command on its way to a piece of equipment. The way is drawn with the first call. open: there is also a way past the boundary. */
+  showCommand(equipmentId: string, flight: Flight | null, open = false): void {
     if (!this.route) {
       const box = this.outlines.get(equipmentId)![0]!.box;
-      this.route = new Route(new Vector3((box.min.x + box.max.x) / 2, box.min.y + 0.75, box.max.z - 0.9));
+      this.route = new Route(new Vector3((box.min.x + box.max.x) / 2, box.min.y + 0.75, box.max.z - 0.9), open);
       this.scene.add(this.route.group);
       this.content.push(this.route.group);
     }
     this.route.show(flight);
+    this.draw();
+  }
+
+  /** Bars across the ends of the lanes that are blocked. */
+  block(ids: string[]): void {
+    if (ids.join() === this.bars.map((b) => b.name).join()) return;
+    for (const bar of this.bars) bar.removeFromParent();
+    this.bars = ids.map((id) => {
+      const { min, max } = this.outlines.get(id)![0]!.box;
+      const bar = new Mesh(new BoxGeometry(0.16, 0.3, max.z - min.z), new MeshBasicMaterial({ color: 0x1d2529, toneMapped: false }));
+      bar.name = id;
+      bar.position.set(max.x - 0.1, 1.15, (min.z + max.z) / 2);
+      return bar;
+    });
+    this.scene.add(...this.bars);
+    this.content.push(...this.bars);
+    this.draw();
+  }
+
+  /** Marks the machines of which a twin said that they are not as it expects. */
+  differ(ids: Set<string>): void {
+    for (const { id, element } of this.tags) element.classList.toggle("differs", ids.has(id));
     this.draw();
   }
 

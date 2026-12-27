@@ -22,7 +22,7 @@ SOURCES = ROOT / "replay" / "sources-command"
 BIFROST, SINDRI, GATE = (f"https://github.com/yggdrasil-iiot/{n}" for n in ("bifrost", "sindri", "yggdrasil-integration"))
 KEPT = ("plant.jsonl", "commands.jsonl", "occupancy.jsonl", "permits.jsonl", "genealogy.jsonl", "blocked.json", "mismatched.json", "ordered.json",
         "steps.json")
-ORDER = ("work.recorded", "robot.ran", "body.built", "body.painted", "visit.departed", "visit.arrived", "incident.revised", "verdict.recorded", "permit.issued", "command.proposed", "command.recorded", "tag.defined", "tag.commanded", "tag.read", "tag.changed", "tool.read")
+ORDER = ("work.recorded", "robot.ran", "body.built", "body.painted", "visit.departed", "visit.arrived", "incident.revised", "verdict.recorded", "permit.issued", "command.proposed", "command.recorded", "tag.defined", "tag.commanded", "tag.read", "tag.changed", "tool.read", "traffic.captured", "traffic.seen", "store.expected", "store.changed", "store.compared", "record.ended")
 TOOL = "Line2/Station1/Nutrunner1"
 VALUES = {
     "running": f"{TOOL}.Running", "torque": f"{TOOL}.Torque", "unitId": f"{TOOL}.UnitId",

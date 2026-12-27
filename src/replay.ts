@@ -26,6 +26,15 @@ export interface Body { model?: string; colour?: string }
 export interface Work { station: string; from: number; to: number; used: string[]; made: string[]; colour?: string }
 /** A time in which a robot reported that it was running. */
 export interface Run { device: string; from: number; to: number }
+/** What Huginn was given: a capture, and the policy made from a release. */
+export interface Captured { address: string; release: string; captureSha256: string; packets: number; conversations: number; observations: number; undecidable: number }
+/** A request on the wire. declared: whether the policy allows it, as Huginn found. declaredAs: the peer that has this address in the policy. */
+export interface Seen { from: string; declaredAs: string | null; access: string; object: string; declared: boolean; severity: string | null }
+/** What the twin expects of the body store, by equipment. */
+export interface Expected { capacity: Record<string, number>; blocked: string[] }
+export interface Difference { equipment: string; kind: string; expected: string; observed: string; action: string }
+/** available: whether the twin could read the store. Without that, no difference means nothing. */
+export interface Compared { available: boolean; blocked: string[]; findings: Difference[] }
 /** Where an event comes from in the record. */
 export interface Origin { file: string; line: number }
 interface Base { subject: string; at: number; known: number; origin: Origin }
@@ -45,6 +54,12 @@ export type ReplayEvent = Base & (
   | { kind: "tag.read"; data: TagReading }
   | { kind: "tag.commanded"; data: TagCommand }
   | { kind: "tag.changed"; data: TagChange }
+  | { kind: "traffic.captured"; data: Captured }
+  | { kind: "traffic.seen"; data: Seen }
+  | { kind: "store.expected"; data: Expected }
+  | { kind: "store.changed"; data: { name: string; value: boolean | number } }
+  | { kind: "store.compared"; data: Compared }
+  | { kind: "record.ended"; data: object }
   | { kind: "tool.read"; data: Reading });
 
 export interface Visit { id: string; unit: string; station: string; enter: number; leave: number | null }
@@ -68,12 +83,15 @@ export interface State {
   runs: Run[];
   /** By node id. */
   tags: Map<string, Tag>;
+  traffic: { captured: Captured | null; seen: (Seen & { at: number })[] };
+  /** blocked: the lanes that are blocked, which the twin knows only once it read them. */
+  twin: { expected: Expected | null; blocked: Set<string>; answers: (Compared & { at: number })[] };
 }
 
 /** fraction is 0 in a visit. Between two visits it runs from 0 to 1, and the place is an estimate, not a record. */
 export interface CarAt { unit: string; station: string; next: string | null; fraction: number }
 
-const TYPE = /^yggdrasil\.(?:forseti\.(visit\.arrived|visit\.departed|incident\.revised|verdict\.recorded)|sindri\.(visit\.arrived|visit\.departed|incident\.revised|work\.recorded|permit\.issued|body\.built|body\.painted)|resequence-twin-lab\.(visit\.arrived|visit\.departed)|bifrost\.(command\.proposed|command\.recorded|tag\.(?:defined|read|commanded|changed))|integration\.(tool\.read|robot\.ran))\.v1$/;
+const TYPE = /^yggdrasil\.(?:forseti\.(visit\.arrived|visit\.departed|incident\.revised|verdict\.recorded)|sindri\.(visit\.arrived|visit\.departed|incident\.revised|work\.recorded|permit\.issued|body\.built|body\.painted)|resequence-twin-lab\.(visit\.arrived|visit\.departed|store\.expected|store\.compared)|bifrost\.(command\.proposed|command\.recorded|tag\.(?:defined|read|commanded|changed))|integration\.(tool\.read|robot\.ran|traffic\.captured|traffic\.seen|store\.changed|record\.ended))\.v1$/;
 
 export function parseEvents(text: string): ReplayEvent[] {
   const events = text.split("\n").filter(Boolean).map((line, i) => {
@@ -87,7 +105,8 @@ export function parseEvents(text: string): ReplayEvent[] {
   return events;
 }
 
-export const emptyState = (): State => ({ visits: new Map(), incidents: new Map(), verdicts: new Map(), commands: new Map(), permits: [], tool: null, bodies: new Map(), works: [], runs: [], tags: new Map() });
+export const emptyState = (): State => ({ visits: new Map(), incidents: new Map(), verdicts: new Map(), commands: new Map(), permits: [], tool: null, bodies: new Map(), works: [], runs: [], tags: new Map(),
+  traffic: { captured: null, seen: [] }, twin: { expected: null, blocked: new Set(), answers: [] } });
 
 export function apply(state: State, e: ReplayEvent): void {
   if (e.kind === "visit.arrived") {
@@ -120,6 +139,20 @@ export function apply(state: State, e: ReplayEvent): void {
     if (!tag) throw new Error(`정의가 없는 태그입니다: ${e.subject}`);
     const list = ({ "tag.read": "readings", "tag.commanded": "commands", "tag.changed": "changes" } as const)[e.kind];
     state.tags.set(e.subject, { ...tag, [list]: [...tag[list], { ...e.data, at: e.at }] });
+  } else if (e.kind === "traffic.captured") {
+    state.traffic = { ...state.traffic, captured: e.data };
+  } else if (e.kind === "traffic.seen") {
+    state.traffic = { ...state.traffic, seen: [...state.traffic.seen, { ...e.data, at: e.at }] };
+  } else if (e.kind === "store.expected") {
+    state.twin = { ...state.twin, expected: e.data };
+  } else if (e.kind === "store.changed") {
+    if (e.data.name !== "blocked") throw new Error(`이 재생기가 모르는 변경입니다: ${e.data.name}`);
+    const others = [...state.twin.blocked].filter((id) => id !== e.subject);
+    state.twin = { ...state.twin, blocked: new Set(e.data.value ? [...others, e.subject] : others) };
+  } else if (e.kind === "store.compared") {
+    state.twin = { ...state.twin, answers: [...state.twin.answers, { ...e.data, at: e.at }] };
+  } else if (e.kind === "record.ended") {
+    // It only says how long the record goes on.
   } else if (e.kind === "tool.read") {
     state.tool = e.data;
   } else {

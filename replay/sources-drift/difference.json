@@ -1,0 +1,70 @@
+{
+  "id": "E23",
+  "synthetic": "The store's controller is a stand-in that this gate runs. The twin and its answers are real.",
+  "from": "2026-12-27T08:27:48.715Z",
+  "to": "2026-12-27T08:28:16.653Z",
+  "equipment": {
+    "L1": "synthetic-site:pbs:pbs-lane1",
+    "L2": "synthetic-site:pbs:pbs-lane2",
+    "L3": "synthetic-site:pbs:pbs-lane3",
+    "L4": "synthetic-site:pbs:pbs-lane4"
+  },
+  "expected": {
+    "lanes": {
+      "L1": 4,
+      "L2": 4,
+      "L3": 4,
+      "L4": 4
+    },
+    "expectedBlocked": []
+  },
+  "changes": [
+    {
+      "at": "2026-12-27T08:27:56.705600360Z",
+      "lane": "L3",
+      "name": "blocked",
+      "value": true
+    },
+    {
+      "at": "2026-12-27T08:28:08.905719719Z",
+      "lane": "L3",
+      "name": "blocked",
+      "value": false
+    }
+  ],
+  "answers": [
+    {
+      "at": "2026-12-27T08:27:48.715Z",
+      "sourceAvailable": true,
+      "blocked": [],
+      "findings": []
+    },
+    {
+      "at": "2026-12-27T08:27:57.418Z",
+      "sourceAvailable": true,
+      "blocked": [
+        "L3"
+      ],
+      "findings": [
+        {
+          "equipment": "synthetic-site:pbs:pbs-lane3",
+          "laneId": "L3",
+          "kind": "UNEXPECTED_BLOCK",
+          "expected": "unblocked",
+          "observed": "blocked",
+          "proposal": {
+            "action": "REVIEW_BLOCK",
+            "description": "Lane L3 is blocked in observed config but not in baseline; review the blockage cause (advisory)."
+          }
+        }
+      ]
+    },
+    {
+      "at": "2026-12-27T08:28:09.108Z",
+      "sourceAvailable": true,
+      "blocked": [],
+      "findings": []
+    }
+  ],
+  "asked": 56
+}

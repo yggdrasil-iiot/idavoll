@@ -11,5 +11,7 @@ replay/sources/** -text
 replay/sources-command/** -text
 replay/sources-plant/** -text
 replay/sources-history/** -text
+replay/sources-traffic/** -text
+replay/sources-drift/** -text
 # The indexes of the shops name their GLBs in the same way.
 public/shops/** -text

@@ -1,0 +1,150 @@
+{
+  "id": "E22",
+  "synthetic": "The capture and every address in it are made up. The release, the policy and the comparison are real.",
+  "release": {
+    "streamId": "line2",
+    "id": "line2-joining",
+    "version": "1.0.0",
+    "sha256": "a603a56ffc7665bfdc6cb8ae17ebc08916ae577a7ca2068aefd711401f72eb36"
+  },
+  "equipment": {
+    "ref": "nutrunner1",
+    "address": "10.20.2.11",
+    "port": 502
+  },
+  "captureSha256": "19a234cfd6b46cc733a8cc59c120a62468b327da26cbd78293359c9ad67f7485",
+  "policySha256": "89a679e84b1669ab8d148c54f1686b0997f752c5053e247f7fd1e3f90d683fc1",
+  "reportSha256": "6722ad2802c639ad137113ef8f9be6673b1e6a7dfb4ac471c76007a07697cacc",
+  "from": "2026-12-27T01:00:00.000Z",
+  "seen": {
+    "packets": 33,
+    "conversations": 3,
+    "observations": 12,
+    "undecidable": 0
+  },
+  "requests": [
+    {
+      "at": "2026-12-27T01:00:01.000Z",
+      "from": "10.20.2.30:49202",
+      "declaredAs": "line2-historian",
+      "to": "10.20.2.11:502",
+      "protocol": "MODBUS_TCP",
+      "access": "READ",
+      "object": "holding:40001",
+      "declared": true
+    },
+    {
+      "at": "2026-12-27T01:00:04.000Z",
+      "from": "10.20.2.5:49201",
+      "declaredAs": "heimdall-edge",
+      "to": "10.20.2.11:502",
+      "protocol": "MODBUS_TCP",
+      "access": "READ",
+      "object": "holding:40021",
+      "declared": true
+    },
+    {
+      "at": "2026-12-27T01:00:06.000Z",
+      "from": "10.20.2.30:49202",
+      "declaredAs": "line2-historian",
+      "to": "10.20.2.11:502",
+      "protocol": "MODBUS_TCP",
+      "access": "READ",
+      "object": "holding:40001",
+      "declared": true
+    },
+    {
+      "at": "2026-12-27T01:00:08.000Z",
+      "from": "10.20.2.5:49201",
+      "declaredAs": "heimdall-edge",
+      "to": "10.20.2.11:502",
+      "protocol": "MODBUS_TCP",
+      "access": "WRITE",
+      "object": "holding:40021",
+      "declared": true
+    },
+    {
+      "at": "2026-12-27T01:00:11.000Z",
+      "from": "10.20.2.30:49202",
+      "declaredAs": "line2-historian",
+      "to": "10.20.2.11:502",
+      "protocol": "MODBUS_TCP",
+      "access": "READ",
+      "object": "holding:40001",
+      "declared": true
+    },
+    {
+      "at": "2026-12-27T01:00:14.000Z",
+      "from": "10.20.9.77:49203",
+      "declaredAs": null,
+      "to": "10.20.2.11:502",
+      "protocol": "MODBUS_TCP",
+      "access": "READ",
+      "object": "holding:40021",
+      "declared": false,
+      "severity": "MEDIUM"
+    },
+    {
+      "at": "2026-12-27T01:00:16.000Z",
+      "from": "10.20.2.30:49202",
+      "declaredAs": "line2-historian",
+      "to": "10.20.2.11:502",
+      "protocol": "MODBUS_TCP",
+      "access": "READ",
+      "object": "holding:40001",
+      "declared": true
+    },
+    {
+      "at": "2026-12-27T01:00:18.000Z",
+      "from": "10.20.9.77:49203",
+      "declaredAs": null,
+      "to": "10.20.2.11:502",
+      "protocol": "MODBUS_TCP",
+      "access": "WRITE",
+      "object": "holding:40021",
+      "declared": false,
+      "severity": "HIGH"
+    },
+    {
+      "at": "2026-12-27T01:00:20.000Z",
+      "from": "10.20.9.77:49203",
+      "declaredAs": null,
+      "to": "10.20.2.11:502",
+      "protocol": "MODBUS_TCP",
+      "access": "WRITE",
+      "object": "holding:40101",
+      "declared": false,
+      "severity": "HIGH"
+    },
+    {
+      "at": "2026-12-27T01:00:21.000Z",
+      "from": "10.20.2.30:49202",
+      "declaredAs": "line2-historian",
+      "to": "10.20.2.11:502",
+      "protocol": "MODBUS_TCP",
+      "access": "READ",
+      "object": "holding:40001",
+      "declared": true
+    },
+    {
+      "at": "2026-12-27T01:00:24.000Z",
+      "from": "10.20.2.5:49201",
+      "declaredAs": "heimdall-edge",
+      "to": "10.20.2.11:502",
+      "protocol": "MODBUS_TCP",
+      "access": "READ",
+      "object": "holding:40021",
+      "declared": true
+    },
+    {
+      "at": "2026-12-27T01:00:26.000Z",
+      "from": "10.20.2.30:49202",
+      "declaredAs": "line2-historian",
+      "to": "10.20.2.11:502",
+      "protocol": "MODBUS_TCP",
+      "access": "READ",
+      "object": "holding:40001",
+      "declared": true
+    }
+  ]
+}

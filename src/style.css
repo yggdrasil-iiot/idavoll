@@ -37,10 +37,32 @@ body { margin: 0; height: 100dvh; display: grid; grid-template-columns: minmax(0
 #incidents button:focus-visible { outline: 2px solid var(--match); outline-offset: 1px; }
 #incidents button:disabled { cursor: default; background: none; }
 #incidents p { font-size: 12px; padding: 4px 8px 0; }
+#incidents .cars span:first-child { white-space: nowrap; }
 #incidents .state { margin-left: auto; font-size: 13px; white-space: nowrap; }
 #incidents .cars { padding: 4px 0 8px 8px; }
 #incidents .cars button { padding: 5px 8px; font-size: 13px; }
 #incidents [data-verdict="affected-candidate"] .state { color: var(--affected); font-weight: 600; }
+#incidents .back { justify-content: center; margin-top: 6px; border: 1px solid var(--ink); border-radius: 4px; }
+#traffic ul { list-style: none; margin: 0 0 16px; padding: 0; }
+#traffic li { display: flex; flex-wrap: wrap; align-items: baseline; padding: 7px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+#traffic .state { margin-left: auto; font-size: 13px; }
+#traffic small { flex-basis: 100%; color: var(--quiet); }
+#traffic [data-undeclared] .state { color: var(--affected); font-weight: 600; }
+#traffic dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0 0 10px; }
+#traffic dt { color: var(--quiet); }
+#traffic dd { margin: 0; }
+#drift table { width: 100%; margin: 4px 0 16px; border-collapse: collapse; }
+#drift th { font-weight: 400; font-size: 13px; color: var(--quiet); }
+#drift th, #drift td { padding: 7px 4px; text-align: left; border-bottom: 1px solid var(--line); }
+#drift [data-differs] td:last-child { color: var(--problem); font-weight: 600; }
+.finding { font-weight: 600; color: var(--problem); }
+#drift .quiet:last-child, #traffic .quiet:last-child, #definition .quiet { margin-top: 10px; font-size: 12px; }
+.ranges { list-style: none; margin: 8px 0; padding: 0; }
+.ranges li { display: grid; grid-template-columns: 44px 1fr 92px; align-items: center; gap: 10px; padding: 3px 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+.ranges b { position: relative; height: 10px; background: var(--ground); }
+.ranges i { position: absolute; top: 0; bottom: 0; background: var(--ink); }
+.ranges li:last-child i { background: var(--problem); }
+.tag.differs { background: var(--problem); border-color: var(--problem); color: #fff; }
 #store ol { margin: 8px 0 0; padding-left: 22px; }
 #store li { padding: 6px 0; border-bottom: 1px solid var(--line); }
 #store li > * { margin-right: 10px; }
@@ -100,6 +122,8 @@ select, .file { font: inherit; color: var(--ink); padding: 8px 10px; border: 1px
 #detail dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 8px 0 0; }
 #detail dt { color: var(--quiet); }
 #detail dd { margin: 0; overflow-wrap: anywhere; }
+#scene a { display: inline-block; margin-top: 6px; color: inherit; }
+#scene h2 { font-size: 18px; }
 #commands[hidden], #tags[hidden], #incidents[hidden], #plant[hidden], .modes[hidden] { display: none; }
 #commands ul { list-style: none; margin: 0; padding: 0; }
 #commands li { padding: 8px 0 12px; border-top: 1px solid var(--line); }
