@@ -1,0 +1,6 @@
+{"incidentId": "robot1", "incidentRevision": 1, "unitId": "UNIT0000000000002", "status": "affected-candidate", "reason": "equipment-activity", "basis": ["mes-line2-00000003"], "cutId": 75, "knownAt": 1794185820120}
+{"incidentId": "robot1", "incidentRevision": 1, "unitId": "UNIT0000000000003", "status": "not-affected-within-scope", "reason": "no-equipment-activity", "basis": ["mes-line2-00000005"], "cutId": 75, "knownAt": 1794185820120}
+{"incidentId": "robot1", "incidentRevision": 1, "unitId": "UNIT0000000000004", "status": "affected-candidate", "reason": "equipment-activity", "basis": ["mes-line2-00000007"], "cutId": 75, "knownAt": 1794185820120}
+{"incidentId": "robot1", "incidentRevision": 1, "unitId": "UNIT0000000000005", "status": "not-affected-within-scope", "reason": "no-equipment-activity", "basis": ["mes-line2-00000009"], "cutId": 75, "knownAt": 1794185820120}
+{"incidentId": "robot1", "incidentRevision": 1, "unitId": "UNIT0000000000006", "status": "affected-candidate", "reason": "equipment-activity", "basis": ["mes-line2-00000011"], "cutId": 75, "knownAt": 1794185820120}
+{"incidentId": "robot1", "incidentRevision": 1, "unitId": "UNIT0000000000007", "status": "not-affected-within-scope", "reason": "no-equipment-activity", "basis": ["mes-line2-00000013"], "cutId": 75, "knownAt": 1794185820120}
