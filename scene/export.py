@@ -4,6 +4,7 @@ export.py — composes the layered USD scene and writes what the browser loads: 
 Usage::
 
     python -m scene.export
+    python -m scene.export body-shop      # only this building; "hall" is the assembly hall
 
 The checker judges only the binding layers (BINDINGS). Every other layer adds geometry over them. A stronger
 layer could also change an equipment id or move a machine without a warning, so the export stops when the
@@ -15,6 +16,7 @@ import hashlib
 import json
 import os
 import pickle
+import sys
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -25,8 +27,9 @@ from pxr import Gf, Usd, UsdGeom, UsdShade
 
 from checker.composition import INDEX_FORMAT, Unreadable, compare_layers
 
-from .author import author
+from .author import SHOPS, author
 from .bake import Voxels, part_light, refine, samples, srgb, webp
+from .building import BUILDINGS
 from .car import SOURCE, SUV, convert, convert_suv
 from .fetch import fetch
 from .glb import Glb
@@ -37,6 +40,9 @@ STAGE = ROOT / "scene" / "hall" / "root.usda"
 # The judged layers, by the scene id of their approved prim table.
 BINDINGS = {"line2-cell": ROOT / "public" / "examples" / "line2.usda", "pbs-exit": ROOT / "public" / "examples" / "pbs.usda"}
 OUT = ROOT / "public" / "hall"
+# The buildings before the hall: one judged layer, one stage, one GLB and one index each.
+SHOP_LAYERS = {b.id: ROOT / "public" / "examples" / b.layer for b in BUILDINGS}
+SHOP_OUT = ROOT / "public" / "shops"
 
 CUBE_FACES = [((1, 0, 0), (0, 1, 0)), ((-1, 0, 0), (0, 1, 0)), ((0, 1, 0), (0, 0, 1)),
               ((0, -1, 0), (0, 0, 1)), ((0, 0, 1), (0, 1, 0)), ((0, 0, -1), (0, 1, 0))]
@@ -215,6 +221,9 @@ def floor_light(floor: Part, standing: list[tuple[Part, np.ndarray]]) -> np.ndar
     return srgb(voxels.light(points, np.tile([0.0, 1.0, 0.0], (len(points), 1)), REACH, rays=96)).reshape(depth, width, 3)
 
 
+_LIGHT: dict[bytes, list] = {}  # by the pickled part; many parts stand in more than one building
+
+
 def compose(stage: Usd.Stage, equipment: set[str], baked: bool = True) -> bytes:
     """equipment: the paths of the bound prims."""
     cache = UsdGeom.XformCache()
@@ -271,10 +280,11 @@ def compose(stage: Usd.Stage, equipment: set[str], baked: bool = True) -> bytes:
         work = {pickle.dumps(part.colored()): part.colored() for part in parts}
         with ProcessPoolExecutor(min(6, os.cpu_count() or 1)) as pool:
             shining = pool.submit(floor_light, prototypes["Floor"], standing) if "Floor" in prototypes else None
-            done = dict(zip(work, pool.map(part_light, work.values()), strict=True))
+            new = {shape: colored for shape, colored in work.items() if shape not in _LIGHT}
+            _LIGHT.update(zip(new, pool.map(part_light, new.values()), strict=True))
             floor = shining.result() if shining else None
         for part in parts:
-            part.lit_by(done[pickle.dumps(part.colored())])
+            part.lit_by(_LIGHT[pickle.dumps(part.colored())])
     glb = Glb()
     groups: dict[str | None, int | None] = {None: None}
     meshes: dict[bytes, int] = {}
@@ -322,9 +332,29 @@ def index_bytes(index: dict) -> bytes:
     return (json.dumps(index, indent=2, ensure_ascii=False) + "\n").encode()
 
 
+def export_shop(name: str, baked: bool = True) -> tuple[bytes, dict]:
+    glb, index = export(SHOPS / name / "root.usda", {name: SHOP_LAYERS[name]}, baked)
+    return glb, index | {"bodies": list(next(b for b in BUILDINGS if b.id == name).bodies)}
+
+
 def main() -> None:
+    wanted = sys.argv[1:] or ["hall", *SHOP_LAYERS]
+    if unknown := set(wanted) - {"hall", *SHOP_LAYERS}:
+        raise SystemExit(f"no such building: {sorted(unknown)}")
     fetch()
     author()
+    for name in wanted:
+        if name == "hall":
+            write_hall()
+            continue
+        glb, index = export_shop(name)
+        SHOP_OUT.mkdir(parents=True, exist_ok=True)
+        (SHOP_OUT / f"{name}.glb").write_bytes(glb)
+        (SHOP_OUT / f"{name}.json").write_bytes(index_bytes(index))
+        print(f"{name}.glb {len(glb):,} bytes, {len(index['bindings'][0]['equipment'])} machines")
+
+
+def write_hall() -> None:
     glb, index = export()
     cars, listed = export_cars()
     index |= listed

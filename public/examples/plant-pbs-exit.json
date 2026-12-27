@@ -1,0 +1,102 @@
+{
+  "kind": "usd-binding-report",
+  "ruleVersion": "2.1.0",
+  "sceneSha256": "d30d559bdda77c6dfb377ad5f102b2f3ffa88d5c54a5de2a0992c00d2349d6ab",
+  "streamId": "line2",
+  "sceneId": "pbs-exit",
+  "scopeRoot": "pbs",
+  "approvedTable": {
+    "id": "pbs-exit",
+    "version": "1.1.0",
+    "sha256": "049ef6127a303dfc7e88b804bffa5278173b559f2a4dc9f4a57cc0a95763b0cd"
+  },
+  "authoredAgainst": {
+    "id": "line2-release",
+    "version": "1.3.0",
+    "sha256": "44232931e468ca8f3f0c7d3ceaa5d828f8364fb0ae8b8f57db02f4ef865a02a7"
+  },
+  "current": {
+    "id": "line2-release",
+    "version": "1.4.0",
+    "sha256": "87fe5e4165bb81a591de72db2aed7d1f264589834053f0c9ffd770a5c49d9120"
+  },
+  "head": {
+    "headVersion": 4,
+    "signedAt": "2026-12-27T04:54:43Z",
+    "expires": "2027-03-27T04:54:43Z",
+    "publishedBy": "proposer",
+    "approvedBy": "approver",
+    "previouslyTrustedVersion": null,
+    "checkedAt": "2026-12-27T00:00:00Z"
+  },
+  "exitCode": 0,
+  "findings": [],
+  "equipment": [
+    {
+      "equipmentInstanceId": "pbs",
+      "primPaths": [
+        "/Pbs/Exit"
+      ],
+      "status": "no-definition",
+      "approvedPrimPath": "/Pbs/Exit",
+      "primStatus": "match",
+      "authoredDefinitions": [],
+      "currentDefinitions": []
+    },
+    {
+      "equipmentInstanceId": "pbs-lane1",
+      "primPaths": [
+        "/Pbs/Lane1"
+      ],
+      "status": "no-definition",
+      "approvedPrimPath": "/Pbs/Lane1",
+      "primStatus": "match",
+      "authoredDefinitions": [],
+      "currentDefinitions": []
+    },
+    {
+      "equipmentInstanceId": "pbs-lane2",
+      "primPaths": [
+        "/Pbs/Lane2"
+      ],
+      "status": "no-definition",
+      "approvedPrimPath": "/Pbs/Lane2",
+      "primStatus": "match",
+      "authoredDefinitions": [],
+      "currentDefinitions": []
+    },
+    {
+      "equipmentInstanceId": "pbs-lane3",
+      "primPaths": [
+        "/Pbs/Lane3"
+      ],
+      "status": "no-definition",
+      "approvedPrimPath": "/Pbs/Lane3",
+      "primStatus": "match",
+      "authoredDefinitions": [],
+      "currentDefinitions": []
+    },
+    {
+      "equipmentInstanceId": "pbs-lane4",
+      "primPaths": [
+        "/Pbs/Lane4"
+      ],
+      "status": "no-definition",
+      "approvedPrimPath": "/Pbs/Lane4",
+      "primStatus": "match",
+      "authoredDefinitions": [],
+      "currentDefinitions": []
+    },
+    {
+      "equipmentInstanceId": "pbs-lift1",
+      "primPaths": [
+        "/Pbs/Lift1"
+      ],
+      "status": "no-definition",
+      "approvedPrimPath": "/Pbs/Lift1",
+      "primStatus": "match",
+      "authoredDefinitions": [],
+      "currentDefinitions": []
+    }
+  ]
+}

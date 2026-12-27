@@ -1,6 +1,6 @@
 // Draws car bodies. One instanced mesh per state and material draws every body in that state.
 
-import { Color, Group, InstancedMesh, Matrix4, type Mesh, type MeshStandardMaterial, type Object3D, type Vector3Tuple } from "three";
+import { Color, Group, InstancedMesh, type Material, Matrix4, type Mesh, type MeshStandardMaterial, type Object3D, type Vector3Tuple } from "three";
 import type { Body } from "./hall";
 
 const meshesIn = (root: Object3D): Mesh[] => {
@@ -33,14 +33,15 @@ const PAINTS: Vector3Tuple[] = [[0.62, 0.63, 0.62], [0.035, 0.1, 0.075], [0.3, 0
 /** Recorded colours. The blue is dark, to keep it apart from the blue of a match. */
 const COLOURS: Record<string, Vector3Tuple> = { white: [0.8, 0.81, 0.8], red: [0.21, 0.018, 0.022], blue: [0.016, 0.04, 0.12] };
 
-/** state: how far the body is assembled. colour: the recorded one; without it a unit gets one of its own. */
-export interface CarPlace { unit: string; x: number; z: number; lift?: number; model?: string; state?: "painted" | "doors-off"; colour?: string }
+/** state: how far the body is assembled. label: height of its name. colour: the recorded one; without it a unit gets one of its own. */
+export interface CarPlace { unit: string; x: number; z: number; lift?: number; label?: number; model?: string; state?: "welded" | "painted" | "doors-off"; colour?: string }
 
 /** Bodies that move on their skids. A car whose model is not loaded yet is an empty skid. */
 export class Fleet {
   readonly group = new Group();
   /** Changes when a model was added. */
   version = 0;
+  private steel: Material | null = null;
   private parts: { mesh: InstancedMesh; height: number; wears: (car: CarPlace) => boolean }[] = [];
 
   constructor(private skid: Object3D, private units: string[], skidHeight: number) {
@@ -48,21 +49,26 @@ export class Fleet {
     this.move(skid, skidHeight, () => true);
   }
 
-  /** height: where the wheels of a body on its skid would touch the ground. */
+  /** height: where the wheels of a body on its skid would touch the ground. A model without a welded state wears the steel of the first one. */
   add(model: string, car: Object3D, height: number): void {
-    for (const state of ["painted", "doors-off"]) {
-      this.move(stateIn(car, state)!, height, (c) => (c.model ?? "sedan") === model && (c.state ?? "doors-off") === state);
+    const welded = stateIn(car, "welded");
+    if (welded) this.steel ??= meshesIn(welded)[0]!.material as Material;
+    const states: [string, Object3D | undefined, Material?][] = [["painted", stateIn(car, "painted")], ["doors-off", stateIn(car, "doors-off")],
+      welded ? ["welded", welded] : ["welded", this.steel ? stateIn(car, "painted") : undefined, this.steel ?? undefined]];
+    for (const [state, root, steel] of states) {
+      if (root) this.move(root, height, (c) => (c.model ?? "sedan") === model && (c.state ?? "doors-off") === state, steel);
     }
     this.version++;
   }
 
-  private move(root: Object3D, height: number, wears: (car: CarPlace) => boolean): void {
-    for (const { geometry, material } of meshesIn(root)) {
+  private move(root: Object3D, height: number, wears: (car: CarPlace) => boolean, steel?: Material): void {
+    for (const { geometry, material: own } of meshesIn(root)) {
+      const material = steel ?? own;
       const mesh = new InstancedMesh(geometry, material, this.units.length);
       mesh.visible = false;
       mesh.receiveShadow = true;
       // The shell has nearly the whole shadow of a car, and each caster costs a draw call.
-      mesh.castShadow = isPaint(mesh) || root === this.skid;
+      mesh.castShadow = isPaint(mesh) || root === this.skid || material === this.steel;
       this.group.add(mesh);
       this.parts.push({ mesh, height, wears });
     }

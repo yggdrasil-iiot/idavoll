@@ -1,0 +1,49 @@
+#usda 1.0
+(
+    defaultPrim = "PressShop"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def Xform "PressShop"
+{
+    custom uniform string yggdrasil:bindingRuleVersion = "2.1.0"
+    custom uniform string yggdrasil:streamId = "line2"
+    custom uniform string yggdrasil:sceneId = "press-shop"
+    custom uniform string yggdrasil:equipmentHierarchyId = "line2-plant"
+    custom uniform string yggdrasil:authoredRelease:id = "line2-release"
+    custom uniform string yggdrasil:authoredRelease:version = "1.4.0"
+    custom uniform string yggdrasil:authoredRelease:sha256 = "87fe5e4165bb81a591de72db2aed7d1f264589834053f0c9ffd770a5c49d9120"
+
+    def Xform "Guard"
+    {
+        custom uniform string yggdrasil:equipmentInstanceId = "press-cell"
+        double3 xformOp:translate = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Cube "Fence"
+        {
+            double size = 1
+            color3f[] primvars:displayColor = [(0.6, 0.6, 0.6)]
+            double3 xformOp:translate = (0, 1, 1.6)
+            float3 xformOp:scale = (13.5, 2, 6)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+    }
+
+    def Xform "Press1"
+    {
+        custom uniform string yggdrasil:equipmentInstanceId = "press1"
+        double3 xformOp:translate = (0, 0, -1.2)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Cube "Frame"
+        {
+            double size = 1
+            color3f[] primvars:displayColor = [(0.6, 0.6, 0.6)]
+            double3 xformOp:translate = (0, 3.2, 0)
+            float3 xformOp:scale = (5.6, 6.4, 3.3)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+    }
+}

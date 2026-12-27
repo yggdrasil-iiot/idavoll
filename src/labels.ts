@@ -2,14 +2,14 @@
 
 import type { Mark } from "./report";
 
-/** x, y: the centre in pixels. depth: distance from the camera in metres. */
-export interface Label { mark: Mark; selected: boolean; x: number; y: number; width: number; height: number; depth: number }
+/** busy: 1 for a machine at work, 2 for a car, while the whole plant is shown. x, y: the centre in pixels. depth: distance from the camera in metres. */
+export interface Label { mark: Mark; selected: boolean; busy?: number; x: number; y: number; width: number; height: number; depth: number }
 
 export const MOST_LABELS = 12;
 const URGENT: Partial<Record<Mark, number>> = { problem: 1, unknown: 2 };
-const rank = (l: Label) => (l.selected ? 0 : (URGENT[l.mark] ?? 3));
+const rank = (l: Label) => (l.selected ? 0 : (URGENT[l.mark] ?? 5 - (l.busy ?? 0)));
 
-/** The indices to show: what needs attention first, then the nearest, never two on top of each other. */
+/** The indices to show: what needs attention first, then what is busy, then the nearest, never two on top of each other. */
 export function fitting(labels: Label[], width: number, height: number, most = MOST_LABELS): Set<number> {
   const shown = new Set<number>();
   const order = labels.map((label, i) => ({ label, i })).sort((a, b) => rank(a.label) - rank(b.label) || a.label.depth - b.label.depth);

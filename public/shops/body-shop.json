@@ -1,0 +1,61 @@
+{
+  "kind": "idavoll-scene",
+  "formatVersion": 2,
+  "glbSha256": "34b6f85c6d5c9a24bde118e2d3c46de77d9a70757c068ba70f69bf9adf75b604",
+  "bindings": [
+    {
+      "sceneId": "body-shop",
+      "layerSha256": "8562c917af50caa7ed27711ac27fecc4400c48d2b55111b2497f00020e20b437",
+      "equipment": [
+        {
+          "equipmentInstanceId": "weld-cell",
+          "primPath": "/BodyShop/Cell"
+        },
+        {
+          "equipmentInstanceId": "weld-robot1",
+          "primPath": "/BodyShop/Robot1"
+        },
+        {
+          "equipmentInstanceId": "weld-robot2",
+          "primPath": "/BodyShop/Robot2"
+        },
+        {
+          "equipmentInstanceId": "weld-robot3",
+          "primPath": "/BodyShop/Robot3"
+        },
+        {
+          "equipmentInstanceId": "weld-robot4",
+          "primPath": "/BodyShop/Robot4"
+        }
+      ]
+    }
+  ],
+  "bodies": [
+    {
+      "state": "welded",
+      "position": [
+        -10.0,
+        0.589,
+        0
+      ],
+      "color": [
+        0.62,
+        0.63,
+        0.62
+      ]
+    },
+    {
+      "state": "welded",
+      "position": [
+        10.0,
+        0.589,
+        0
+      ],
+      "color": [
+        0.62,
+        0.63,
+        0.62
+      ]
+    }
+  ]
+}

@@ -48,6 +48,10 @@ MATERIALS: dict[str, dict] = {
     "RobotJoint": {"diffuseColor": (0.13, 0.14, 0.145), "roughness": 0.38, "metallic": 0.2},
     "Deck": {"diffuseColor": (0.24, 0.25, 0.25), "roughness": 0.45, "metallic": 0.55},
     "Duct": {"diffuseColor": (0.5, 0.52, 0.53), "roughness": 0.38, "metallic": 0.75},
+    "Copper": {"diffuseColor": (0.62, 0.25, 0.11), "roughness": 0.3, "metallic": 0.9},
+    "Panel": {"diffuseColor": (0.5, 0.52, 0.53), "roughness": 0.3, "metallic": 0.8},
+    "PressBody": {"diffuseColor": (0.09, 0.16, 0.15), "roughness": 0.45, "metallic": 0.1},
+    "Glass": {"diffuseColor": (0.55, 0.65, 0.68), "roughness": 0.1, "metallic": 0.0, "opacity": 0.18},
 }
 
 LEFT, RIGHT, BACK, FRONT, EAVES = -42.0, 30.0, -14.0, 12.0, 7.4
@@ -66,7 +70,7 @@ PLACEHOLDERS = ["/World/Building/Floor", "/World/Building/Conveyor",
                 "/Pbs/Exit/Track", *(f"/Pbs/Lane{n}/Bed" for n in (1, 2, 3, 4)), "/Pbs/Lift1/Frame", "/Pbs/Lift1/Bed"]
 
 
-def _marks(x0: float, x1: float, z: float, width: float = 0.12) -> Shape:
+def marks(x0: float, x1: float, z: float, width: float = 0.12) -> Shape:
     return plate(x1 - x0, width).at((x0 + x1) / 2, 0, z)
 
 
@@ -77,8 +81,8 @@ def _floor() -> dict[str, Shape]:
         "Concrete": plate(LENGTH, DEPTH).at(MID, 0, (BACK + FRONT) / 2),
         "LineBay": plate(length, 8.6).at(middle, 0.004, 0),
         "Walkway": plate(LENGTH, 1.8).at(MID, 0.004, walk) + plate(LENGTH, 1.8).at(MID, 0.004, -walk),
-        "MarkYellow": union([_marks(LEFT, RIGHT, s * walk + e, 0.1) for s in (-1, 1) for e in (-0.95, 0.95)]
-                            + [_marks(*LINE, z) for z in (-4.3, 4.3)]
+        "MarkYellow": union([marks(LEFT, RIGHT, s * walk + e, 0.1) for s in (-1, 1) for e in (-0.95, 0.95)]
+                            + [marks(*LINE, z) for z in (-4.3, 4.3)]
                             + [plate(0.1, 8.6).at(x, 0, 0) for x in LINE]).at(y=0.008),
         "MarkWhite": (lettering("LINE 2", 1.5).at(-1.5, 0, 8.6) + lettering("PBS", 2.2).at(-27, 0, 9.2)
                       + union(lettering(str(i + 1), 0.9).at(x - 2.6, 0, 3.6) for i, x in enumerate((-6.5, 0, 6.5)))
@@ -87,42 +91,51 @@ def _floor() -> dict[str, Shape]:
     }
 
 
-def _wall(length: float) -> dict[str, Shape]:
+def wall(length: float, height: float = 8.2) -> dict[str, Shape]:
     """Faces +z, standing on the floor: plinth, ribbed cladding, a band of windows, cladding again."""
+    top = round(height - 6.3, 4)
     ribs = int(length / 0.75)
     step = length / ribs
     return {
         "Plinth": box(length, 1.0, 0.24, 0.01),
-        "Cladding": (box(length, 3.4, 0.1, 0).at(y=1.0) + box(length, 1.9, 0.1, 0).at(y=6.3)
+        "Cladding": (box(length, 3.4, 0.1, 0).at(y=1.0) + box(length, top, 0.1, 0).at(y=6.3)
                      + union(box(0.12, h, 0.05, 0.015).at(-length / 2 + step * (i + 0.5), y, 0.07)
-                             for i in range(ribs) for y, h in ((1.0, 3.4), (6.3, 1.9)))),
+                             for i in range(ribs) for y, h in ((1.0, 3.4), (6.3, top)))),
         "Daylight": box(length, 1.9, 0.02, 0).at(y=4.4),
         "Structure": (box(length, 0.09, 0.16, 0.01).at(y=4.36) + box(length, 0.09, 0.16, 0.01).at(y=6.25)
                       + union(box(0.06, 1.9, 0.1, 0.01).at(-length / 2 + step * 2 * i, 4.4, 0.03) for i in range(ribs // 2 + 1))),
     }
 
 
-def _truss() -> Shape:
-    """Spans the hall along z, from the back columns to the open front."""
-    panels, height = 13, 1.05
-    step = DEPTH / panels
-    zs = [-DEPTH / 2 + step * i for i in range(panels + 1)]
-    chords = beam(DEPTH, 0.16, 0.16).turn("y", 90) + beam(DEPTH, 0.16, 0.16).turn("y", 90).at(y=height)
+def truss(depth: float) -> Shape:
+    """Spans a building along z, from the back columns to the open front."""
+    panels, height = int(depth / 2), 1.05
+    step = depth / panels
+    zs = [-depth / 2 + step * i for i in range(panels + 1)]
+    chords = beam(depth, 0.16, 0.16).turn("y", 90) + beam(depth, 0.16, 0.16).turn("y", 90).at(y=height)
     posts = union(box(0.07, height, 0.07, 0.006).at(0, 0.1, z) for z in zs)
     braces = union(rod((0, 0.14 if i % 2 else height, zs[i]), (0, height if i % 2 else 0.14, zs[i + 1]), 0.032, 8)
                    for i in range(panels))
     return chords + posts + braces
 
 
+def column(eaves: float) -> dict[str, Shape]:
+    return {"Structure": beam(eaves, 0.32, 0.3).turn("z", 90).at(0.16, eaves / 2) + box(0.55, 0.03, 0.5, 0.004),
+            "MarkYellow": box(0.36, 1.1, 0.34, 0.02).at(y=0.03)}
+
+
+def purlin(length: float) -> dict[str, Shape]:
+    return {"Structure": beam(length, 0.14, 0.09, 0.01, 0.012)}
+
+
 KIT: dict[str, dict[str, Shape]] = {
     "Floor": _floor(),
-    "BackWall": _wall(LENGTH),
-    "EndWall": _wall(DEPTH),
+    "BackWall": wall(LENGTH),
+    "EndWall": wall(DEPTH),
     "Roof": {"RoofSheet": plate(LENGTH, DEPTH).turn("x", 180)},
-    "Column": {"Structure": beam(EAVES, 0.32, 0.3).turn("z", 90).at(0.16, EAVES / 2) + box(0.55, 0.03, 0.5, 0.004),
-               "MarkYellow": box(0.36, 1.1, 0.34, 0.02).at(y=0.03)},
-    "Truss": {"Structure": _truss()},
-    "Purlin": {"Structure": beam(LENGTH, 0.14, 0.09, 0.01, 0.012)},
+    "Column": column(EAVES),
+    "Truss": {"Structure": truss(DEPTH)},
+    "Purlin": purlin(LENGTH),
     "Luminaire": {"Housing": box(1.5, 0.07, 0.2, 0.012) + rod((-0.6, 0.07, 0), (-0.6, 0.62, 0), 0.006, 6)
                   + rod((0.6, 0.07, 0), (0.6, 0.62, 0), 0.006, 6),
                   "Lamp": box(1.44, 0.03, 0.15, 0.01).at(y=-0.022)},
@@ -190,6 +203,8 @@ def _line():
             yield "FencePanel", HALL, (x, 0, z), 90
         for z in (-2.3, 2.6):
             yield "LightCurtain", HALL, (x, 0, z), 90
+    # Where finished cars are looked at. It is scenery: no record has a place here yet.
+    yield "LightTunnel", HALL, (23.6, 0, 0), 0
     for x in (22.2, 23.3, 24.4):
         yield "Cabinet", HALL, (x, 0, -3.4), 0
     yield "OperatorPanel", HALL, (11.2, 0, 3.5), 0

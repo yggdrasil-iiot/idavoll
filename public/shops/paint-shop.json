@@ -1,0 +1,49 @@
+{
+  "kind": "idavoll-scene",
+  "formatVersion": 2,
+  "glbSha256": "fe150201eb05d76f4505184f30bf57e200d7752f6f5ca46bb37f669d6eb799ab",
+  "bindings": [
+    {
+      "sceneId": "paint-shop",
+      "layerSha256": "e2efee7fe583f822cc6659a56eac7e678e0c060d3c7a108d9ba6e39b3e5d2dfe",
+      "equipment": [
+        {
+          "equipmentInstanceId": "paint-booth",
+          "primPath": "/PaintShop/Booth"
+        },
+        {
+          "equipmentInstanceId": "paint-oven",
+          "primPath": "/PaintShop/Oven"
+        }
+      ]
+    }
+  ],
+  "bodies": [
+    {
+      "state": "welded",
+      "position": [
+        -15.0,
+        0.589,
+        0
+      ],
+      "color": [
+        0.62,
+        0.63,
+        0.62
+      ]
+    },
+    {
+      "state": "painted",
+      "position": [
+        15.0,
+        0.589,
+        0
+      ],
+      "color": [
+        0.3,
+        0.32,
+        0.33
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1685 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def "World"
+{
+    def "Hall"
+    {
+        def Xform "Floor_001" (
+            instanceable = true
+            prepend references = @./kit/Floor.usda@
+        )
+        {
+            double3 xformOp:translate = (0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "BackWall_001" (
+            instanceable = true
+            prepend references = @./kit/BackWall.usda@
+        )
+        {
+            double3 xformOp:translate = (0, 0, -10.1)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "EndWall_001" (
+            instanceable = true
+            prepend references = @./kit/EndWall.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (-18.1, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "EndWall_002" (
+            instanceable = true
+            prepend references = @./kit/EndWall.usda@
+        )
+        {
+            float xformOp:rotateY = -90
+            double3 xformOp:translate = (18.1, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "Roof_001" (
+            instanceable = true
+            prepend references = @./kit/Roof.usda@
+        )
+        {
+            double3 xformOp:translate = (0, 8.780000000000001, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Column_001" (
+            instanceable = true
+            prepend references = @./kit/Column.usda@
+        )
+        {
+            double3 xformOp:translate = (-18, 0, -9.7)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Truss_001" (
+            instanceable = true
+            prepend references = @./kit/Truss.usda@
+        )
+        {
+            double3 xformOp:translate = (-18, 7.4, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Column_002" (
+            instanceable = true
+            prepend references = @./kit/Column.usda@
+        )
+        {
+            double3 xformOp:translate = (-12, 0, -9.7)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Truss_002" (
+            instanceable = true
+            prepend references = @./kit/Truss.usda@
+        )
+        {
+            double3 xformOp:translate = (-12, 7.4, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Column_003" (
+            instanceable = true
+            prepend references = @./kit/Column.usda@
+        )
+        {
+            double3 xformOp:translate = (-6, 0, -9.7)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Truss_003" (
+            instanceable = true
+            prepend references = @./kit/Truss.usda@
+        )
+        {
+            double3 xformOp:translate = (-6, 7.4, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Column_004" (
+            instanceable = true
+            prepend references = @./kit/Column.usda@
+        )
+        {
+            double3 xformOp:translate = (0, 0, -9.7)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Truss_004" (
+            instanceable = true
+            prepend references = @./kit/Truss.usda@
+        )
+        {
+            double3 xformOp:translate = (0, 7.4, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Column_005" (
+            instanceable = true
+            prepend references = @./kit/Column.usda@
+        )
+        {
+            double3 xformOp:translate = (6, 0, -9.7)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Truss_005" (
+            instanceable = true
+            prepend references = @./kit/Truss.usda@
+        )
+        {
+            double3 xformOp:translate = (6, 7.4, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Column_006" (
+            instanceable = true
+            prepend references = @./kit/Column.usda@
+        )
+        {
+            double3 xformOp:translate = (12, 0, -9.7)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Truss_006" (
+            instanceable = true
+            prepend references = @./kit/Truss.usda@
+        )
+        {
+            double3 xformOp:translate = (12, 7.4, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Column_007" (
+            instanceable = true
+            prepend references = @./kit/Column.usda@
+        )
+        {
+            double3 xformOp:translate = (18, 0, -9.7)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Truss_007" (
+            instanceable = true
+            prepend references = @./kit/Truss.usda@
+        )
+        {
+            double3 xformOp:translate = (18, 7.4, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Purlin_001" (
+            instanceable = true
+            prepend references = @./kit/Purlin.usda@
+        )
+        {
+            double3 xformOp:translate = (0, 8.620000000000001, -9.6)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Purlin_002" (
+            instanceable = true
+            prepend references = @./kit/Purlin.usda@
+        )
+        {
+            double3 xformOp:translate = (0, 8.620000000000001, -6.857142857142857)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Purlin_003" (
+            instanceable = true
+            prepend references = @./kit/Purlin.usda@
+        )
+        {
+            double3 xformOp:translate = (0, 8.620000000000001, -4.114285714285714)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Purlin_004" (
+            instanceable = true
+            prepend references = @./kit/Purlin.usda@
+        )
+        {
+            double3 xformOp:translate = (0, 8.620000000000001, -1.3714285714285719)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Purlin_005" (
+            instanceable = true
+            prepend references = @./kit/Purlin.usda@
+        )
+        {
+            double3 xformOp:translate = (0, 8.620000000000001, 1.3714285714285719)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Purlin_006" (
+            instanceable = true
+            prepend references = @./kit/Purlin.usda@
+        )
+        {
+            double3 xformOp:translate = (0, 8.620000000000001, 4.114285714285714)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Purlin_007" (
+            instanceable = true
+            prepend references = @./kit/Purlin.usda@
+        )
+        {
+            double3 xformOp:translate = (0, 8.620000000000001, 6.857142857142856)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Purlin_008" (
+            instanceable = true
+            prepend references = @./kit/Purlin.usda@
+        )
+        {
+            double3 xformOp:translate = (0, 8.620000000000001, 9.6)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_001" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (-16, 6.78, -8)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_002" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (-16, 6.78, -4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_003" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (-16, 6.78, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_004" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (-16, 6.78, 4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_005" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (-16, 6.78, 8)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_006" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (-12, 6.78, -8)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_007" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (-12, 6.78, -4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_008" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (-12, 6.78, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_009" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (-12, 6.78, 4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_010" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (-12, 6.78, 8)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_011" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (-8, 6.78, -8)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_012" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (-8, 6.78, -4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_013" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (-8, 6.78, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_014" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (-8, 6.78, 4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_015" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (-8, 6.78, 8)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_016" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (-4, 6.78, -8)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_017" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (-4, 6.78, -4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_018" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (-4, 6.78, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_019" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (-4, 6.78, 4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_020" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (-4, 6.78, 8)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_021" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (0, 6.78, -8)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_022" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (0, 6.78, -4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_023" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (0, 6.78, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_024" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (0, 6.78, 4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_025" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (0, 6.78, 8)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_026" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (4, 6.78, -8)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_027" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (4, 6.78, -4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_028" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (4, 6.78, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_029" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (4, 6.78, 4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_030" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (4, 6.78, 8)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_031" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (8, 6.78, -8)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_032" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (8, 6.78, -4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_033" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (8, 6.78, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_034" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (8, 6.78, 4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_035" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (8, 6.78, 8)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_036" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (12, 6.78, -8)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_037" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (12, 6.78, -4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_038" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (12, 6.78, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_039" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (12, 6.78, 4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_040" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (12, 6.78, 8)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_041" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (16, 6.78, -8)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_042" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (16, 6.78, -4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_043" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (16, 6.78, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_044" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (16, 6.78, 4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Luminaire_045" (
+            instanceable = true
+            prepend references = @../../hall/kit/Luminaire.usda@
+        )
+        {
+            double3 xformOp:translate = (16, 6.78, 8)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Extinguisher_001" (
+            instanceable = true
+            prepend references = @../../hall/kit/Extinguisher.usda@
+        )
+        {
+            double3 xformOp:translate = (-17.3, 0.35, -9.83)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Extinguisher_002" (
+            instanceable = true
+            prepend references = @../../hall/kit/Extinguisher.usda@
+        )
+        {
+            double3 xformOp:translate = (-11.3, 0.35, -9.83)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Extinguisher_003" (
+            instanceable = true
+            prepend references = @../../hall/kit/Extinguisher.usda@
+        )
+        {
+            double3 xformOp:translate = (-5.3, 0.35, -9.83)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Extinguisher_004" (
+            instanceable = true
+            prepend references = @../../hall/kit/Extinguisher.usda@
+        )
+        {
+            double3 xformOp:translate = (0.7, 0.35, -9.83)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Extinguisher_005" (
+            instanceable = true
+            prepend references = @../../hall/kit/Extinguisher.usda@
+        )
+        {
+            double3 xformOp:translate = (6.7, 0.35, -9.83)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Extinguisher_006" (
+            instanceable = true
+            prepend references = @../../hall/kit/Extinguisher.usda@
+        )
+        {
+            double3 xformOp:translate = (12.7, 0.35, -9.83)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "LineFixture_001" (
+            instanceable = true
+            prepend references = @./kit/LineFixture.usda@
+        )
+        {
+            double3 xformOp:translate = (-10, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "LineRobotHigh_001" (
+            instanceable = true
+            prepend references = @./kit/LineRobotHigh.usda@
+        )
+        {
+            float xformOp:rotateY = 180
+            double3 xformOp:translate = (-11.25, 0, 2.7)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "LineRobot_001" (
+            instanceable = true
+            prepend references = @./kit/LineRobot.usda@
+        )
+        {
+            float xformOp:rotateY = 180
+            double3 xformOp:translate = (-8.75, 0, 2.7)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "LineRobot_002" (
+            instanceable = true
+            prepend references = @./kit/LineRobot.usda@
+        )
+        {
+            double3 xformOp:translate = (-11.25, 0, -2.7)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "LineRobotHigh_002" (
+            instanceable = true
+            prepend references = @./kit/LineRobotHigh.usda@
+        )
+        {
+            double3 xformOp:translate = (-8.75, 0, -2.7)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "FencePanel_001" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            double3 xformOp:translate = (-13, 0, -4.4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "FencePanel_002" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            double3 xformOp:translate = (-11.5, 0, -4.4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "FencePanel_003" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            double3 xformOp:translate = (-10, 0, -4.4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "FencePanel_004" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            double3 xformOp:translate = (-8.5, 0, -4.4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "FencePanel_005" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            double3 xformOp:translate = (-7, 0, -4.4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "LineFixture_002" (
+            instanceable = true
+            prepend references = @./kit/LineFixture.usda@
+        )
+        {
+            double3 xformOp:translate = (10, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "LineRobotHigh_003" (
+            instanceable = true
+            prepend references = @./kit/LineRobotHigh.usda@
+        )
+        {
+            float xformOp:rotateY = 180
+            double3 xformOp:translate = (8.75, 0, 2.7)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "LineRobot_003" (
+            instanceable = true
+            prepend references = @./kit/LineRobot.usda@
+        )
+        {
+            float xformOp:rotateY = 180
+            double3 xformOp:translate = (11.25, 0, 2.7)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "LineRobot_004" (
+            instanceable = true
+            prepend references = @./kit/LineRobot.usda@
+        )
+        {
+            double3 xformOp:translate = (8.75, 0, -2.7)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "LineRobotHigh_004" (
+            instanceable = true
+            prepend references = @./kit/LineRobotHigh.usda@
+        )
+        {
+            double3 xformOp:translate = (11.25, 0, -2.7)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "FencePanel_006" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            double3 xformOp:translate = (7, 0, -4.4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "FencePanel_007" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            double3 xformOp:translate = (8.5, 0, -4.4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "FencePanel_008" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            double3 xformOp:translate = (10, 0, -4.4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "FencePanel_009" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            double3 xformOp:translate = (11.5, 0, -4.4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "FencePanel_010" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            double3 xformOp:translate = (13, 0, -4.4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "LineRobotHigh_005" (
+            instanceable = true
+            prepend references = @./kit/LineRobotHigh.usda@
+        )
+        {
+            double3 xformOp:translate = (-5, 0, -8.2)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "PanelRack_001" (
+            instanceable = true
+            prepend references = @./kit/PanelRack.usda@
+        )
+        {
+            double3 xformOp:translate = (-7.6, 0, -7.6)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "PanelRack_002" (
+            instanceable = true
+            prepend references = @./kit/PanelRack.usda@
+        )
+        {
+            double3 xformOp:translate = (-2.4, 0, -7.6)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "LineRobotHigh_006" (
+            instanceable = true
+            prepend references = @./kit/LineRobotHigh.usda@
+        )
+        {
+            double3 xformOp:translate = (5, 0, -8.2)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "PanelRack_003" (
+            instanceable = true
+            prepend references = @./kit/PanelRack.usda@
+        )
+        {
+            double3 xformOp:translate = (2.4, 0, -7.6)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "PanelRack_004" (
+            instanceable = true
+            prepend references = @./kit/PanelRack.usda@
+        )
+        {
+            double3 xformOp:translate = (7.6, 0, -7.6)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "WeldController_001" (
+            instanceable = true
+            prepend references = @./kit/WeldController.usda@
+        )
+        {
+            float xformOp:rotateY = 180
+            double3 xformOp:translate = (-12.1, 0, -5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "WeldController_002" (
+            instanceable = true
+            prepend references = @./kit/WeldController.usda@
+        )
+        {
+            float xformOp:rotateY = 180
+            double3 xformOp:translate = (-11.35, 0, -5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "WeldController_003" (
+            instanceable = true
+            prepend references = @./kit/WeldController.usda@
+        )
+        {
+            float xformOp:rotateY = 180
+            double3 xformOp:translate = (-8.65, 0, -5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "WeldController_004" (
+            instanceable = true
+            prepend references = @./kit/WeldController.usda@
+        )
+        {
+            float xformOp:rotateY = 180
+            double3 xformOp:translate = (-7.9, 0, -5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "OperatorPanel_001" (
+            instanceable = true
+            prepend references = @../../hall/kit/OperatorPanel.usda@
+        )
+        {
+            double3 xformOp:translate = (-6.7, 0, 3.6)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "LightCurtain_001" (
+            instanceable = true
+            prepend references = @../../hall/kit/LightCurtain.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (-14.05, 0, -3.6)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "LightCurtain_002" (
+            instanceable = true
+            prepend references = @../../hall/kit/LightCurtain.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (-14.05, 0, 3.6)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "LightCurtain_003" (
+            instanceable = true
+            prepend references = @../../hall/kit/LightCurtain.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (-5.95, 0, -3.6)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "LightCurtain_004" (
+            instanceable = true
+            prepend references = @../../hall/kit/LightCurtain.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (-5.95, 0, 3.6)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "WeldController_005" (
+            instanceable = true
+            prepend references = @./kit/WeldController.usda@
+        )
+        {
+            float xformOp:rotateY = 180
+            double3 xformOp:translate = (-2.1, 0, -5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "WeldController_006" (
+            instanceable = true
+            prepend references = @./kit/WeldController.usda@
+        )
+        {
+            float xformOp:rotateY = 180
+            double3 xformOp:translate = (-1.35, 0, -5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "WeldController_007" (
+            instanceable = true
+            prepend references = @./kit/WeldController.usda@
+        )
+        {
+            float xformOp:rotateY = 180
+            double3 xformOp:translate = (1.35, 0, -5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "WeldController_008" (
+            instanceable = true
+            prepend references = @./kit/WeldController.usda@
+        )
+        {
+            float xformOp:rotateY = 180
+            double3 xformOp:translate = (2.1, 0, -5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "OperatorPanel_002" (
+            instanceable = true
+            prepend references = @../../hall/kit/OperatorPanel.usda@
+        )
+        {
+            double3 xformOp:translate = (3.3, 0, 3.6)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "LightCurtain_005" (
+            instanceable = true
+            prepend references = @../../hall/kit/LightCurtain.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (-4.05, 0, -3.6)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "LightCurtain_006" (
+            instanceable = true
+            prepend references = @../../hall/kit/LightCurtain.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (-4.05, 0, 3.6)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "LightCurtain_007" (
+            instanceable = true
+            prepend references = @../../hall/kit/LightCurtain.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (4.05, 0, -3.6)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "LightCurtain_008" (
+            instanceable = true
+            prepend references = @../../hall/kit/LightCurtain.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (4.05, 0, 3.6)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "WeldController_009" (
+            instanceable = true
+            prepend references = @./kit/WeldController.usda@
+        )
+        {
+            float xformOp:rotateY = 180
+            double3 xformOp:translate = (7.9, 0, -5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "WeldController_010" (
+            instanceable = true
+            prepend references = @./kit/WeldController.usda@
+        )
+        {
+            float xformOp:rotateY = 180
+            double3 xformOp:translate = (8.65, 0, -5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "WeldController_011" (
+            instanceable = true
+            prepend references = @./kit/WeldController.usda@
+        )
+        {
+            float xformOp:rotateY = 180
+            double3 xformOp:translate = (11.35, 0, -5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "WeldController_012" (
+            instanceable = true
+            prepend references = @./kit/WeldController.usda@
+        )
+        {
+            float xformOp:rotateY = 180
+            double3 xformOp:translate = (12.1, 0, -5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "OperatorPanel_003" (
+            instanceable = true
+            prepend references = @../../hall/kit/OperatorPanel.usda@
+        )
+        {
+            double3 xformOp:translate = (13.3, 0, 3.6)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "LightCurtain_009" (
+            instanceable = true
+            prepend references = @../../hall/kit/LightCurtain.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (5.95, 0, -3.6)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "LightCurtain_010" (
+            instanceable = true
+            prepend references = @../../hall/kit/LightCurtain.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (5.95, 0, 3.6)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "LightCurtain_011" (
+            instanceable = true
+            prepend references = @../../hall/kit/LightCurtain.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (14.05, 0, -3.6)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "LightCurtain_012" (
+            instanceable = true
+            prepend references = @../../hall/kit/LightCurtain.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (14.05, 0, 3.6)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "RollerBed_001" (
+            instanceable = true
+            prepend references = @../../hall/kit/RollerBed.usda@
+        )
+        {
+            double3 xformOp:translate = (-14.9, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "RollerBed_002" (
+            instanceable = true
+            prepend references = @../../hall/kit/RollerBed.usda@
+        )
+        {
+            double3 xformOp:translate = (-10, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "RollerBed_003" (
+            instanceable = true
+            prepend references = @../../hall/kit/RollerBed.usda@
+        )
+        {
+            double3 xformOp:translate = (-5, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "RollerBed_004" (
+            instanceable = true
+            prepend references = @../../hall/kit/RollerBed.usda@
+        )
+        {
+            double3 xformOp:translate = (0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "RollerBed_005" (
+            instanceable = true
+            prepend references = @../../hall/kit/RollerBed.usda@
+        )
+        {
+            double3 xformOp:translate = (5, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "RollerBed_006" (
+            instanceable = true
+            prepend references = @../../hall/kit/RollerBed.usda@
+        )
+        {
+            double3 xformOp:translate = (10, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "RollerBed_007" (
+            instanceable = true
+            prepend references = @../../hall/kit/RollerBed.usda@
+        )
+        {
+            double3 xformOp:translate = (14.9, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Skid_001" (
+            instanceable = true
+            prepend references = @../../hall/kit/Skid.usda@
+        )
+        {
+            double3 xformOp:translate = (-10, 0.44, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Skid_002" (
+            instanceable = true
+            prepend references = @../../hall/kit/Skid.usda@
+        )
+        {
+            double3 xformOp:translate = (10, 0.44, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "CableTray_001" (
+            instanceable = true
+            prepend references = @../../hall/kit/CableTray.usda@
+        )
+        {
+            double3 xformOp:translate = (-15, 5.4, -4.9)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "CableTray_002" (
+            instanceable = true
+            prepend references = @../../hall/kit/CableTray.usda@
+        )
+        {
+            double3 xformOp:translate = (-9, 5.4, -4.9)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "CableTray_003" (
+            instanceable = true
+            prepend references = @../../hall/kit/CableTray.usda@
+        )
+        {
+            double3 xformOp:translate = (-3, 5.4, -4.9)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "CableTray_004" (
+            instanceable = true
+            prepend references = @../../hall/kit/CableTray.usda@
+        )
+        {
+            double3 xformOp:translate = (3, 5.4, -4.9)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "CableTray_005" (
+            instanceable = true
+            prepend references = @../../hall/kit/CableTray.usda@
+        )
+        {
+            double3 xformOp:translate = (9, 5.4, -4.9)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "CableTray_006" (
+            instanceable = true
+            prepend references = @../../hall/kit/CableTray.usda@
+        )
+        {
+            double3 xformOp:translate = (15, 5.4, -4.9)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Skid_003" (
+            instanceable = true
+            prepend references = @../../hall/kit/Skid.usda@
+        )
+        {
+            double3 xformOp:translate = (14.9, 0.44, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Skid_004" (
+            instanceable = true
+            prepend references = @../../hall/kit/Skid.usda@
+        )
+        {
+            double3 xformOp:translate = (14.9, 0.73, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Skid_005" (
+            instanceable = true
+            prepend references = @../../hall/kit/Skid.usda@
+        )
+        {
+            double3 xformOp:translate = (14.9, 1.02, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Skid_006" (
+            instanceable = true
+            prepend references = @../../hall/kit/Skid.usda@
+        )
+        {
+            double3 xformOp:translate = (14.9, 1.31, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "FlowRack_001" (
+            instanceable = true
+            prepend references = @../../hall/kit/FlowRack.usda@
+        )
+        {
+            float xformOp:rotateY = 180
+            double3 xformOp:translate = (-15.5, 0, 8.9)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "FlowRack_002" (
+            instanceable = true
+            prepend references = @../../hall/kit/FlowRack.usda@
+        )
+        {
+            float xformOp:rotateY = 180
+            double3 xformOp:translate = (-13.4, 0, 8.9)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "FlowRack_003" (
+            instanceable = true
+            prepend references = @../../hall/kit/FlowRack.usda@
+        )
+        {
+            float xformOp:rotateY = 180
+            double3 xformOp:translate = (-11.3, 0, 8.9)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "FlowRack_004" (
+            instanceable = true
+            prepend references = @../../hall/kit/FlowRack.usda@
+        )
+        {
+            float xformOp:rotateY = 180
+            double3 xformOp:translate = (-9.2, 0, 8.9)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "FlowRack_005" (
+            instanceable = true
+            prepend references = @../../hall/kit/FlowRack.usda@
+        )
+        {
+            float xformOp:rotateY = 180
+            double3 xformOp:translate = (-7.1, 0, 8.9)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "PanelRack_005" (
+            instanceable = true
+            prepend references = @./kit/PanelRack.usda@
+        )
+        {
+            double3 xformOp:translate = (3, 0, 8.8)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "PanelRack_006" (
+            instanceable = true
+            prepend references = @./kit/PanelRack.usda@
+        )
+        {
+            double3 xformOp:translate = (5.7, 0, 8.8)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "PanelRack_007" (
+            instanceable = true
+            prepend references = @./kit/PanelRack.usda@
+        )
+        {
+            double3 xformOp:translate = (8.4, 0, 8.8)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "ToolCart_001" (
+            instanceable = true
+            prepend references = @../../hall/kit/ToolCart.usda@
+        )
+        {
+            double3 xformOp:translate = (11.4, 0, 8.7)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Workbench_001" (
+            instanceable = true
+            prepend references = @../../hall/kit/Workbench.usda@
+        )
+        {
+            float xformOp:rotateY = 180
+            double3 xformOp:translate = (13.7, 0, 8.7)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "Tugger_001" (
+            instanceable = true
+            prepend references = @../../hall/kit/Tugger.usda@
+        )
+        {
+            double3 xformOp:translate = (-6.6, 0, 6.6)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Dolly_001" (
+            instanceable = true
+            prepend references = @../../hall/kit/Dolly.usda@
+        )
+        {
+            double3 xformOp:translate = (-8.4, 0, 6.6)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Dolly_002" (
+            instanceable = true
+            prepend references = @../../hall/kit/Dolly.usda@
+        )
+        {
+            double3 xformOp:translate = (-10.05, 0, 6.6)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Bollard_001" (
+            instanceable = true
+            prepend references = @../../hall/kit/Bollard.usda@
+        )
+        {
+            double3 xformOp:translate = (-17.2, 0, -4.6)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Bollard_002" (
+            instanceable = true
+            prepend references = @../../hall/kit/Bollard.usda@
+        )
+        {
+            double3 xformOp:translate = (-17.2, 0, 4.6)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Bollard_003" (
+            instanceable = true
+            prepend references = @../../hall/kit/Bollard.usda@
+        )
+        {
+            double3 xformOp:translate = (17.2, 0, -4.6)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "Bollard_004" (
+            instanceable = true
+            prepend references = @../../hall/kit/Bollard.usda@
+        )
+        {
+            double3 xformOp:translate = (17.2, 0, 4.6)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+    }
+}
+
+def "BodyShop"
+{
+    def "Cell"
+    {
+        over "Fixture"
+        {
+            uniform token purpose = "proxy"
+        }
+
+        def Xform "WeldFixture_001" (
+            instanceable = false
+            prepend references = @./kit/WeldFixture.usda@
+        )
+        {
+            double3 xformOp:translate = (0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "FencePanel_001" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            double3 xformOp:translate = (-3, 0, -4.4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "FencePanel_002" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            double3 xformOp:translate = (-1.5, 0, -4.4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "FencePanel_003" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            double3 xformOp:translate = (0, 0, -4.4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "FencePanel_004" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            double3 xformOp:translate = (1.5, 0, -4.4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "FencePanel_005" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            double3 xformOp:translate = (3, 0, -4.4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+    }
+
+    def "Robot1"
+    {
+        over "Arm"
+        {
+            uniform token purpose = "proxy"
+        }
+
+        def Xform "WeldRobot_001" (
+            instanceable = false
+            prepend references = @./kit/WeldRobot.usda@
+        )
+        {
+            double3 xformOp:translate = (0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+    }
+
+    def "Robot2"
+    {
+        over "Arm"
+        {
+            uniform token purpose = "proxy"
+        }
+
+        def Xform "WeldRobot_001" (
+            instanceable = false
+            prepend references = @./kit/WeldRobot.usda@
+        )
+        {
+            double3 xformOp:translate = (0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+    }
+
+    def "Robot3"
+    {
+        over "Arm"
+        {
+            uniform token purpose = "proxy"
+        }
+
+        def Xform "WeldRobot_001" (
+            instanceable = false
+            prepend references = @./kit/WeldRobot.usda@
+        )
+        {
+            double3 xformOp:translate = (0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+    }
+
+    def "Robot4"
+    {
+        over "Arm"
+        {
+            uniform token purpose = "proxy"
+        }
+
+        def Xform "WeldRobot_001" (
+            instanceable = false
+            prepend references = @./kit/WeldRobot.usda@
+        )
+        {
+            double3 xformOp:translate = (0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+    }
+}
+

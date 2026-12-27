@@ -15,6 +15,10 @@ export interface Permit { orderId: string; equipment: string; joiningProcessId: 
 export interface Reading { running: boolean; torque: number; unitId: string; selected: string; selections: number }
 /** What was built and painted. A part that the record does not tell is left out. */
 export interface Body { model?: string; colour?: string }
+/** Work with a place and a start. used and made name coils, panels, lots, batches of paint and bodies. */
+export interface Work { station: string; from: number; to: number; used: string[]; made: string[]; colour?: string }
+/** A time in which a robot reported that it was running. */
+export interface Run { device: string; from: number; to: number }
 /** Where an event comes from in the record. */
 export interface Origin { file: string; line: number }
 interface Base { subject: string; at: number; known: number; origin: Origin }
@@ -28,6 +32,8 @@ export type ReplayEvent = Base & (
   | { kind: "command.recorded"; data: Answer }
   | { kind: "body.built"; data: { model: string } }
   | { kind: "body.painted"; data: { colour: string } }
+  | { kind: "work.recorded"; data: { station: string; startedAt: string; used: string[]; made: string[]; colour?: string } }
+  | { kind: "robot.ran"; data: { startedAt: string } }
   | { kind: "tool.read"; data: Reading });
 
 export interface Visit { id: string; unit: string; station: string; enter: number; leave: number | null }
@@ -43,12 +49,14 @@ export interface State {
   tool: Reading | null;
   /** By unit. */
   bodies: Map<string, Body>;
+  works: Work[];
+  runs: Run[];
 }
 
 /** fraction is 0 in a visit. Between two visits it runs from 0 to 1, and the place is an estimate, not a record. */
 export interface CarAt { unit: string; station: string; next: string | null; fraction: number }
 
-const TYPE = /^yggdrasil\.(?:forseti\.(visit\.arrived|visit\.departed|incident\.revised|verdict\.recorded)|sindri\.(visit\.arrived|visit\.departed|permit\.issued|body\.built|body\.painted)|resequence-twin-lab\.(visit\.arrived|visit\.departed)|bifrost\.(command\.proposed|command\.recorded)|integration\.(tool\.read))\.v1$/;
+const TYPE = /^yggdrasil\.(?:forseti\.(visit\.arrived|visit\.departed|incident\.revised|verdict\.recorded)|sindri\.(visit\.arrived|visit\.departed|work\.recorded|permit\.issued|body\.built|body\.painted)|resequence-twin-lab\.(visit\.arrived|visit\.departed)|bifrost\.(command\.proposed|command\.recorded)|integration\.(tool\.read|robot\.ran))\.v1$/;
 
 export function parseEvents(text: string): ReplayEvent[] {
   const events = text.split("\n").filter(Boolean).map((line, i) => {
@@ -62,7 +70,7 @@ export function parseEvents(text: string): ReplayEvent[] {
   return events;
 }
 
-export const emptyState = (): State => ({ visits: new Map(), incidents: new Map(), verdicts: new Map(), commands: new Map(), permits: [], tool: null, bodies: new Map() });
+export const emptyState = (): State => ({ visits: new Map(), incidents: new Map(), verdicts: new Map(), commands: new Map(), permits: [], tool: null, bodies: new Map(), works: [], runs: [] });
 
 export function apply(state: State, e: ReplayEvent): void {
   if (e.kind === "visit.arrived") {
@@ -83,6 +91,11 @@ export function apply(state: State, e: ReplayEvent): void {
     state.commands.set(command.id, { ...command, answers: [...command.answers, { ...e.data, at: e.at, origin: e.origin }] });
   } else if (e.kind === "body.built" || e.kind === "body.painted") {
     state.bodies.set(e.subject, { ...state.bodies.get(e.subject), ...e.data });
+  } else if (e.kind === "work.recorded") {
+    const { startedAt, ...work } = e.data;
+    state.works = [...state.works, { ...work, from: Date.parse(startedAt), to: e.at }];
+  } else if (e.kind === "robot.ran") {
+    state.runs = [...state.runs, { device: e.subject, from: Date.parse(e.data.startedAt), to: e.at }];
   } else if (e.kind === "tool.read") {
     state.tool = e.data;
   } else {
@@ -118,7 +131,8 @@ export class Replay {
 
   constructor(readonly events: ReplayEvent[]) {
     // Bodies are built and painted long before the first of them is seen in the hall.
-    this.from = (events.find((e) => !e.kind.startsWith("body.")) ?? events[0]!).at;
+    const first = events.find((e) => !e.kind.startsWith("body.")) ?? events[0]!;
+    this.from = first.kind === "work.recorded" ? Date.parse(first.data.startedAt) : first.at;
     // A whole number of slider steps, so that the slider reaches the last event.
     this.to = this.from + Math.ceil((events.at(-1)!.known - this.from) / STEP) * STEP;
     for (const e of events) apply(this.all, e);

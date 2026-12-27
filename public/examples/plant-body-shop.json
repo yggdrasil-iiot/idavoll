@@ -1,0 +1,151 @@
+{
+  "kind": "usd-binding-report",
+  "ruleVersion": "2.1.0",
+  "sceneSha256": "8562c917af50caa7ed27711ac27fecc4400c48d2b55111b2497f00020e20b437",
+  "streamId": "line2",
+  "sceneId": "body-shop",
+  "scopeRoot": "body-line",
+  "approvedTable": {
+    "id": "body-shop",
+    "version": "1.0.0",
+    "sha256": "6bd80c6f18f281a6939bb2649e912d060d772c4693e8790adab5f49ac1952b84"
+  },
+  "authoredAgainst": {
+    "id": "line2-release",
+    "version": "1.4.0",
+    "sha256": "87fe5e4165bb81a591de72db2aed7d1f264589834053f0c9ffd770a5c49d9120"
+  },
+  "current": {
+    "id": "line2-release",
+    "version": "1.4.0",
+    "sha256": "87fe5e4165bb81a591de72db2aed7d1f264589834053f0c9ffd770a5c49d9120"
+  },
+  "head": {
+    "headVersion": 4,
+    "signedAt": "2026-12-27T04:54:43Z",
+    "expires": "2027-03-27T04:54:43Z",
+    "publishedBy": "proposer",
+    "approvedBy": "approver",
+    "previouslyTrustedVersion": null,
+    "checkedAt": "2026-12-27T00:00:00Z"
+  },
+  "exitCode": 0,
+  "findings": [],
+  "equipment": [
+    {
+      "equipmentInstanceId": "weld-cell",
+      "primPaths": [
+        "/BodyShop/Cell"
+      ],
+      "status": "match",
+      "approvedPrimPath": "/BodyShop/Cell",
+      "primStatus": "match",
+      "authoredDefinitions": [
+        {
+          "id": "station-model",
+          "version": "1.0.0",
+          "sha256": "4ebbf2b8284b9edb36fbdb75e984863a3968aea177eab2282ef6ef64795e6350"
+        }
+      ],
+      "currentDefinitions": [
+        {
+          "id": "station-model",
+          "version": "1.0.0",
+          "sha256": "4ebbf2b8284b9edb36fbdb75e984863a3968aea177eab2282ef6ef64795e6350"
+        }
+      ]
+    },
+    {
+      "equipmentInstanceId": "weld-robot1",
+      "primPaths": [
+        "/BodyShop/Robot1"
+      ],
+      "status": "match",
+      "approvedPrimPath": "/BodyShop/Robot1",
+      "primStatus": "match",
+      "authoredDefinitions": [
+        {
+          "id": "robot-model",
+          "version": "1.0.0",
+          "sha256": "9a77f9999c1d0432dd4ed7468799645dc02b18d76acefbfaa7310d5600eab7e5"
+        }
+      ],
+      "currentDefinitions": [
+        {
+          "id": "robot-model",
+          "version": "1.0.0",
+          "sha256": "9a77f9999c1d0432dd4ed7468799645dc02b18d76acefbfaa7310d5600eab7e5"
+        }
+      ]
+    },
+    {
+      "equipmentInstanceId": "weld-robot2",
+      "primPaths": [
+        "/BodyShop/Robot2"
+      ],
+      "status": "match",
+      "approvedPrimPath": "/BodyShop/Robot2",
+      "primStatus": "match",
+      "authoredDefinitions": [
+        {
+          "id": "robot-model",
+          "version": "1.0.0",
+          "sha256": "9a77f9999c1d0432dd4ed7468799645dc02b18d76acefbfaa7310d5600eab7e5"
+        }
+      ],
+      "currentDefinitions": [
+        {
+          "id": "robot-model",
+          "version": "1.0.0",
+          "sha256": "9a77f9999c1d0432dd4ed7468799645dc02b18d76acefbfaa7310d5600eab7e5"
+        }
+      ]
+    },
+    {
+      "equipmentInstanceId": "weld-robot3",
+      "primPaths": [
+        "/BodyShop/Robot3"
+      ],
+      "status": "match",
+      "approvedPrimPath": "/BodyShop/Robot3",
+      "primStatus": "match",
+      "authoredDefinitions": [
+        {
+          "id": "robot-model",
+          "version": "1.0.0",
+          "sha256": "9a77f9999c1d0432dd4ed7468799645dc02b18d76acefbfaa7310d5600eab7e5"
+        }
+      ],
+      "currentDefinitions": [
+        {
+          "id": "robot-model",
+          "version": "1.0.0",
+          "sha256": "9a77f9999c1d0432dd4ed7468799645dc02b18d76acefbfaa7310d5600eab7e5"
+        }
+      ]
+    },
+    {
+      "equipmentInstanceId": "weld-robot4",
+      "primPaths": [
+        "/BodyShop/Robot4"
+      ],
+      "status": "match",
+      "approvedPrimPath": "/BodyShop/Robot4",
+      "primStatus": "match",
+      "authoredDefinitions": [
+        {
+          "id": "robot-model",
+          "version": "1.0.0",
+          "sha256": "9a77f9999c1d0432dd4ed7468799645dc02b18d76acefbfaa7310d5600eab7e5"
+        }
+      ],
+      "currentDefinitions": [
+        {
+          "id": "robot-model",
+          "version": "1.0.0",
+          "sha256": "9a77f9999c1d0432dd4ed7468799645dc02b18d76acefbfaa7310d5600eab7e5"
+        }
+      ]
+    }
+  ]
+}

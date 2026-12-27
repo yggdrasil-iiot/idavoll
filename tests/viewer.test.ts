@@ -10,7 +10,8 @@ import { LEG, flightAt } from "../src/commands";
 import { rowsOf } from "../src/incidents";
 import { type Command, type Mode, Replay, STEP, type State, apply, emptyState, parseEvents } from "../src/replay";
 import { Store, carriageAt, clearSkids, spotOf, storeRows } from "../src/store";
-import { STOPS, nameIn } from "../src/views";
+import { PROCESSES, bodiesIn, carsInHall, cellsOf, doing, journeys, processAt, stayAt } from "../src/plant";
+import { SHOP_STOPS, SHOP_VIEWS, STOPS, VIEWS, nameIn } from "../src/views";
 import { type HallIndex, checkHall, findExported, openHall } from "../src/hall";
 import { COLORS, findPrim, openScene, paint } from "../src/scene";
 
@@ -525,6 +526,90 @@ describe("the painted body store", async () => {
   });
 });
 
+describe("the whole plant", async () => {
+  const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf-8");
+  const replay = new Replay(parseEvents(read("public/replay/plant.jsonl")));
+  const state = replay.all;
+  const all = journeys(state);
+  const at = (clock: string) => Date.parse(`2026-11-09T${clock}Z`);
+  const SHOPS = { "press-shop": "press", "body-shop": "body", "paint-shop": "paint" } as const;
+
+  it("begins with the first stroke of the press", () => {
+    expect(replay.from).toBe(at("00:01:00"));
+  });
+
+  it("leads all eight cars through every process, never through two at once", () => {
+    expect(all.map((j) => +j.unit.slice(-3))).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    for (const { stays } of all) {
+      expect([...new Set(stays.map((s) => s.process))]).toEqual(PROCESSES.map((p) => p.id));
+      // A car may be built of panels from two coils; from the weld cell on there is one body.
+      const body = stays.filter((s) => s.process !== "press");
+      body.forEach((s, i) => { if (i) expect(s.from).toBeGreaterThanOrEqual(body[i - 1]!.to); });
+    }
+  });
+
+  it("names the panels, the robots, the paint and the lane of a car", () => {
+    expect(cellsOf(all[1]!, at("00:12:30")).map((c) => `${c.process} ${c.text} ${c.when}`)).toEqual(
+      ["press A2·B1 done", "weld 1·3 now", "paint W1 before", "storage 2 before", "line 1·2·3 before"]);
+  });
+
+  it("shows a body in a shop only while work on it is recorded", () => {
+    expect(bodiesIn("body-shop", state, at("00:12:30")).map((b) => [+b.unit.slice(-3), b.state, b.model])).toEqual([[2, "welded", "suv"]]);
+    for (const room of ["press-shop", "body-shop", "paint-shop"] as const) expect(bodiesIn(room, state, at("00:28:00"))).toEqual([]);
+    for (let t = replay.from; t < replay.to; t += 1000) {
+      const cars = [...bodiesIn("body-shop", state, t), ...bodiesIn("paint-shop", state, t), ...carsInHall(state, t)].map((c) => c.unit);
+      expect(new Set(cars).size).toBe(cars.length);
+    }
+  });
+
+  it("gives a body its colour when the coat has ended", () => {
+    const seven = (clock: string) => bodiesIn("paint-shop", state, at(clock)).map((b) => [+b.unit.slice(-3), b.state, b.colour]);
+    expect(seven("00:43:30")).toEqual([[7, "welded", undefined]]);
+    expect(seven("00:47:30")).toEqual([[7, "painted", "red"]]);
+  });
+
+  it("draws no car on its way between two buildings", () => {
+    const first = all[0]!.stays;
+    const [paint, lane] = [first.findLast((s) => s.process === "paint")!, first.find((s) => s.process === "storage")!];
+    expect(lane.from).toBeGreaterThan(paint.to);
+    expect(carsInHall(state, (paint.to + lane.from) / 2).map((c) => c.unit)).not.toContain(all[0]!.unit);
+    expect(stayAt(all[0]!, (paint.to + lane.from) / 2)).toBeNull();
+  });
+
+  it("calls a robot running exactly while it reported it", () => {
+    const running = (clock: string) => [...doing(state, at(clock))].filter(([, note]) => note === "가동 중").map(([id]) => id).sort();
+    expect(running("00:20:30")).toEqual(["weld-robot1", "weld-robot3", "weld-robot4"]);
+    expect(running("00:20:02")).toEqual([]);
+    expect(doing(state, at("00:01:30")).get("press-cell")).toBe("코일 C1 → 패널 A1·A2·A3·A4");
+    expect(doing(state, at("00:39:30")).get("paint-booth")).toBe("빨강 도장 중 · 도료 R1·R2");
+  });
+
+  it("finds every recorded place in the building that shows it", async () => {
+    const places = new Set([...state.works.map((w) => w.station), ...state.runs.map((r) => r.device), ...[...state.visits.values()].map((v) => v.station)].map((s) => s.split(":").at(-1)!));
+    const drawn = new Set((JSON.parse(read("public/hall/hall.json")) as HallIndex).bindings.flatMap((b) => b.equipment.map((e) => e.equipmentInstanceId)));
+    for (const [shop, layer] of Object.entries(SHOPS)) {
+      const glb = new Uint8Array(readFileSync(new URL(`../public/shops/${shop}.glb`, import.meta.url)));
+      const index = await checkHall(read(`public/shops/${shop}.json`), { [shop]: file(`${layer}.usda`) }, glb);
+      const root = await openHall(glb);
+      const rows = viewOf(report(undefined, `plant-${shop}.json`), await sha256(file(`${layer}.usda`)), new Date(report(undefined, `plant-${shop}.json`).head!.checkedAt)).rows;
+      expect(paint(root, rows, findExported).absent).toEqual([]);
+      for (const { equipmentInstanceId } of index.bindings.flatMap((b) => b.equipment)) drawn.add(equipmentInstanceId);
+    }
+    for (const place of places) expect(drawn).toContain(place);
+    for (const { station } of state.works) expect(processAt(station)).not.toBeNull();
+  });
+
+  it("refuses the building of another layer", async () => {
+    const glb = new Uint8Array(readFileSync(new URL("../public/shops/press-shop.glb", import.meta.url)));
+    await expect(checkHall(read("public/shops/press-shop.json"), { "press-shop": file("paint.usda") }, glb)).rejects.toThrow("결속 레이어");
+  });
+
+  it("judges all five layers against one release", () => {
+    const current = ["line2-cell", "pbs-exit", ...Object.keys(SHOPS)].map((id) => report(undefined, `plant-${id}.json`)).map((r) => [r.exitCode, r.current!.version]);
+    expect(current).toEqual(Array(5).fill([0, "1.4.0"]));
+  });
+});
+
 describe("labels", () => {
   const label = (x: number, more: Partial<Label> = {}): Label => ({ mark: "match", selected: false, x, y: 100, width: 80, height: 24, depth: 10, ...more });
   const shown = (labels: Label[]) => [...fitting(labels, 4000, 200)].sort((a, b) => a - b);
@@ -534,6 +619,11 @@ describe("labels", () => {
     many[29] = label(2950, { mark: "problem", depth: 90 });
     many[28] = label(2850, { selected: true, depth: 80 });
     expect(shown(many)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 28, 29]);
+  });
+
+  it("shows a busy machine before one that is nearer", () => {
+    expect(shown([label(100), label(120, { depth: 40, busy: 1 })])).toEqual([1]);
+    expect(shown([label(100, { mark: "problem", depth: 80 }), label(120, { busy: 2 })])).toEqual([0]);
   });
 
   it("never puts one on top of another", () => {
@@ -549,6 +639,12 @@ describe("camera stops", () => {
   it("has four stops, all of them known views", () => {
     expect(Object.keys(STOPS)).toHaveLength(4);
     for (const name of Object.keys(STOPS)) expect(nameIn(`#view=${name}`)).toBe(name);
+  });
+
+  it("has a stop for every process of the plant, and keeps them out of the other examples", () => {
+    expect(Object.keys(SHOP_STOPS)).toEqual(PROCESSES.map((p) => p.id));
+    for (const name of Object.keys(SHOP_STOPS)) expect(nameIn(`#view=${name}`, { ...VIEWS, ...SHOP_VIEWS })).toBe(name);
+    expect(nameIn("#view=weld")).toBe("line");
   });
 
   it("falls back to the whole line", () => {

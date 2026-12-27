@@ -6,7 +6,10 @@ import shutil
 import pytest
 from pxr import Sdf, Usd, UsdGeom
 
-from scene.export import BINDINGS, OUT, ExportError, export, export_cars, index_bytes
+from scene.building import BUILDINGS, ROOM, missing_parts
+from scene.export import BINDINGS, OUT, SHOP_LAYERS, SHOP_OUT, ExportError, export, export_cars, export_shop, index_bytes
+from scene.kit import MATERIALS
+from scene.shops import SHOP_MACHINES
 
 TOOL2 = "/World/Line2/Tools/Nutrunner2"
 ID = "yggdrasil:equipmentInstanceId"
@@ -78,3 +81,21 @@ def test_a_machine_is_a_few_draw_calls_and_carries_its_light_by_itself():
     machines = {node["name"]: document["meshes"][node["mesh"]]["primitives"] for node in document["nodes"] if node["name"].endswith("Body")}
     assert len(machines) == 11 and max(map(len, machines.values())) <= 5
     assert {document["accessors"][p["attributes"]["COLOR_0"]]["type"] for parts in machines.values() for p in parts} == {"VEC4"}
+
+
+@pytest.mark.parametrize("name", SHOP_LAYERS)
+def test_a_shop_is_what_its_index_says_and_stays_within_its_budget(name):
+    glb, index = export_shop(name)
+    assert (SHOP_OUT / f"{name}.json").read_bytes() == index_bytes(index)
+    document = json.loads(glb[20:20 + int.from_bytes(glb[12:16], "little")])
+    drawn = [len(document["meshes"][node["mesh"]]["primitives"]) for node in document["nodes"] if "mesh" in node]
+    assert sum(drawn) <= 115
+
+
+def test_shops_use_only_parts_and_materials_that_exist():
+    assert missing_parts() == set()
+    for building in BUILDINGS:
+        assert {material for looks in building.kit().values() for material in looks} <= set(MATERIALS)
+        bound = tuple(p.rsplit("/", 1)[0] for p in building.placeholders)
+        assert {parent for _, parent, *_ in building.placements()} == {ROOM, *bound}
+        assert all((part in SHOP_MACHINES) == (parent != ROOM) for part, parent, *_ in building.placements() if part not in ("FencePanel", "LightCurtain"))

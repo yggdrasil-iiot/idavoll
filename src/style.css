@@ -46,6 +46,23 @@ body { margin: 0; height: 100dvh; display: grid; grid-template-columns: minmax(0
 #store li > * { margin-right: 10px; }
 #store .state { float: right; margin: 0; font-size: 13px; }
 #store small { display: block; }
+#plant table { width: 100%; margin-top: 10px; border-collapse: collapse; table-layout: fixed; }
+#plant th, #plant td { padding: 0 1px 2px; font-weight: 400; }
+#plant tr > :first-child { width: 25%; }
+#plant button { all: unset; box-sizing: border-box; display: block; width: 100%; min-height: 34px; padding: 3px 2px; text-align: center; font-size: 12px; line-height: 14px; cursor: pointer; overflow-wrap: anywhere; }
+#plant tr > :first-child button { text-align: left; padding-left: 6px; }
+#plant button span, #plant button small { display: block; }
+#plant small { color: var(--quiet); }
+#plant button[data-when="before"] { border: 1px dashed var(--line); color: var(--quiet); }
+#plant button[data-when="done"] { background: var(--ground); }
+#plant button[data-when="now"] { background: var(--ink); color: var(--paper); font-weight: 600; }
+#plant button[aria-pressed="true"] { box-shadow: inset 0 -2px var(--ink); font-weight: 600; }
+#plant tr > :first-child button[aria-pressed="true"] { box-shadow: inset 3px 0 var(--ink); background: var(--ground); }
+#plant button:hover { outline: 1px solid var(--ink); }
+#plant button:focus-visible { outline: 2px solid var(--match); outline-offset: 1px; }
+#stage[data-loading]::after { content: "구역을 불러오는 중"; position: absolute; left: 16px; top: 16px; padding: 6px 12px; background: var(--ink); color: var(--paper); border-radius: 4px; }
+.tag.busy { border-color: var(--ink); font-weight: 600; }
+.tag.car.followed { background: var(--ink); color: var(--paper); }
 .tag.car { border-left: 3px solid var(--ink); }
 .tag.car.estimated { border-left-style: dashed; }
 .tag.car[data-verdict="affected-candidate"] { background: var(--affected); border-color: var(--affected); color: #fff; font-weight: 600; }
@@ -83,7 +100,7 @@ select, .file { font: inherit; color: var(--ink); padding: 8px 10px; border: 1px
 #detail dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 8px 0 0; }
 #detail dt { color: var(--quiet); }
 #detail dd { margin: 0; overflow-wrap: anywhere; }
-#commands[hidden], #incidents[hidden], .modes[hidden] { display: none; }
+#commands[hidden], #incidents[hidden], #plant[hidden], .modes[hidden] { display: none; }
 #commands ul { list-style: none; margin: 0; padding: 0; }
 #commands li { padding: 8px 0 12px; border-top: 1px solid var(--line); }
 #commands dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 6px 0 16px; }

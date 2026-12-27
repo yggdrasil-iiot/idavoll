@@ -22,7 +22,7 @@ SOURCES = ROOT / "replay" / "sources-command"
 BIFROST, SINDRI, GATE = (f"https://github.com/yggdrasil-iiot/{n}" for n in ("bifrost", "sindri", "yggdrasil-integration"))
 KEPT = ("plant.jsonl", "commands.jsonl", "occupancy.jsonl", "permits.jsonl", "genealogy.jsonl", "blocked.json", "mismatched.json", "ordered.json",
         "steps.json")
-ORDER = ("body.built", "body.painted", "visit.departed", "visit.arrived", "permit.issued", "command.proposed", "command.recorded", "tool.read")
+ORDER = ("work.recorded", "robot.ran", "body.built", "body.painted", "visit.departed", "visit.arrived", "permit.issued", "command.proposed", "command.recorded", "tool.read")
 TOOL = "Line2/Station1/Nutrunner1"
 VALUES = {
     "running": f"{TOOL}.Running", "torque": f"{TOOL}.Torque", "unitId": f"{TOOL}.UnitId",
@@ -118,7 +118,7 @@ def verified(sources: Path) -> dict:
 
 
 def write(events: list[dict], name: str, origin: dict, products: tuple[str, ...], sources: Path, out: Path) -> dict:
-    events.sort(key=lambda e: (e["knownat"], ORDER.index(e["type"].split(".", 2)[2].removesuffix(".v1")), e["sourceline"]))
+    events.sort(key=lambda e: (e["knownat"], e["time"], ORDER.index(e["type"].split(".", 2)[2].removesuffix(".v1")), e["sourceline"]))
     text = "".join(json.dumps(e, separators=(",", ":")) + "\n" for e in events).encode()
     repos = json.loads((sources / "stack-lock.json").read_text(encoding="utf-8"))["repos"]
     manifest = {

@@ -2117,6 +2117,15 @@ def "World"
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
         }
 
+        def Xform "LightTunnel_001" (
+            instanceable = true
+            prepend references = @./kit/LightTunnel.usda@
+        )
+        {
+            double3 xformOp:translate = (23.6, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
         def Xform "Cabinet_001" (
             instanceable = true
             prepend references = @./kit/Cabinet.usda@
