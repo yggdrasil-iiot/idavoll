@@ -9,7 +9,8 @@ const OUTCOME: Record<string, string> = { denied: "막힘", reserved: "통과, �
 
 /** Time a command takes on the screen from the controller to the boundary, and from there to the tool. */
 export const LEG = 800;
-export type Mark = "sent" | "denied" | "applied";
+/** unrecorded: a value that changed at the tool without a command. */
+export type Mark = "sent" | "denied" | "applied" | "unrecorded";
 /** along: 0 at the controller, 0.5 at the boundary, 1 at the tool. */
 export interface Flight { along: number; mark: Mark; text: string }
 

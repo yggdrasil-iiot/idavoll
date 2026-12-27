@@ -7,6 +7,7 @@ import { type Report, headline, parseReport, sha256, together, viewOf } from "..
 import { Fleet, placeBodies } from "../src/cars";
 import { type Label, fitting } from "../src/labels";
 import { LEG, flightAt } from "../src/commands";
+import { entriesOf, eventAt, tagsOf, valueText } from "../src/tags";
 import { rowsOf } from "../src/incidents";
 import { type Command, type Mode, Replay, STEP, type State, apply, emptyState, parseEvents } from "../src/replay";
 import { Store, carriageAt, clearSkids, spotOf, storeRows } from "../src/store";
@@ -375,6 +376,71 @@ describe("the three commands", () => {
   it("refuses an answer to a command that was never sent", () => {
     const answer = events.find((e) => e.kind === "command.recorded")!;
     expect(() => apply(emptyState(), answer)).toThrow("보낸 기록이 없는");
+  });
+});
+
+describe("the history of a tag", () => {
+  const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf-8");
+  const events = parseEvents(read("public/replay/history.jsonl"));
+  const replay = new Replay(events);
+  const at = (t: number) => replay.at(t, "observed").state;
+  const tag = (metric: string, t = replay.to) => tagsOf(at(t), "nutrunner1").find((x) => x.metric === metric)!;
+  const program = tag("SelectedJoiningProcessId");
+  const [refused, applied] = [program.commands[0]!, program.commands[1]!];
+  const [ordered, alone] = [program.changes[0]!, program.changes[1]!];
+
+  it("starts a moment before the car comes, and has the value and the definition from before it", () => {
+    const arrival = events.find((e) => e.kind === "visit.arrived")!.at;
+    expect(arrival - replay.from).toBeGreaterThan(0);
+    expect(arrival - replay.from).toBeLessThan(5000);
+    expect(tag("SelectedJoiningProcessId", replay.from + 2000)).toMatchObject({ release: "line2-joining 1.0.0", judged: true, changes: [], commands: [] });
+  });
+
+  it("says what Bifrost's history says of each entry", () => {
+    const own = read("replay/sources-history/history.jsonl").trim().split("\n").map((l) => JSON.parse(l) as { type: string; subject: string; data: { verdict: string } })
+      .filter((e) => e.type.endsWith(".change") && e.subject.endsWith("SelectedJoiningProcessId"));
+    expect(program.changes.map((c) => c.verdict)).toEqual(own.map((e) => e.data.verdict));
+    expect(entriesOf(program).map((e) => [e.mark, e.title])).toEqual([
+      ["unrecorded", "TP-17 → TP-10"], ["explained", "TP-10 → TP-17"], ["explained", "쓰기 명령 TP-17"], ["denied", "쓰기 명령 TP-17"], ["plain", "처음 읽은 값 TP-10"],
+    ]);
+    expect(ordered.cmdId).toBe(applied.cmdId);
+    expect(alone.cmdId).toBeUndefined();
+  });
+
+  it("tells the values before and after the command, and why the other was refused", () => {
+    const [, , write, denied] = entriesOf(program);
+    expect(write!.facts[0]).toBe("쓰기 직전 값 TP-10, 쓴 뒤 확인한 값 TP-17");
+    expect(denied!.facts[0]).toBe("이유: 작업지시 없음");
+  });
+
+  it("knows nothing that had not arrived by then", () => {
+    expect(entriesOf(tag("SelectedJoiningProcessId", refused.at - 1)).map((e) => e.mark)).toEqual(["plain"]);
+    expect(tag("SelectedJoiningProcessId", alone.at - 1).changes).toHaveLength(1);
+    expect(tag("SelectedJoiningProcessId", alone.at).readings.at(-1)!.value).toBe("TP-10");
+  });
+
+  it("does not judge the torque, which changes by itself", () => {
+    const torque = tag("Torque");
+    expect(torque.judged).toBe(false);
+    expect(torque.changes.length).toBeGreaterThan(5);
+    expect(entriesOf(torque).every((e) => e.mark === "plain" && !e.facts.length)).toBe(true);
+    expect(valueText(torque, "45.0")).toBe(valueText(torque, "45"));
+  });
+
+  it("draws the change at the tool, without a way through the boundary, and goes back to the command before it", () => {
+    expect(eventAt(at(alone.at), alone.at)).toEqual({ along: 1, mark: "unrecorded", text: "TP-17 → TP-10: 원장에 없음" });
+    expect(eventAt(at(alone.at - 1), alone.at - 1)).toMatchObject({ along: 1, mark: "applied" });
+    expect(eventAt(at(refused.at), refused.at)!.mark).toBe("denied");
+  });
+
+  it("says why a change is not decided", () => {
+    const [first] = entriesOf({ ...program, changes: [{ ...alone, verdict: "undecided", reason: "ledger-incomplete" }] });
+    expect(first).toMatchObject({ mark: "undecided", state: "판정 불가" });
+    expect(first!.facts[1]).toBe("원장에 결과가 없음");
+  });
+
+  it("refuses an entry of a tag that the release does not define", () => {
+    expect(() => apply(emptyState(), events.find((e) => e.kind === "tag.read")!)).toThrow("정의가 없는 태그");
   });
 });
 

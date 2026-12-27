@@ -13,6 +13,13 @@ export interface Proposal { device: string; value: string; signers: string[]; or
 export interface Answer { phase: string; outcome: string; reason: string | null }
 export interface Permit { orderId: string; equipment: string; joiningProcessId: string }
 export interface Reading { running: boolean; torque: number; unitId: string; selected: string; selections: number }
+/** A tag as the release defines it. judged: the release says that a command changes it, so each of its changes is looked for in the ledger. */
+export interface TagDefinition { device: string; metric: string; valueType: string; release: string; judged: boolean }
+/** A value that was read first at that time. */
+export interface TagReading { value?: string; statusCode: number }
+export interface TagCommand { cmdId: string; requested?: string; outcome: string; reason?: string; before?: string; after?: string }
+/** verdict: what Bifrost's tag history says of the change, for a judged tag. */
+export interface TagChange { from: string; to: string; after: string; verdict?: "explained" | "not-in-ledger" | "undecided"; cmdId?: string; reason?: string; observedGap: boolean }
 /** What was built and painted. A part that the record does not tell is left out. */
 export interface Body { model?: string; colour?: string }
 /** Work with a place and a start. used and made name coils, panels, lots, batches of paint and bodies. */
@@ -34,10 +41,18 @@ export type ReplayEvent = Base & (
   | { kind: "body.painted"; data: { colour: string } }
   | { kind: "work.recorded"; data: { station: string; startedAt: string; used: string[]; made: string[]; colour?: string } }
   | { kind: "robot.ran"; data: { startedAt: string } }
+  | { kind: "tag.defined"; data: TagDefinition }
+  | { kind: "tag.read"; data: TagReading }
+  | { kind: "tag.commanded"; data: TagCommand }
+  | { kind: "tag.changed"; data: TagChange }
   | { kind: "tool.read"; data: Reading });
 
 export interface Visit { id: string; unit: string; station: string; enter: number; leave: number | null }
 export interface Command extends Proposal { id: string; sent: number; answers: (Answer & { at: number; origin: Origin })[] }
+/** What the record says of one tag, each list in the order in which it became known. */
+export interface Tag extends TagDefinition {
+  readings: (TagReading & { at: number })[]; commands: (TagCommand & { at: number })[]; changes: (TagChange & { at: number })[];
+}
 export interface State {
   visits: Map<string, Visit>;
   incidents: Map<string, (Revision & { known: number })[]>;
@@ -51,12 +66,14 @@ export interface State {
   bodies: Map<string, Body>;
   works: Work[];
   runs: Run[];
+  /** By node id. */
+  tags: Map<string, Tag>;
 }
 
 /** fraction is 0 in a visit. Between two visits it runs from 0 to 1, and the place is an estimate, not a record. */
 export interface CarAt { unit: string; station: string; next: string | null; fraction: number }
 
-const TYPE = /^yggdrasil\.(?:forseti\.(visit\.arrived|visit\.departed|incident\.revised|verdict\.recorded)|sindri\.(visit\.arrived|visit\.departed|work\.recorded|permit\.issued|body\.built|body\.painted)|resequence-twin-lab\.(visit\.arrived|visit\.departed)|bifrost\.(command\.proposed|command\.recorded)|integration\.(tool\.read|robot\.ran))\.v1$/;
+const TYPE = /^yggdrasil\.(?:forseti\.(visit\.arrived|visit\.departed|incident\.revised|verdict\.recorded)|sindri\.(visit\.arrived|visit\.departed|work\.recorded|permit\.issued|body\.built|body\.painted)|resequence-twin-lab\.(visit\.arrived|visit\.departed)|bifrost\.(command\.proposed|command\.recorded|tag\.(?:defined|read|commanded|changed))|integration\.(tool\.read|robot\.ran))\.v1$/;
 
 export function parseEvents(text: string): ReplayEvent[] {
   const events = text.split("\n").filter(Boolean).map((line, i) => {
@@ -70,7 +87,7 @@ export function parseEvents(text: string): ReplayEvent[] {
   return events;
 }
 
-export const emptyState = (): State => ({ visits: new Map(), incidents: new Map(), verdicts: new Map(), commands: new Map(), permits: [], tool: null, bodies: new Map(), works: [], runs: [] });
+export const emptyState = (): State => ({ visits: new Map(), incidents: new Map(), verdicts: new Map(), commands: new Map(), permits: [], tool: null, bodies: new Map(), works: [], runs: [], tags: new Map() });
 
 export function apply(state: State, e: ReplayEvent): void {
   if (e.kind === "visit.arrived") {
@@ -96,6 +113,13 @@ export function apply(state: State, e: ReplayEvent): void {
     state.works = [...state.works, { ...work, from: Date.parse(startedAt), to: e.at }];
   } else if (e.kind === "robot.ran") {
     state.runs = [...state.runs, { device: e.subject, from: Date.parse(e.data.startedAt), to: e.at }];
+  } else if (e.kind === "tag.defined") {
+    state.tags.set(e.subject, { ...e.data, readings: [], commands: [], changes: [] });
+  } else if (e.kind === "tag.read" || e.kind === "tag.commanded" || e.kind === "tag.changed") {
+    const tag = state.tags.get(e.subject);
+    if (!tag) throw new Error(`정의가 없는 태그입니다: ${e.subject}`);
+    const list = ({ "tag.read": "readings", "tag.commanded": "commands", "tag.changed": "changes" } as const)[e.kind];
+    state.tags.set(e.subject, { ...tag, [list]: [...tag[list], { ...e.data, at: e.at }] });
   } else if (e.kind === "tool.read") {
     state.tool = e.data;
   } else {
@@ -130,8 +154,8 @@ export class Replay {
   private applied = 0;
 
   constructor(readonly events: ReplayEvent[]) {
-    // Bodies are built and painted long before the first of them is seen in the hall.
-    const first = events.find((e) => !e.kind.startsWith("body.")) ?? events[0]!;
+    // Bodies are built and painted, and tags defined and read, long before the first body is seen in the hall.
+    const first = events.find((e) => !/^(body|tag)\./.test(e.kind)) ?? events[0]!;
     this.from = first.kind === "work.recorded" ? Date.parse(first.data.startedAt) : first.at;
     // A whole number of slider steps, so that the slider reaches the last event.
     this.to = this.from + Math.ceil((events.at(-1)!.known - this.from) / STEP) * STEP;
