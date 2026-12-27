@@ -72,7 +72,7 @@ class Glb:
             self.json[key] = sorted({*self.json.get(key, []), extension})
 
     def mesh(self, name: str, parts: list[dict], grid: bool = True) -> int:
-        """parts: material index, points and normals (n, 3), indices (m,), and optionally linear colours (n, 3) and
+        """parts: material index, points and normals (n, 3), indices (m,), and optionally linear colours (n, 3 or 4) and
         uvs (n, 2). smooth keeps full normals, because bytes show as bands on a glossy curve.
         grid=False keeps floats, for a mesh that the viewer takes away from its node and thus from its scale."""
         self._use("KHR_mesh_quantization")

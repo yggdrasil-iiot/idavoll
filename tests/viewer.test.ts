@@ -194,6 +194,25 @@ describe("the exported hall", () => {
     expect(root.children.filter((c) => colors(c).includes(COLORS.problem!)).map((c) => c.userData.primPath)).toEqual([TOOL2]);
   });
 
+  it("gives a tinted machine its light without its own colours, and leaves the machine that shares its shape", async () => {
+    const [root, untouched] = [await openHall(glb), await openHall(glb)];
+    paint(root, view(report()).rows, findExported);
+    const vertexColors = (from: Object3D, path: string) => {
+      const out: number[][] = [];
+      findExported(from, path)!.traverse((o) => {
+        const color = (o as Mesh).geometry?.getAttribute("color");
+        if (color) out.push(Array.from({ length: color.count * 4 }, (_, i) => (i % 4 < color.itemSize ? color.getComponent(Math.floor(i / 4), i % 4) : 1)));
+      });
+      return out;
+    };
+    const [now, before] = [vertexColors(root, TOOL2), vertexColors(untouched, TOOL2)];
+    expect(before.length).toBeGreaterThan(0);
+    now.forEach((colors, i) => colors.forEach((c, j) => { if (j % 4 < 3) expect(c).toBeCloseTo(before[i]![j - (j % 4) + 3]!, 5); }));
+    expect(now).not.toEqual(before);
+    const other = TOOL2.replace(/2$/, "1");
+    expect(vertexColors(root, other)).toEqual(vertexColors(untouched, other));
+  });
+
   it("puts each machine where the judged layer has it", async () => {
     const [root, judged] = [await openHall(glb), openScene(scene)];
     judged.updateMatrixWorld(true);
