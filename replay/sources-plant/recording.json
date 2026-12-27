@@ -3,13 +3,15 @@
   "release": {
     "id": "plant-shops",
     "version": "1.0.0",
-    "sha256": "e48bc3da956234a64db9969c556792b14826dacc47cf6d4a922370af3f98b4fe"
+    "sha256": "cf3973e66cdd265b46de54ff2cfc980068c1be202cc6366450200bc3b0e721d4"
   },
   "hierarchySha256": "16672cbbcf85eb0d2ecc0cfd3cee42d9fd142d43815ac4589d6f23a9adc1eabc",
   "files": {
+    "affected.jsonl": "4527ed2cd4bbfb9f6ed938da78f3666f1b00141a7988aff63e89609b8a4d6fed",
     "buffer.jsonl": "48dd8395692324890b2abde302a56cee2144fc246f9b83ce1375512b4ed24a50",
-    "genealogy.jsonl": "dcaec1a450b7a4fa51d7e724b109f0d851d47f1cb978e75410f4b746d67d854a",
-    "occupancy.jsonl": "28f62b006395d5a3ce9213e29e59ec6a31767aff06a1c1be08fafec9ca58333d",
+    "genealogy.jsonl": "282c5b142721031c94f2e72d94a3bcdc3f65c12320fd64beeb47c351b70a0e9c",
+    "incidents.jsonl": "bb241d52e1d1d93db914893d0af195423f08016789c8960bedabd287d9c5de22",
+    "occupancy.jsonl": "06f3677cfd2f3e750023a2f781a73769c1a9e15a1fd84d041bc9de6d6ac30fa3",
     "running.jsonl": "494ed227e6e0f9c3511aad9736daf15c2df08086ddf4bdc3d954f447e34dc221"
   }
 }

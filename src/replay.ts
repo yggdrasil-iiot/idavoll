@@ -73,7 +73,7 @@ export interface State {
 /** fraction is 0 in a visit. Between two visits it runs from 0 to 1, and the place is an estimate, not a record. */
 export interface CarAt { unit: string; station: string; next: string | null; fraction: number }
 
-const TYPE = /^yggdrasil\.(?:forseti\.(visit\.arrived|visit\.departed|incident\.revised|verdict\.recorded)|sindri\.(visit\.arrived|visit\.departed|work\.recorded|permit\.issued|body\.built|body\.painted)|resequence-twin-lab\.(visit\.arrived|visit\.departed)|bifrost\.(command\.proposed|command\.recorded|tag\.(?:defined|read|commanded|changed))|integration\.(tool\.read|robot\.ran))\.v1$/;
+const TYPE = /^yggdrasil\.(?:forseti\.(visit\.arrived|visit\.departed|incident\.revised|verdict\.recorded)|sindri\.(visit\.arrived|visit\.departed|incident\.revised|work\.recorded|permit\.issued|body\.built|body\.painted)|resequence-twin-lab\.(visit\.arrived|visit\.departed)|bifrost\.(command\.proposed|command\.recorded|tag\.(?:defined|read|commanded|changed))|integration\.(tool\.read|robot\.ran))\.v1$/;
 
 export function parseEvents(text: string): ReplayEvent[] {
   const events = text.split("\n").filter(Boolean).map((line, i) => {

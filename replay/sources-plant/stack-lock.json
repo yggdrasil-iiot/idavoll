@@ -4,7 +4,7 @@
   "repos": {
     "bifrost": {
       "url": "https://github.com/yggdrasil-iiot/bifrost",
-      "commit": "8ff8c8f0a446d3b803da99f4a53ae24ddf9fc8c3"
+      "commit": "8f85e77a3d9e2f2583b5360b8ff1133c8831e7fd"
     },
     "forseti": {
       "url": "https://github.com/yggdrasil-iiot/forseti",
@@ -12,7 +12,7 @@
     },
     "hermod": {
       "url": "https://github.com/yggdrasil-iiot/hermod",
-      "commit": "8fb85bb267ca53d471c5b163b4c3187798ef6dec"
+      "commit": "abe8cb38c72eaeae9853782effad8df57bcc52b1"
     },
     "huginn": {
       "url": "https://github.com/yggdrasil-iiot/huginn",
@@ -20,7 +20,7 @@
     },
     "idavoll": {
       "url": "https://github.com/yggdrasil-iiot/idavoll",
-      "commit": "6d1a71159d76ed26fd0f189b823c8a2954993001"
+      "commit": "f1a805e81e15a3e1a4ae9c7337450d11ae2a5ecf"
     },
     "mimir": {
       "url": "https://github.com/yggdrasil-iiot/mimir",
@@ -28,11 +28,11 @@
     },
     "muninn": {
       "url": "https://github.com/yggdrasil-iiot/muninn",
-      "commit": "9796df19989dcb6808404eb82e1d3fce35c5b21e"
+      "commit": "ecabd7ac5cf1bbc4e7481936c7c6dbbda982f65b"
     },
     "resequence-twin-lab": {
       "url": "https://github.com/yggdrasil-iiot/resequence-twin-lab",
-      "commit": "21f41f033cf20cc1a726fe7e31ec3e52ca30e9e3"
+      "commit": "b017d813a8a2e41a93946b0649e77fa200895fb3"
     },
     "sindri": {
       "url": "https://github.com/yggdrasil-iiot/sindri",
@@ -44,7 +44,7 @@
     },
     "tyr": {
       "url": "https://github.com/yggdrasil-iiot/tyr",
-      "commit": "0247e2a671ba249ae90f0ab139fa572ef5028f94"
+      "commit": "2a49fe06d8edc0310105cab3558634a6105d0c03"
     },
     "vor": {
       "url": "https://github.com/yggdrasil-iiot/vor",

@@ -4,7 +4,8 @@
 
 Sindri recorded the work in the press, the weld cell and the paint booth with its place and time, and who stood in the weld
 cell and at the stations. resequence-twin-lab recorded the painted body store. The gate took from the robots' signals when
-each of them reported that it was running. Between two recorded stays nothing is known, and nothing is added here.
+each of them reported that it was running. One of the robots failed an inspection: Sindri recorded the incident, and the gate
+took Forseti's judgement of every car that had been in the cell. Between two recorded stays nothing is known, and nothing is added here.
 """
 
 import sys
@@ -16,7 +17,8 @@ from .command import GATE, SINDRI, bodies, collect, event, millis, verified, vis
 from .store import store
 
 SOURCES = ROOT / "replay" / "sources-plant"
-KEPT = ("buffer.jsonl", "genealogy.jsonl", "occupancy.jsonl", "running.jsonl")
+FORSETI = "https://github.com/yggdrasil-iiot/forseti"
+KEPT = ("affected.jsonl", "buffer.jsonl", "genealogy.jsonl", "incidents.jsonl", "occupancy.jsonl", "running.jsonl")
 
 
 def short(name: str) -> str:
@@ -45,9 +47,23 @@ def robots(sources: Path):
         yield event(GATE, "robot.ran", r["device"], r["to"], "running.jsonl", n, {"startedAt": stamp(r["from"])})
 
 
+def incidents(sources: Path):
+    for n, e in enumerate(lines(sources / "incidents.jsonl"), 1):
+        v = e["data"]
+        data = {k: v[k] for k in ("revision", "kind", "status", "stationRef", "equipmentRef", "detectedAt", "suspectFrom", "suspectTo")}
+        yield event(SINDRI, "incident.revised", v["incidentId"], v["revisionEventTime"], "incidents.jsonl", n, data, millis(e["knownat"]))
+
+
+def verdicts(sources: Path):
+    """A verdict is known once the last message that Forseti needed for it had arrived."""
+    for n, v in enumerate(lines(sources / "affected.jsonl"), 1):
+        data = {"incidentId": v["incidentId"], "revision": v["incidentRevision"], **{k: v[k] for k in ("status", "reason", "basis", "cutId")}}
+        yield event(FORSETI, "verdict.recorded", v["unitId"], v["knownAt"], "affected.jsonl", n, data)
+
+
 def build(sources: Path = SOURCES, out: Path = OUT) -> dict:
     recording = verified(sources)
-    events = [*works(sources), *robots(sources), *store(sources), *bodies(sources), *visits(sources)]
+    events = [*works(sources), *robots(sources), *store(sources), *bodies(sources), *visits(sources), *incidents(sources), *verdicts(sources)]
     return write(events, "plant", {"gate": recording["id"], "release": recording["release"]}, ("forseti", "resequence-twin-lab", "sindri"), sources, out)
 
 

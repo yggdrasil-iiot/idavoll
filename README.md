@@ -203,7 +203,7 @@ python -m replay.store 보고서폴더
 
 각 건물은 별도의 USD 스테이지(`scene/buildings/<shop>/root.usda`)와 GLB, 색인(`public/shops/<shop>.json`)로 나뉩니다. `python -m scene.export`는 건물 네 개를 한꺼번에 내보내고, `python -m scene.export body-shop`은 지정한 건물 하나만 내보냅니다. 차체 건물의 나머지 로봇 열 대, 기록에 없는 차체, 크레인, 선반, 조립 라인 끝의 검사 조명 터널은 보기용 형상입니다. 보기용 형상에는 이름표와 판정이 붙지 않습니다.
 
-재생하는 기록은 yggdrasil-integration의 E20 게이트에서 나왔습니다. Sindri가 프레스와 용접 셀, 도장 부스 작업을 남겼고, resequence-twin-lab이 레인과 리프트의 도착·출발을 남겼습니다. 로봇 신호에서는 각 로봇이 가동 중이라고 보고한 구간을 추렸습니다. 이벤트 150건은 `public/replay/plant.jsonl`에, 원본은 `replay/sources-plant`에 들어 있습니다. 폴더를 생략하고 명령을 실행하면 저장해 둔 원본을 그대로 씁니다.
+재생하는 기록은 yggdrasil-integration의 E20 게이트에서 나왔습니다. Sindri가 프레스와 용접 셀, 도장 부스 작업을 남겼고, resequence-twin-lab이 레인과 리프트의 도착·출발을 남겼습니다. 로봇 신호에서는 각 로봇이 가동 중이라고 보고한 구간을 추렸습니다. 용접 로봇 1의 점검 불합격 사건은 Sindri가, 차량별 영향 판정은 Forseti가 남겼습니다. 이벤트 157건은 `public/replay/plant.jsonl`에, 원본은 `replay/sources-plant`에 들어 있습니다. 폴더를 생략하고 명령을 실행하면 저장해 둔 원본을 그대로 씁니다.
 
 오른쪽 패널의 표는 차량을 행으로, 공정을 열로 둡니다. 각 칸에는 프레스 패널, 차체 로봇, 도료 배치, 보관 레인, 조립 스테이션이 들어가며 진행 전, 진행 중, 완료 상태로 나뉩니다. 차량을 고르면 재생 중에 그 차량이 있는 건물로 화면이 따라 바뀌고, 기록이 없는 건물 사이 이동 시간은 건너뜁니다. 화면 아래의 공정 버튼으로 건물을 직접 바꿀 수도 있습니다.
 
