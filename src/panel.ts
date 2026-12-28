@@ -64,8 +64,18 @@ export function drawResult(host: HTMLElement, { subject, by, tone, title, text, 
   redraw(host, head, signed(title, tone, "h2"), ...(text ? [node("p", text)] : []), ...(facts?.length ? [table] : []), ...more);
 }
 
+function proofOf(row: Happening, go?: (row: Happening) => void): HTMLElement {
+  const proof = list(row.proof);
+  if (go) {
+    const place = node("dd", "", "go");
+    place.append(button(`go ${row.key}`, () => go(row), "이 시각으로 이동", "link"));
+    proof.append(place);
+  }
+  return proof;
+}
+
 /** The latest first. whole: about the whole record, also what comes after the shown time. opened: the key of the line whose proof is shown; null shows the first. */
-export function happenings(title: string, rows: Happening[], opened: string | null, toggle: (key: string) => void, empty: string, whole = ""): HTMLElement[] {
+export function happenings(title: string, rows: Happening[], opened: string | null, toggle: (key: string) => void, empty: string, whole = "", go?: (row: Happening) => void): HTMLElement[] {
   const all = node("ol", "", "happenings");
   const shown = opened ?? rows[0]?.key;
   for (const row of rows) {
@@ -75,7 +85,7 @@ export function happenings(title: string, rows: Happening[], opened: string | nu
     line.setAttribute("aria-expanded", String(open));
     line.append(node("time", clock(row.at)), node("b", row.title), signed(row.state, row.tone), ...(row.text ? [node("small", row.text)] : []));
     item.append(line);
-    if (open) item.append(list(row.proof));
+    if (open) item.append(proofOf(row, go));
     all.append(item);
   }
   const heading = node("h3", title);

@@ -1,11 +1,11 @@
 {
   "write": {
     "group": "command", "title": "작업지시에 없는 명령 차단",
-    "text": "체결기에 명령 세 개를 보냅니다. 작업지시가 없거나 작업지시와 다른 명령은 쓰기 경계에서 막히고, 작업지시대로인 명령만 적용됩니다.",
+    "text": "체결기에 명령 세 개를 보냅니다. 작업지시가 없거나 작업지시와 다른 명령은 쓰기 경계에서 막히고, 작업지시대로인 명령만 적용됩니다. 같은 기록이 원장에 없는 변경과 차량 판정까지 이어집니다.",
     "view": "boundary",
     "next": "history",
     "video": {
-      "intro": 2, "outro": 2,
+      "intro": 2, "outro": 4, "until": "command.recorded#3", "hold": 3,
       "steps": [
         { "at": 0, "title": "작업지시에 없는 명령은 설비에 닿지 않습니다", "text": "합성 조립 라인 2, 스테이션 1", "view": "line" },
         { "at": 0.7, "view": "boundary" },
@@ -22,9 +22,10 @@
     }
   },
   "history": {
-    "group": "command", "title": "태그 이력",
-    "text": "체결기 태그의 읽기와 쓰기를 시간순으로 봅니다. 원장에 없는 변경도 이력에 남습니다.",
-    "view": "boundary"
+    "group": "command", "title": "원장에 없는 변경",
+    "text": "차량이 없는 사이에 정비 패널이 체결 프로그램을 바꿨습니다. 태그 이력은 명령으로 바뀐 값과 원장에 없는 변경을 구분합니다.",
+    "view": "boundary",
+    "next": "verdicts"
   },
   "quality": {
     "group": "quality", "title": "영향 차량 추적",

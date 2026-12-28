@@ -33,8 +33,8 @@ const PAINTS: Vector3Tuple[] = [[0.62, 0.63, 0.62], [0.035, 0.1, 0.075], [0.3, 0
 /** Recorded colours. The blue is dark, to keep it apart from the blue of a match. */
 const COLOURS: Record<string, Vector3Tuple> = { white: [0.8, 0.81, 0.8], red: [0.21, 0.018, 0.022], blue: [0.016, 0.04, 0.12] };
 
-/** state: how far the body is assembled. label: height of its name. colour: the recorded one; without it a unit gets one of its own. */
-export interface CarPlace { unit: string; x: number; z: number; lift?: number; label?: number; model?: string; state?: "welded" | "painted" | "doors-off"; colour?: string }
+/** state: how far the body is assembled. label: height of its name. side: how far the name stands before the middle of the car. colour: the recorded one; without it a unit gets one of its own. */
+export interface CarPlace { unit: string; x: number; z: number; lift?: number; label?: number; side?: number; model?: string; state?: "welded" | "painted" | "doors-off"; colour?: string }
 
 /** Bodies that move on their skids. A car whose model is not loaded yet is an empty skid. */
 export class Fleet {

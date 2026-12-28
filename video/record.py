@@ -6,6 +6,7 @@
 Needs Chrome, and the Python packages playwright and imageio-ffmpeg. The page runs on a clock that this script moves by one frame at a
 time, so the video has no dropped frame on any computer. What the video shows and says is in src/scenes.json, the table that the
 viewer reads too. A step stands at a second of the video ("at"), at an event of the scene's record ("on"), or at the end ("end").
+The end is the last event of the record, or the one that the scene names ("until"), and as many seconds more as it says ("hold").
 """
 
 import argparse
@@ -20,7 +21,7 @@ from pathlib import Path
 FPS, WORKERS = 30, 4
 SHORTEST, LONGEST = 25, 35
 ROOT = Path(__file__).resolve().parent.parent
-RECORDS = {"write": "command", "communication": "traffic", "drift": "drift"}
+RECORDS = {"write": "cell", "communication": "traffic", "drift": "drift"}
 CLOCK = """(() => {
   let now = 0, id = 0, queue = new Map();
   performance.now = () => now;
@@ -41,9 +42,14 @@ def script(scene: str) -> tuple[float, list[dict]]:
     video = json.loads((ROOT / "src" / "scenes.json").read_text(encoding="utf-8"))[scene]["video"]
     if scene in RECORDS:
         events = [json.loads(line) for line in (ROOT / "public" / "replay" / f"{RECORDS[scene]}.jsonl").read_text(encoding="utf-8").splitlines()]
-        begin = datetime.fromisoformat(next(e for e in events if ".body." not in e["type"])["time"])
+        begin = datetime.fromisoformat(next(e for e in events if ".body." not in e["type"] and ".tag." not in e["type"])["time"])
         at = lambda e: video["intro"] + (datetime.fromisoformat(e["knownat"]) - begin).total_seconds()
-        end = video["intro"] + math.ceil(at(events[-1]) - video["intro"])
+
+        def on(step: str) -> float:
+            kind, n = step.split("#")
+            return at([e for e in events if e["type"].endswith(f".{kind}.v1")][int(n)])
+
+        end = video["intro"] + math.ceil((on(video["until"]) if "until" in video else at(events[-1])) - video["intro"]) + video.get("hold", 0)
         length = end + video["outro"]
 
     def when(step: dict) -> float:
@@ -51,8 +57,7 @@ def script(scene: str) -> tuple[float, list[dict]]:
             return step["at"]
         if "end" in step:
             return end
-        kind, n = step["on"].split("#")
-        return at([e for e in events if e["type"].endswith(f".{kind}.v1")][int(n)])
+        return on(step["on"])
 
     length = length if scene in RECORDS else video["length"]
     steps = [{**step, "second": when(step)} for step in video["steps"]]

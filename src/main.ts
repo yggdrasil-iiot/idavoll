@@ -3,20 +3,21 @@ import type { Object3D, Vector3 } from "three";
 import { Fleet, placeBodies } from "./cars";
 import type { View as ViewPoint } from "./views";
 import { type Definition, type Mark, type Report, type Row, type View, headline, parseReport, sha256, together, viewOf } from "./report";
-import { commandHappenings, commandResult, drawCommands, flightAt } from "./commands";
+import { wholeRecord } from "./commands";
 import { type Change, definitionResult, drawDefinition, releaseResult } from "./definition";
 import { blockedNow, drawDrift, driftResult, laneNotes } from "./drift";
 import { type HallIndex, checkHall, findExported, openHall } from "./hall";
 import { type ProcessId, type RoomId, journeys, plantResult, whereAt } from "./plant";
-import { drawIncidents, knownBy, rowsOf } from "./incidents";
-import { drawResult, node } from "./panel";
+import { type CarRow, drawIncidents, knownBy, rowsOf } from "./incidents";
+import { drawResult, happenings, node, redraw } from "./panel";
 import { type Picked, basisId, drawObject } from "./object";
 import { type Moment, Player, type PlayerOptions } from "./player";
-import { Replay, type State, lastPart, parseEvents, rulingKey, shortName } from "./replay";
+import { Replay, type State, lastPart, parseEvents, shortName } from "./replay";
 import { type Placed, findPrim, openScene, paint } from "./scene";
 import { GROUPS, SCENES, SCENE_IDS, type SceneId, addressOf, sceneIn } from "./scenes";
 import { Stage } from "./stage";
-import { drawTags, entriesOf, eventAt, tagResult } from "./tags";
+import { type Phase, eventsOf, phaseOf, storyRows } from "./story";
+import { changesAlone, drawTags, eventAt, tagResult } from "./tags";
 import { Store, clearSkids, drawStore, spotOf, storeResult, storeRows } from "./store";
 import { type Room, Tour, isProcess, placeOf } from "./tour";
 import { drawTraffic, requestAt, trafficResult, undeclared } from "./traffic";
@@ -27,7 +28,6 @@ const SIGN: Record<Mark, string> = { match: "✓", problem: "⊘", unknown: "?",
 const stage = newStage();
 let shown: Row[] = [];
 let latest = 0;
-let selected: string | null = null;
 /** What the panel shows in place of the scene, and what the record says at the shown moment. */
 let picked: Picked | null = null;
 let shownMoment: Moment | null = null;
@@ -43,19 +43,20 @@ const live = (at: (all: State) => number[], of: number, more: Partial<PlayerOpti
   const events = at(all);
   return { start: events.at(of) ?? from, speed: 1, modes: false, events, ...more };
 };
-/** The car that was a candidate until the interval was narrowed. */
-const CHANGED = { incident: "inc-tool-check", unit: "UNIT0000000000001" };
-const rulingsOf = (all: State, { incident, unit }: typeof CHANGED) => all.rulings.get(rulingKey(incident, unit))!.map((r) => r.known);
-/** The commands that got their final answer. */
-const answered = (all: State) => [...all.commands.values()].map((c) => c.answers.at(-1)!.at);
-const changed = (all: State) => [...all.tags.values()].filter((t) => t.valueType === "String").flatMap((t) => t.changes.map((c) => c.at));
+/** The run of the tool: from the commands to the verdicts on the cars. Its scenes open the one record at different events. The car was a candidate until the interval was narrowed. */
+const CELL = { incident: "inc-tool-check", unit: "UNIT0000000000001" };
+const cell = (start: (all: State) => number, mode: PlayerOptions["mode"]): Example => ({
+  reports: { "line2-cell": "republished" }, focus: CELL,
+  record: { manifest: "cell.manifest.json", player: ({ all, to }) => ({ start: start(all), speed: 1, modes: true, mode, events: eventsOf(storyRows(all, to)) }) },
+});
 const BOTH = { "line2-cell": "store-line2-cell", "pbs-exit": "store-pbs-exit" };
 const EXAMPLES: Record<Exclude<SceneId, "plant" | "quality">, Example> = {
-  write: { reports: { "line2-cell": "republished" }, record: { manifest: "command.manifest.json", player: live(answered, 1) } },
+  // The second command is the one for the program of another car model.
+  write: cell((all) => [...all.commands.values()][1]!.answers.at(-1)!.at, "observed"),
   definition: { reports: { "line2-cell": "revised" }, change: "revised-change.json" },
   communication: { reports: { "line2-cell": "republished" }, record: { manifest: "traffic.manifest.json", player: live((all) => all.traffic.seen.filter((s) => !s.declared).map((s) => s.at), -1, { mode: "hindsight", note: "캡처와 주소는 합성이고, 요청이 지나는 길의 모양은 보기용입니다." }) } },
   drift: { reports: BOTH, record: { manifest: "drift.manifest.json", player: live((all) => all.twin.answers.map((a) => a.at), 1, { note: "레인에 서 있는 차체는 보기용입니다." }) } },
-  history: { reports: { "line2-cell": "republished" }, record: { manifest: "history.manifest.json", player: live((all) => [...answered(all), ...changed(all)], -1, { modes: true, mode: "hindsight", note: "태그 이력의 판정은 실행이 끝난 뒤에 나왔습니다. 당시 관측에서는 판정 전으로 보입니다." }) } },
+  history: cell((all) => changesAlone(all).at(-1)!.change.at, "hindsight"),
   store: {
     reports: BOTH, store: true,
     record: {
@@ -63,7 +64,7 @@ const EXAMPLES: Record<Exclude<SceneId, "plant" | "quality">, Example> = {
       player: ({ from }) => ({ start: from + 5000, speed: 15, modes: false, mode: "hindsight", note: "레인 안의 자리와 이동 중인 위치는 기록된 순서와 시각으로 추정했습니다." }),
     },
   },
-  verdicts: { reports: { "line2-cell": "republished" }, focus: CHANGED, record: { manifest: "cell.manifest.json", player: live((all) => rulingsOf(all, CHANGED), 0, { speed: 5, modes: true }) } },
+  verdicts: cell((all) => storyRows(all, Infinity).findLast((r) => r.key.startsWith("verdict"))!.at, "hindsight"),
   republished: { reports: { "line2-cell": "republished" }, release: true },
 };
 
@@ -106,8 +107,6 @@ function verdict(mark: Mark, title: string, ...lines: string[]): void {
 
 function select(id: string | null): void {
   stage.select(id);
-  selected = id;
-  if (!el("tags").hidden) player?.refresh();
   for (const b of el("equipment").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.id === id));
 }
 
@@ -193,9 +192,9 @@ function present({ root, painted, rows }: Prepared, view?: ViewPoint): void {
 
 /** Which parts of the page an example uses. */
 /** tour: the stops are the processes of the whole plant. */
-type Section = "replay" | "stops" | "incidents" | "commands" | "store" | "plant" | "tags" | "traffic" | "drift" | "definition";
+type Section = "replay" | "stops" | "incidents" | "story" | "store" | "plant" | "tags" | "traffic" | "drift" | "definition";
 function sections(used: Partial<Record<Section | "tour" | "release", boolean>>): void {
-  for (const id of ["replay", "stops", "incidents", "commands", "store", "plant", "tags", "traffic", "drift", "definition"] as const) el(id).hidden = !used[id];
+  for (const id of ["replay", "stops", "incidents", "story", "store", "plant", "tags", "traffic", "drift", "definition"] as const) el(id).hidden = !used[id];
   inspect(null);
   shownMoment = null;
   el("result").hidden = !Object.keys(used).some((id) => id !== "replay" && id !== "stops" && Boolean(used[id as Section]));
@@ -226,7 +225,7 @@ async function open(load: () => Promise<Loaded>, recorded: boolean): Promise<voi
     const all = hall?.replay.all;
     const tags = Boolean(all?.tags.size);
     sections({
-      replay: Boolean(hall), stops: Boolean(hall || change || release), incidents: Boolean(all?.incidents.size), commands: Boolean(all?.commands.size) && !tags, tags,
+      replay: Boolean(hall), stops: Boolean(hall || change || release), incidents: Boolean(all?.incidents.size), story: tags, tags,
       store: Boolean(hall?.store), traffic: Boolean(all?.traffic.captured), drift: Boolean(all?.twin.expected), definition: Boolean(change), release,
     });
     present(prepared, hall || change || release ? viewNamed(location.hash) : undefined);
@@ -265,10 +264,36 @@ function startReplay(root: Object3D, { fleet, focus, replay, options, store }: H
   let chosen: string | null = focus?.incident ?? null;
   let drawn = "";
   let still: string | null = null;
-  let opened: string | null = replay.all.tags.size ? "SelectedJoiningProcessId" : null;
+  let opened: string | null = null;
+  let metric: string | null = "SelectedJoiningProcessId";
+  let shownPhase: Phase | null = null;
+  /** The visit that the reader went back to from a verdict. While the clock stands in it the panel keeps the verdict. */
+  let kept: CarRow["visit"] = null;
   /** The car whose verdicts are shown. */
   let car: string | null = focus?.unit ?? null;
   const toggle = (key: string) => { opened = key; drawn = ""; player!.refresh(); };
+  const drawCars = (rows: ReturnType<typeof rowsOf>, { state, time: now }: Moment, brief: boolean): void => drawIncidents(el("result"), el("incidents"), rows, {
+    chosen, unit: car, now, brief,
+    trace: (unit, line) => inspect({ kind: "basis", id: basisId(chosen!, unit, line) }),
+    pick: (unit) => { car = unit; player!.refresh(); },
+    inspect: (id) => inspect({ kind: "car", id }),
+    choose: (id) => {
+      chosen = id;
+      car = null;
+      const revision = state.incidents.get(id)?.at(-1);
+      if (revision) select(lastPart(revision.equipmentRef));
+      player!.refresh();
+    },
+    // What is known about the visit came later, so going back to it means looking with hindsight.
+    rewind: ({ visit }) => {
+      player!.pause();
+      kept = visit;
+      player!.show((visit!.enter + (visit!.leave ?? visit!.enter)) / 2, "hindsight");
+      player!.tell(`${shortName(visit!.unit)}의 작업 시각으로 옮겼습니다. 판정은 이보다 뒤에 나왔습니다.`);
+      location.hash = "view=station1";
+      select(lastPart(replay.all.incidents.get(chosen!)!.at(-1)!.equipmentRef));
+    },
+  });
   const onMoment = (moment: Moment) => {
     const { mode, time: now, state, cars, version } = moment;
     shownMoment = moment;
@@ -283,6 +308,8 @@ function startReplay(root: Object3D, { fleet, focus, replay, options, store }: H
       const inStore = store && (store.floor.lanes.has(lastPart(car.station)) || lastPart(car.station) === store.floor.lift.id);
       return {
         unit: car.unit, name: shortName(car.unit), verdict: verdicts?.get(car.unit)?.status ?? null, estimated: car.next !== null || Boolean(store?.floor.lanes.has(lastPart(car.station))),
+        // At the tool the name stands on the door, for the names of the tools are over the roof.
+        ...(replay.all.tags.size ? { label: 1.15, side: 1 } : {}),
         x: at.x, z: at.z, lift: spots[i]?.lift, state: inStore ? "painted" : "doors-off", ...state.bodies.get(car.unit),
       };
     }), moved);
@@ -296,36 +323,36 @@ function startReplay(root: Object3D, { fleet, focus, replay, options, store }: H
       drawn = text;
       return;
     }
-    if (replay.all.commands.size) {
-      const flight = (replay.all.tags.size ? eventAt : flightAt)(state, now);
+    if (replay.all.tags.size) {
+      const rows = storyRows(state, now);
+      if (kept && (mode === "observed" || now < kept.enter || now > (kept.leave ?? replay.to))) kept = null;
+      const phase = kept ? "incident" : phaseOf(rows);
+      const flight = phase === "incident" ? null : eventAt(state, now);
       const picture = JSON.stringify(flight);
       if (picture !== still) stage.showCommand(TOOL, flight);
       still = picture;
-      if (replay.all.tags.size) {
-        // The strips follow the clock, a quarter of a second at a time.
-        const looked = `${version} ${selected} ${opened} ${Math.floor(now / 250)}`;
-        if (drawn !== looked) {
-          drawResult(el("result"), tagResult(state));
-          drawTags(el("tags"), state, {
-            equipment: selected, opened, from: replay.from, to: replay.to, now,
-            open: (metric) => { opened = opened === metric ? null : metric; player!.refresh(); },
-            go: (at) => { player!.pause(); player!.show(at); },
-          });
-          const tag = [...state.tags.values()].find((t) => t.metric === opened) ?? [...state.tags.values()][0];
-          player?.mark(tag ? entriesOf(tag).filter((e) => e.mark !== "plain").map((e) => ({ known: e.at, label: `${e.title} ${e.state}`, chosen: e.mark === "unrecorded" })) : [], null);
-        }
-        drawn = looked;
-        return;
+      // The strips follow the clock, a quarter of a second at a time.
+      const looked = `${version} ${phase} ${opened} ${metric} ${chosen} ${car} ${Math.floor(now / 250)}`;
+      if (drawn === looked) return;
+      drawn = looked;
+      if (phase !== shownPhase) {
+        // The history of the tool comes first when it is what the result is about.
+        if (phase === "change") el("story").before(el("tags"));
+        else el("story").after(el("tags"));
+        el("incidents").hidden = phase !== "incident";
+        shownPhase = phase;
       }
-      if (drawn !== version) {
-        drawResult(el("result"), commandResult(state));
-        // What happened last is open, until the reader opens another line.
-        if (opened && !commandHappenings(state).some((h) => h.key === opened)) opened = null;
-        drawCommands(el("commands"), state, replay.all, opened, toggle);
-        player?.mark([...replay.all.commands.values()].flatMap((c) => c.answers.filter((a) => a.outcome !== "reserved" && a.at <= now)
-          .map((a) => ({ known: a.at, label: `${c.value} ${a.outcome}`, chosen: a.outcome === "denied" }))), null);
-      }
-      drawn = version;
+      const go = (at: number) => { player!.pause(); player!.show(at); };
+      const known = rowsOf(state);
+      if (phase === "incident") drawCars(known, moment, true);
+      else drawResult(el("result"), tagResult(state));
+      if (opened && !rows.some((r) => r.key === opened)) opened = null;
+      redraw(el("story"), ...happenings("일어난 일", rows, opened, toggle, "이 시각까지 도착한 기록이 없습니다.", wholeRecord(replay.all), (row) => go(rows.find((r) => r.key === row.key)?.mark ?? row.at)),
+        ...(rows.some((r) => r.phase === "incident") ? [] : [node("p", "품질 판정 대기: 이 시각까지 접수된 품질 사건이 없습니다.", "quiet")]));
+      drawTags(el("tags"), state, { equipment: TOOL, opened: metric, from: replay.from, to: replay.to, now, go, open: (next) => { metric = metric === next ? null : next; player!.refresh(); } });
+      const period = phase === "incident" ? state.incidents.get(chosen ?? "")?.at(-1) : undefined;
+      player?.mark(storyRows(mode === "hindsight" ? replay.all : state, replay.to).flatMap((r) => (r.mark === undefined ? [] : [{ known: r.mark, label: `${r.title} ${r.state}`, chosen: r.tone === "stop" || r.tone === "affected" }])),
+        period ? [period.suspectFrom, period.suspectTo ?? replay.to] : null);
       return;
     }
     if (replay.all.traffic.captured) {
@@ -360,27 +387,7 @@ function startReplay(root: Object3D, { fleet, focus, replay, options, store }: H
     const known = rows.flatMap((r) => r.cars.flatMap((c) => c.rulings)).filter((r) => knownBy(r, now)).length;
     if (drawn === `${version} ${chosen} ${car} ${known}`) return;
     drawn = `${version} ${chosen} ${car} ${known}`;
-    drawIncidents(el("result"), el("incidents"), rows, {
-      chosen, unit: car, now,
-      trace: (unit, line) => inspect({ kind: "basis", id: basisId(chosen!, unit, line) }),
-      pick: (unit) => { car = unit; player!.refresh(); },
-      inspect: (id) => inspect({ kind: "car", id }),
-      choose: (id) => {
-        chosen = id;
-        car = null;
-        const revision = state.incidents.get(id)?.at(-1);
-        if (revision) select(lastPart(revision.equipmentRef));
-        player!.refresh();
-      },
-      // What is known about the visit came later, so going back to it means looking with hindsight.
-      rewind: ({ visit }) => {
-        player!.pause();
-        player!.show((visit!.enter + (visit!.leave ?? visit!.enter)) / 2, "hindsight");
-        player!.tell(`${shortName(visit!.unit)}의 작업 시각으로 옮겼습니다. 판정은 이보다 뒤에 나왔습니다.`);
-        location.hash = "view=station1";
-        select(lastPart(replay.all.incidents.get(chosen!)!.at(-1)!.equipmentRef));
-      },
-    });
+    drawCars(rows, moment, false);
     const period = state.incidents.get(chosen ?? "")?.at(-1);
     player?.mark([...state.incidents].flatMap(([id, all]) => all.map((r) => ({ known: r.known, label: `${id} 개정 ${r.revision} 도착`, chosen: id === chosen }))),
       period && period.status !== "withdrawn" ? [period.suspectFrom, period.suspectTo ?? (mode === "observed" ? now : replay.to)] : null);
@@ -691,7 +698,7 @@ function drawScene(id: SceneId): void {
   el("scene").hidden = false;
   el("scene").replaceChildren(node("p", text));
   if (!next) return;
-  el("scene").append(linkTo(next, `관련 사례: ${SCENES[next].title} (다른 실행의 기록)`));
+  el("scene").append(linkTo(next, `이어서 보기: ${SCENES[next].title} (같은 기록)`));
 }
 
 /** Opens the scene that the address names. The view of the scene is used when the address names none. */
@@ -727,8 +734,7 @@ document.addEventListener("drop", (e) => {
   e.preventDefault();
   if (e.dataTransfer?.files.length) openFiles([...e.dataTransfer.files]);
 });
-// The history of its tags is what that scene shows of a machine.
-stage.onPick = (id) => (el("tags").hidden || picked ? inspect({ kind: "equipment", id }) : select(id));
+stage.onPick = (id) => inspect({ kind: "equipment", id });
 stage.onPickCar = (id) => inspect({ kind: "car", id });
 function drawStops(named: Record<string, string>): void {
   el("stops").replaceChildren(...Object.entries(named).map(([name, text]) => {

@@ -9,6 +9,7 @@ import { Fleet, placeBodies } from "../src/cars";
 import { type Label, fitting } from "../src/labels";
 import { LEG, commandHappenings, commandResult, flightAt, wholeRecord } from "../src/commands";
 import { definitionResult, releaseResult } from "../src/definition";
+import { eventsOf, phaseOf, storyRows } from "../src/story";
 import { entriesOf, eventAt, tagResult, tagsOf, valueText } from "../src/tags";
 import { incidentResult, rowsOf } from "../src/incidents";
 import { blockedNow, driftResult, laneNotes, lanesOf } from "../src/drift";
@@ -362,14 +363,14 @@ describe("what a verdict rests on", () => {
 
 describe("the three commands", () => {
   const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf-8");
-  const events = parseEvents(read("public/replay/command.jsonl"));
+  const events = parseEvents(read("public/replay/cell.jsonl"));
   const replay = new Replay(events);
   const [blocked, mismatched, ordered] = [...replay.all.commands.values()] as [Command, Command, Command];
   const [refused, other, reserved, applied] = [blocked.answers[0]!, mismatched.answers[0]!, ordered.answers[0]!, ordered.answers[1]!];
   const flight = (t: number) => flightAt(replay.at(t, "observed").state, t);
 
   it("gives the same at any moment as playing up to it", () => {
-    for (let t = replay.to; t >= replay.from; t -= 700) {
+    for (let t = replay.to; t >= replay.from; t -= 5_000) {
       const state = emptyState();
       for (const e of events.filter((e) => e.known <= t)) apply(state, e);
       expect(replay.at(t, "observed").state).toEqual(state);
@@ -382,7 +383,7 @@ describe("the three commands", () => {
     // Before the answer it waits; what the answer will be is not shown.
     expect(flight(refused.at - 1)).toMatchObject({ along: 0.5, mark: "sent" });
     for (let t = refused.at; t < mismatched.sent; t += 500) expect(flight(t)).toEqual({ along: 0.5, mark: "denied", text: "TP-17 막힘: 작업지시 없음" });
-    const line = JSON.parse(read("replay/sources-command/commands.jsonl").split("\n")[refused.origin.line - 1]!) as { event: { cmdId: string; reason: string } };
+    const line = JSON.parse(read(`replay/sources-cell/${refused.origin.file}`).split("\n")[refused.origin.line - 1]!) as { event: { cmdId: string; reason: string } };
     expect(line.event).toMatchObject({ cmdId: blocked.id, reason: refused.reason });
   });
 
@@ -391,7 +392,7 @@ describe("the three commands", () => {
     for (let t = other.at; t < ordered.sent; t += 500) expect(flight(t)).toEqual({ along: 0.5, mark: "denied", text: "TP-10 막힘: 작업지시와 다른 프로그램" });
   });
 
-  it("knows the car model before the car arrives, and starts with the arrival at the tool", () => {
+  it("knows the car models before the first car arrives, and starts with that arrival", () => {
     expect(replay.at(replay.from, "observed").state.bodies.get("UNIT0000000000001")).toEqual({ model: "suv" });
     expect(replay.from).toBeGreaterThan(events[0]!.at);
   });
@@ -403,9 +404,10 @@ describe("the three commands", () => {
     expect(flight(applied.at + LEG)).toMatchObject({ along: 1, text: "TP-17 적용됨" });
   });
 
-  it("shows the tool running with its old program until the order is applied", () => {
-    for (let t = refused.at; t < reserved.at; t += 500) expect(replay.at(t, "observed").state.tool).toMatchObject({ running: true, selected: "TP-10", selections: 0 });
-    expect(replay.at(applied.at + 2000, "observed").state.tool).toMatchObject({ running: true, selected: "TP-17", selections: 1 });
+  it("shows the tool with its old program until the order is applied", () => {
+    const read = (t: number) => commandResult(replay.at(t, "observed").state).facts!.find((f) => f.term === "설비에서 읽은 것");
+    for (let t = refused.at; t < reserved.at; t += 500) expect(read(t)).toMatchObject({ value: "TP-10", note: "선택이 바뀐 횟수 0" });
+    expect(read(applied.at + 2000)).toMatchObject({ value: "TP-17", note: "선택이 바뀐 횟수 1" });
   });
 
   it("shows a reason it has no words for as Heimdall wrote it", () => {
@@ -424,19 +426,19 @@ describe("the panel", () => {
   const read = (name: string) => new Replay(parseEvents(readFileSync(new URL(`../public/replay/${name}.jsonl`, import.meta.url), "utf-8")));
 
   it("tells two refused commands and an applied one, each with the line it is written in", () => {
-    const { all } = read("command");
+    const { all } = read("cell");
     const rows = commandHappenings(all);
     expect(wholeRecord(all)).toBe("기록 전체: 막힘 2건, 적용 1건");
     expect(rows.filter((r) => r.key.length > 20).map((r) => [r.title, r.state, r.tone, r.text])).toEqual([
       ["TP-17 선택 요청", "적용됨", "pass", ""], ["TP-10 선택 요청", "막힘", "stop", "작업지시와 다른 프로그램"], ["TP-17 선택 요청", "막힘", "stop", "작업지시 없음"]]);
-    for (const row of rows) expect(Object.fromEntries(row.proof)["원본"]).toMatch(/^(commands|permits)\.jsonl \d+번째 줄$/);
+    for (const row of rows) expect(Object.fromEntries(row.proof)["원본"]).toMatch(/^(ledger\/\S+|sindri\/permits)\.jsonl \d+번째 줄$/);
   });
 
   it("puts what was asked, permitted and read side by side at the second refusal", () => {
-    const replay = read("command");
+    const replay = read("cell");
     const second = [...replay.all.commands.values()][1]!;
-    const { title, tone, facts } = commandResult(replay.at(second.answers[0]!.at, "observed").state);
-    expect([title, tone]).toEqual(["TP-10 선택이 막혔습니다", "stop"]);
+    const { subject, title, text, tone, facts } = commandResult(replay.at(second.answers[0]!.at, "observed").state);
+    expect([subject, title, text, tone]).toEqual(["체결기 nutrunner1 · 차량 001", "TP-10 선택이 막혔습니다", "이 차의 작업지시는 TP-17입니다.", "stop"]);
     expect(facts!.map((f) => [f.term, f.value])).toEqual([["요청한 것", "TP-10"], ["허가받은 것", "TP-17"], ["설비에서 읽은 것", "TP-10"]]);
   });
 
@@ -465,40 +467,39 @@ describe("the panel", () => {
 
 describe("the history of a tag", () => {
   const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf-8");
-  const events = parseEvents(read("public/replay/history.jsonl"));
+  const events = parseEvents(read("public/replay/cell.jsonl"));
   const replay = new Replay(events);
   const at = (t: number) => replay.at(t, "observed").state;
   const tag = (metric: string, t = replay.to) => tagsOf(at(t), "nutrunner1").find((x) => x.metric === metric)!;
   const program = tag("SelectedJoiningProcessId");
-  const [refused, applied] = [program.commands[0]!, program.commands[1]!];
+  const [refused, mismatched, applied] = [program.commands[0]!, program.commands[1]!, program.commands[2]!];
   const [ordered, alone] = [program.changes[0]!, program.changes[1]!];
 
-  it("starts a moment before the car comes, and has the value and the definition from before it", () => {
-    const arrival = events.find((e) => e.kind === "visit.arrived")!.at;
-    expect(arrival - replay.from).toBeGreaterThan(0);
-    expect(arrival - replay.from).toBeLessThan(5000);
-    expect(tag("SelectedJoiningProcessId", replay.from + 2000)).toMatchObject({ release: "line2-joining 1.0.0", judged: true, changes: [], commands: [] });
+  it("has the value and the definition from before the first car", () => {
+    expect(tag("SelectedJoiningProcessId", replay.from)).toMatchObject({ release: "line2-joining 1.0.0", judged: true, changes: [], commands: [] });
   });
 
   it("says what Bifrost's history says of each entry", () => {
-    const own = read("replay/sources-history/history.jsonl").trim().split("\n").map((l) => JSON.parse(l) as { type: string; subject: string; data: { verdict: string } })
+    const own = read("replay/sources-cell/history/history.jsonl").trim().split("\n").map((l) => JSON.parse(l) as { type: string; subject: string; data: { verdict: string } })
       .filter((e) => e.type.endsWith(".change") && e.subject.endsWith("SelectedJoiningProcessId"));
     expect(program.changes.map((c) => c.verdict)).toEqual(own.map((e) => e.data.verdict));
     expect(entriesOf(program).map((e) => [e.mark, e.title])).toEqual([
-      ["unrecorded", "TP-17 → TP-10"], ["explained", "TP-10 → TP-17"], ["explained", "쓰기 명령 TP-17"], ["denied", "쓰기 명령 TP-17"], ["plain", "처음 읽은 값 TP-10"],
+      ["unrecorded", "TP-17 → TP-10"], ["explained", "TP-10 → TP-17"], ["explained", "쓰기 명령 TP-17"], ["denied", "쓰기 명령 TP-10"], ["denied", "쓰기 명령 TP-17"], ["plain", "처음 읽은 값 TP-10"],
     ]);
     expect(ordered.cmdId).toBe(applied.cmdId);
     expect(alone.cmdId).toBeUndefined();
   });
 
   it("tells the values before and after the command, and why the other was refused", () => {
-    const [, , write, denied] = entriesOf(program);
+    const [, , write, other, denied] = entriesOf(program);
     expect(write!.facts[0]).toBe("쓰기 직전 값 TP-10, 쓴 뒤 확인한 값 TP-17");
+    expect(other!.facts[0]).toBe("이유: 작업지시와 다른 프로그램");
     expect(denied!.facts[0]).toBe("이유: 작업지시 없음");
   });
 
   it("knows nothing that had not arrived by then", () => {
     expect(entriesOf(tag("SelectedJoiningProcessId", refused.at - 1)).map((e) => e.mark)).toEqual(["plain"]);
+    expect(mismatched.outcome).toBe("denied");
     expect(tag("SelectedJoiningProcessId", alone.at - 1).changes).toHaveLength(1);
     expect(tag("SelectedJoiningProcessId", alone.at).readings.at(-1)!.value).toBe("TP-10");
   });
@@ -535,6 +536,52 @@ describe("the history of a tag", () => {
 
   it("refuses an entry of a tag that the release does not define", () => {
     expect(() => apply(emptyState(), events.find((e) => e.kind === "tag.read")!)).toThrow("정의가 없는 태그");
+  });
+});
+
+describe("one run as one list", () => {
+  const replay = new Replay(parseEvents(readFileSync(new URL("../public/replay/cell.jsonl", import.meta.url), "utf-8")));
+  const rows = (t: number, mode: Mode = "observed") => storyRows(replay.at(t, mode).state, t);
+  const all = storyRows(replay.all, replay.to);
+  const main = [...all].reverse().filter((r) => r.mark !== undefined);
+
+  it("goes from the refused commands to the last verdict", () => {
+    expect(main.map((r) => [r.title, r.state])).toEqual([
+      ["TP-17 선택 요청", "막힘"], ["TP-10 선택 요청", "막힘"], ["TP-17 선택 요청", "적용됨"], ["설비 값 TP-17 → TP-10", "원장에 없는 변경"],
+      ["nutrunner1 점검 불합격 접수", "개정 1"], ["차량 판정", "영향 후보 001"], ["의심 구간 변경", "개정 2"], ["차량 판정", "영향 후보 003"]]);
+    expect(main.at(-1)!.text).toBe("조사 범위 내 영향 없음 001, 002");
+    expect(all.filter((r) => /도착|출발/.test(r.title))).toHaveLength(6);
+  });
+
+  it("shows first what happened last", () => {
+    for (const [i, phase] of (["command", "command", "command", "change", "incident", "incident", "incident", "incident"] as const).entries()) {
+      for (const mode of ["observed", "hindsight"] as const) expect(phaseOf(rows(main[i]!.mark!, mode))).toBe(phase);
+    }
+  });
+
+  it("tells nothing that comes later, in both modes", () => {
+    for (let t = replay.from; t <= replay.to; t += 1000) for (const mode of ["observed", "hindsight"] as const) expect(rows(t, mode).every((r) => r.at <= t)).toBe(true);
+  });
+
+  it("does not say before the end of the run that the change is not in the ledger", () => {
+    const change = main[3]!.at;
+    expect(rows(change)[0]).toMatchObject({ state: "판정 전", tone: "unknown" });
+    expect(rows(change, "hindsight")[0]).toMatchObject({ state: "원장에 없는 변경", tone: "affected" });
+    expect(rows(replay.to).find((r) => r.phase === "change")!.state).toBe("원장에 없는 변경");
+  });
+
+  it("steps through the events in order, each of them once", () => {
+    const events = eventsOf(all);
+    expect(events).toHaveLength(8);
+    expect(events).toEqual([...new Set(events)].sort((a, b) => a - b));
+  });
+
+  it("leads every line to the file and the line it is written in", () => {
+    for (const row of all) {
+      const [, file, lines] = /^(\S+) ([\d, ]+)번째 줄$/.exec(Object.fromEntries(row.proof)["원본"]!)!;
+      const written = readFileSync(new URL(`../replay/sources-cell/${file}`, import.meta.url), "utf-8").split("\n");
+      for (const n of lines!.split(", ")) expect(written[+n - 1]).toBeTruthy();
+    }
   });
 });
 

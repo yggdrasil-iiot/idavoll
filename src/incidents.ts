@@ -57,11 +57,13 @@ export function incidentResult(row: IncidentRow): Result {
   const text = `의심 구간 ${row.period}`;
   if (found) return { ...about, tone: "affected", title: `차량 ${found}대가 영향 후보입니다`, text };
   if (held) return { ...about, tone: "unknown", title: `차량 ${held}대의 판단을 보류했습니다`, text };
-  return { ...about, tone: "plain", title: row.cars.length ? "영향 후보가 없습니다" : "아직 판정이 없습니다", text };
+  return { ...about, tone: "plain", title: row.cars.length ? "영향 후보가 없습니다" : "품질 판정을 기다립니다", text };
 }
 
 export interface IncidentsOptions {
   chosen: string | null; unit: string | null; now: number;
+  /** Leaves out when the incident was received, for a panel that has it in another list. */
+  brief?: boolean;
   choose(id: string): void; pick(unit: string): void; rewind(car: CarRow): void; back?(): void; inspect(unit: string): void; trace?(unit: string, line: number): void;
 }
 
@@ -118,6 +120,6 @@ export function drawIncidents(result: HTMLElement, host: HTMLElement, rows: Inci
     item.append(b);
     return item;
   }));
-  parts.push(node("h3", "사건 접수"), ...row.revisions.map((r) => node("p", r, "quiet")), ...(others.childElementCount ? [node("h3", "다른 사건"), others] : []));
+  parts.push(...(o.brief ? [] : [node("h3", "사건 접수"), ...row.revisions.map((r) => node("p", r, "quiet"))]), ...(others.childElementCount ? [node("h3", "다른 사건"), others] : []));
   redraw(host, ...parts);
 }

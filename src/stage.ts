@@ -116,8 +116,8 @@ export class Stage {
         element.textContent = row.equipment.equipmentInstanceId;
         element.addEventListener("click", () => this.onPick(row.equipment.equipmentInstanceId));
         const tag = new CSS2DObject(element);
-        // Above a tall machine, below what hangs from it, so the labels of the two stay apart.
-        tag.position.set((box.min.x + box.max.x) / 2, box.min.y > 0.5 ? box.min.y - 0.35 : box.max.y + 0.35, (box.min.z + box.max.z) / 2);
+        // Above a tall machine, at the lower end of what hangs from it, so the labels of the two stay apart and off the car below.
+        tag.position.set((box.min.x + box.max.x) / 2, box.min.y > 0.5 ? box.min.y + 0.05 : box.max.y + 0.35, (box.min.z + box.max.z) / 2);
         this.scene.add(tag);
         const outline = new Box3Helper(box, 0x1d2529);
         outline.visible = false;
@@ -149,7 +149,7 @@ export class Stage {
       frame.visible = Boolean(car);
       if (car) frame.position.set(car.x, 0.66, car.z);
     });
-    for (const { unit, name, verdict, estimated, x, z, lift = 0, label = 2.35 } of cars) {
+    for (const { unit, name, verdict, estimated, x, z, lift = 0, label = 2.35, side = 0 } of cars) {
       let tag = this.carTags.get(unit);
       if (!tag) {
         const element = document.createElement("div");
@@ -162,7 +162,7 @@ export class Stage {
         this.scene.add(tag);
         this.content.push(tag);
       }
-      tag.position.set(x, label + lift, z);
+      tag.position.set(x, label + lift, z + side);
       tag.element.classList.toggle("estimated", estimated);
       tag.element.dataset.verdict = verdict ?? "";
       tag.element.textContent = [name, verdict && verdict !== "not-affected-within-scope" ? verdictText(verdict) : "", estimated ? "위치 추정" : ""].filter(Boolean).join(" · ");

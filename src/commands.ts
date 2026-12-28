@@ -1,7 +1,7 @@
 // The commands sent to the tool: what was signed, and what Heimdall wrote about each. Nothing here decides whether one passes.
 
-import { type Happening, type Result, type Tone, happenings, list, node, redraw } from "./panel";
-import { type Command, type State, lastPart } from "./replay";
+import type { Happening, Result, Tone } from "./panel";
+import { type Command, type State, lastPart, shortName } from "./replay";
 
 const SIGNER: Record<string, string> = { "line-controller": "라인 제어기", operator: "사람 승인자", sindri: "Sindri" };
 const REASON: Record<string, string> = { "command.workorder.required": "작업지시 없음", "command.workorder.mismatch": "작업지시와 다른 프로그램" };
@@ -32,19 +32,27 @@ export function flightAt(state: State, time: number): Flight | null {
 const TONE: Record<string, Tone> = { denied: "stop", applied: "pass" };
 const origin = ({ file, line }: { file: string; line: number }) => `${file} ${line}번째 줄`;
 
+/** The program that the tool said it has, and how often it was chosen. */
+function toolOf(state: State): { selected: string; selections: string } | null {
+  const last = (metric: string) => [...state.tags.values()].find((t) => t.metric === metric)?.readings.at(-1)?.value;
+  const [selected, selections] = [last("SelectedJoiningProcessId"), last("SelectionCount")];
+  return selected === undefined || selections === undefined ? null : { selected, selections };
+}
+
 /** The last command: what it asked for, what was permitted, and what the tool has. */
 export function commandResult(state: State): Result {
-  const { tool } = state;
+  const tool = toolOf(state);
   const command = [...state.commands.values()].at(-1);
   const read = tool ? [{ term: "설비에서 읽은 것", value: tool.selected, note: `선택이 바뀐 횟수 ${tool.selections}` }] : [];
   if (!command) return { subject: "체결기 nutrunner1", by: "", tone: "plain", title: "아직 보낸 명령이 없습니다", facts: read };
   const answer = command.answers.at(-1);
+  const car = [...state.visits.values()].find((v) => command.device.startsWith(`${v.station}:`) && v.enter <= command.sent && (v.leave === null || command.sent < v.leave));
   const permit = state.permits.find((p) => p.orderId === command.orderId);
   const tone = TONE[answer?.outcome ?? ""] ?? "plain";
   const title = answer?.outcome === "denied" ? "선택이 막혔습니다" : answer?.outcome === "applied" ? "선택이 적용됐습니다" : "선택 명령의 응답을 기다립니다";
   return {
-    subject: `체결기 ${lastPart(command.device)}`, by: answer ? "Heimdall 판정" : "", tone, title: `${command.value} ${title}`,
-    text: answer?.reason ? (codeOf(answer.reason) === "command.workorder.required" ? "작업지시 없이 보낸 명령입니다." : `${reasonText(answer.reason)}입니다.`) : answer?.outcome === "applied" ? "작업지시와 같은 프로그램입니다." : undefined,
+    subject: `체결기 ${lastPart(command.device)}${car ? ` · ${shortName(car.unit)}` : ""}`, by: answer ? "Heimdall 판정" : "", tone, title: `${command.value} ${title}`,
+    text: answer?.reason ? (codeOf(answer.reason) === "command.workorder.required" ? "작업지시 없이 보낸 명령입니다." : codeOf(answer.reason) === "command.workorder.mismatch" && permit ? `이 차의 작업지시는 ${permit.joiningProcessId}입니다.` : `${reasonText(answer.reason)}입니다.`) : answer?.outcome === "applied" ? "작업지시와 같은 프로그램입니다." : undefined,
     facts: [
       { term: "요청한 것", value: command.value, note: `${command.signers.map((s) => SIGNER[s] ?? s).join(", ")} 서명`, tone: tone === "stop" ? "stop" : undefined },
       { term: "허가받은 것", value: permit?.joiningProcessId ?? "없음", note: permit ? `Sindri ${permit.orderId}` : "작업 허가가 붙지 않음" },
@@ -78,10 +86,4 @@ export function commandHappenings(state: State): Happening[] {
 export function wholeRecord(all: State): string {
   const ends = [...all.commands.values()].map((c) => c.answers.at(-1)?.outcome);
   return `기록 전체: 막힘 ${ends.filter((e) => e === "denied").length}건, 적용 ${ends.filter((e) => e === "applied").length}건`;
-}
-
-export function drawCommands(host: HTMLElement, state: State, all: State, opened: string | null, toggle: (key: string) => void): void {
-  const { tool } = state;
-  redraw(host, ...happenings("일어난 일", commandHappenings(state), opened, toggle, "이 시각까지 보낸 명령이 없습니다.", wholeRecord(all)),
-    ...(tool ? [node("h3", "체결기에서 읽은 값"), list([["가동", tool.running ? "가동 중" : "멈춤"], ["토크", `${tool.torque.toFixed(1)} N·m`]])] : []));
 }
