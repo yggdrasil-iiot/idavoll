@@ -6,6 +6,7 @@ import { type Definition, type Mark, type Report, type Row, type View, headline,
 import { wholeRecord } from "./commands";
 import { type Change, definitionResult, drawDefinition, releaseResult } from "./definition";
 import { blockedNow, drawDrift, driftResult, laneNotes } from "./drift";
+import { Guide, LEAD, stopsIn } from "./guide";
 import { type HallIndex, checkHall, findExported, openHall } from "./hall";
 import { type ProcessId, type RoomId, journeys, plantResult, whereAt } from "./plant";
 import { type CarRow, drawIncidents, knownBy, rowsOf } from "./incidents";
@@ -118,7 +119,7 @@ function select(id: string | null): void {
 }
 
 /** Shows a car, a piece of equipment or a definition in the panel, in place of what the scene is about. null goes back. */
-function inspect(next: Picked | null): void {
+function inspect(next: Picked | null, focus = true): void {
   const opened = next && !picked;
   picked = next;
   el("object").hidden = !next;
@@ -127,7 +128,7 @@ function inspect(next: Picked | null): void {
   inspected = "";
   drawPicked();
   if (next) document.querySelector("aside")!.scrollTop = 0;
-  if (opened) el("object").querySelector("button")?.focus({ preventScroll: true });
+  if (opened && focus) el("object").querySelector("button")?.focus({ preventScroll: true });
 }
 let inspected = "";
 function drawPicked(): void {
@@ -449,7 +450,48 @@ function startReplay(root: Object3D, { fleet, focus, replay, options, store }: H
   player = new Player(el("replay"), replay, options, onMoment);
   drawn = "";
   player.refresh();
+  if (guided) startGuide(replay);
 }
+
+/** The guide, and whether the scene that is being opened begins with it. */
+let guide: Guide | null = null;
+let guided = false;
+function leaveGuide(): void {
+  guide?.close();
+  [guide, guided] = [null, false];
+}
+function startGuide(replay: Replay): void {
+  const own = player!;
+  guide = new Guide(el("guide"), stopsIn(replay.all, CELL.unit), {
+    still: matchMedia("(prefers-reduced-motion: reduce)").matches,
+    go: ({ at, mode, view, basis }, play) => {
+      inspect(null);
+      own.pause();
+      own.show(play && !basis ? at - LEAD : at, mode);
+      history.replaceState(null, "", `#view=${view}`);
+      markStop();
+      stage.fly(viewNamed(location.hash));
+      if (basis) inspect({ kind: "basis", id: basis }, false);
+      else if (play) own.play();
+      document.querySelector("aside")!.scrollTop = 0;
+    },
+    play: (on) => (on && !picked ? own.play() : own.pause()),
+    ended: () => {
+      leaveGuide();
+      history.replaceState(null, "", `?scene=write${location.hash}`);
+      address = location.search;
+      el("start").focus();
+    },
+  });
+  // In a narrow window the panel is under the scene.
+  el("guide").scrollIntoView({ block: "nearest" });
+}
+el("start").addEventListener("click", () => {
+  history.pushState(null, "", `?guide#view=${SCENES.write.view}`);
+  address = location.search;
+  unlink();
+  showScene("write", true);
+});
 
 let tour: Tour | null = null;
 
@@ -639,7 +681,9 @@ async function hallOf({ reports, change, release, store, focus }: Example, recor
   };
 }
 
-function showScene(id: SceneId): void {
+function showScene(id: SceneId, withGuide = false): void {
+  leaveGuide();
+  guided = withGuide;
   drawMenu(id);
   drawScene(id);
   drawOrigins(null);
@@ -652,6 +696,7 @@ function showScene(id: SceneId): void {
 
 /** The line that runs on this computer now. The published page has no server that could tell of one. */
 function openLive(): void {
+  leaveGuide();
   drawMenu(null);
   el("where").replaceChildren(node("span", "이 컴퓨터 / "), node("b", "지금 도는 라인"));
   drawOrigins(null, "연결 전");
@@ -695,6 +740,7 @@ function openLive(): void {
 
 function openFiles(files: File[]): void {
   unlink();
+  leaveGuide();
   drawMenu(null);
   drawOrigins(null, "직접 연 파일");
   el("scene").hidden = true;
@@ -820,6 +866,7 @@ function openAddress(): void {
   if (!id) {
     latest++;
     tour = null;
+    leaveGuide();
     drawMenu("write");
     el("where").replaceChildren(node("b", "없는 장면"));
     el("pager").replaceChildren();
@@ -829,8 +876,9 @@ function openAddress(): void {
     sections({});
     return showNothing("이 주소의 장면이 없습니다", new Error("메뉴에서 장면을 골라 주세요."));
   }
-  if (!location.hash) history.replaceState(null, "", addressOf(id));
-  showScene(id);
+  const withGuide = id === "write" && new URLSearchParams(location.search).has("guide");
+  if (!location.hash) history.replaceState(null, "", withGuide ? `?guide#view=${SCENES.write.view}` : addressOf(id));
+  showScene(id, withGuide);
 }
 let address = location.search;
 addEventListener("popstate", () => {
