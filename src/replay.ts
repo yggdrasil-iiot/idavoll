@@ -6,7 +6,20 @@ export interface Revision {
   revision: number; kind: string; status: string; stationRef: string; equipmentRef: string;
   detectedAt: number; suspectFrom: number; suspectTo: number | null;
 }
-export interface Verdict { incidentId: string; revision: number; status: string; reason: string; basis: string[] }
+export interface Verdict { incidentId: string; revision: number; status: string; reason: string; basis: string[]; runId?: string; ordinal?: number; works?: Cited[] }
+/** The work record that a verdict cites, found by its digest. ran: when each machine was active in that visit, and how many periods were seen. */
+export interface Cited {
+  visit: string; revision: number; status: string; sha256: string; file: string; line: number;
+  ran: { equipment: string; intervals: [number, number][]; observed: number; missing: number }[];
+}
+interface Named { id: string; version: string; sha256: string; file: string }
+/** The run that computed the verdicts: what it judged with, and what it read, as its lineage says. */
+export interface Judging {
+  engine: string; definitions: (Named & { equipment: string })[]; rules: Named[]; release: Named;
+  head: { stream: string; version: number; sha256: string; file: string; signers: string[] };
+  /** messages: how many of each topic. They were read for the whole run, not for one verdict. */
+  captured: { messages: Record<string, number>; sha256: string; file: string };
+}
 /** What was signed. orderId: the work order its permit names, or null when it carries none. */
 export interface Proposal { device: string; value: string; signers: string[]; orderId: string | null }
 /** A line Heimdall wrote in its ledger. */
@@ -44,6 +57,7 @@ export type ReplayEvent = Base & (
   | { kind: "visit.departed"; data: { station: string; arrivalEventId: string } }
   | { kind: "incident.revised"; data: Revision }
   | { kind: "verdict.recorded"; data: Verdict }
+  | { kind: "run.completed"; data: Judging }
   | { kind: "permit.issued"; data: Permit }
   | { kind: "command.proposed"; data: Proposal }
   | { kind: "command.recorded"; data: Answer }
@@ -72,11 +86,13 @@ export interface Tag extends TagDefinition {
 }
 export interface State {
   visits: Map<string, Visit>;
-  incidents: Map<string, (Revision & { known: number })[]>;
+  incidents: Map<string, (Revision & { known: number; origin: Origin })[]>;
   /** By incident, then by unit. */
   verdicts: Map<string, Map<string, Verdict & { origin: Origin }>>;
   /** Every verdict on a car, by incident and unit, in the order in which they arrived. The last one is the one in verdicts. */
   rulings: Map<string, (Verdict & { known: number; origin: Origin })[]>;
+  /** By run. */
+  judgings: Map<string, Judging & { at: number; origin: Origin }>;
   /** In the order in which they were sent. */
   commands: Map<string, Command>;
   permits: (Permit & { at: number; origin: Origin })[];
@@ -95,7 +111,7 @@ export interface State {
 /** fraction is 0 in a visit. Between two visits it runs from 0 to 1, and the place is an estimate, not a record. */
 export interface CarAt { unit: string; station: string; next: string | null; fraction: number }
 
-const TYPE = /^yggdrasil\.(?:forseti\.(visit\.arrived|visit\.departed|incident\.revised|verdict\.recorded)|sindri\.(visit\.arrived|visit\.departed|incident\.revised|work\.recorded|permit\.issued|body\.built|body\.painted)|resequence-twin-lab\.(visit\.arrived|visit\.departed|store\.expected|store\.compared)|bifrost\.(command\.proposed|command\.recorded|tag\.(?:defined|read|commanded|changed|judged))|integration\.(tool\.read|robot\.ran|traffic\.captured|traffic\.seen|store\.changed|record\.ended))\.v1$/;
+const TYPE = /^yggdrasil\.(?:forseti\.(visit\.arrived|visit\.departed|incident\.revised|verdict\.recorded|run\.completed)|sindri\.(visit\.arrived|visit\.departed|incident\.revised|work\.recorded|permit\.issued|body\.built|body\.painted)|resequence-twin-lab\.(visit\.arrived|visit\.departed|store\.expected|store\.compared)|bifrost\.(command\.proposed|command\.recorded|tag\.(?:defined|read|commanded|changed|judged))|integration\.(tool\.read|robot\.ran|traffic\.captured|traffic\.seen|store\.changed|record\.ended))\.v1$/;
 
 export function parseEvents(text: string): ReplayEvent[] {
   const events = text.split("\n").filter(Boolean).map((line, i) => {
@@ -109,7 +125,7 @@ export function parseEvents(text: string): ReplayEvent[] {
   return events;
 }
 
-export const emptyState = (): State => ({ visits: new Map(), incidents: new Map(), verdicts: new Map(), rulings: new Map(), commands: new Map(), permits: [], tool: null, bodies: new Map(), works: [], runs: [], tags: new Map(),
+export const emptyState = (): State => ({ visits: new Map(), incidents: new Map(), verdicts: new Map(), rulings: new Map(), judgings: new Map(), commands: new Map(), permits: [], tool: null, bodies: new Map(), works: [], runs: [], tags: new Map(),
   traffic: { captured: null, seen: [] }, twin: { expected: null, blocked: new Set(), answers: [] } });
 
 export const rulingKey = (incident: string, unit: string): string => `${incident} ${unit}`;
@@ -122,7 +138,9 @@ export function apply(state: State, e: ReplayEvent): void {
     if (!visit) throw new Error(`도착 기록이 없는 출발입니다: ${e.data.arrivalEventId}`);
     state.visits.set(visit.id, { ...visit, leave: e.at });
   } else if (e.kind === "incident.revised") {
-    state.incidents.set(e.subject, [...(state.incidents.get(e.subject) ?? []), { ...e.data, known: e.known }]);
+    state.incidents.set(e.subject, [...(state.incidents.get(e.subject) ?? []), { ...e.data, known: e.known, origin: e.origin }]);
+  } else if (e.kind === "run.completed") {
+    state.judgings.set(e.subject, { ...e.data, at: e.at, origin: e.origin });
   } else if (e.kind === "permit.issued") {
     state.permits = [...state.permits, { ...e.data, at: e.at, origin: e.origin }];
   } else if (e.kind === "command.proposed") {

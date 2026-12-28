@@ -22,7 +22,7 @@ SOURCES = ROOT / "replay" / "sources-command"
 BIFROST, SINDRI, GATE = (f"https://github.com/yggdrasil-iiot/{n}" for n in ("bifrost", "sindri", "yggdrasil-integration"))
 KEPT = ("plant.jsonl", "commands.jsonl", "occupancy.jsonl", "permits.jsonl", "genealogy.jsonl", "blocked.json", "mismatched.json", "ordered.json",
         "steps.json")
-ORDER = ("work.recorded", "robot.ran", "body.built", "body.painted", "visit.departed", "visit.arrived", "incident.revised", "verdict.recorded", "permit.issued", "command.proposed", "command.recorded", "tag.defined", "tag.commanded", "tag.read", "tag.changed", "tag.judged", "tool.read", "traffic.captured", "traffic.seen", "store.expected", "store.changed", "store.compared", "record.ended")
+ORDER = ("work.recorded", "robot.ran", "body.built", "body.painted", "visit.departed", "visit.arrived", "incident.revised", "verdict.recorded", "run.completed", "permit.issued", "command.proposed", "command.recorded", "tag.defined", "tag.commanded", "tag.read", "tag.changed", "tag.judged", "tool.read", "traffic.captured", "traffic.seen", "store.expected", "store.changed", "store.compared", "record.ended")
 TOOL = "Line2/Station1/Nutrunner1"
 VALUES = {
     "running": f"{TOOL}.Running", "torque": f"{TOOL}.Torque", "unitId": f"{TOOL}.UnitId",
@@ -125,7 +125,7 @@ def write(events: list[dict], name: str, origin: dict, products: tuple[str, ...]
         "replayVersion": 1,
         "events": {"file": f"{name}.jsonl", "sha256": sha256(text).hexdigest(), "count": len(events)},
         "origin": {"repository": GATE, **origin, "commits": {n: repos[n]["commit"] for n in products}, "synthetic": True},
-        "sources": {p.name: sha256(p.read_bytes()).hexdigest() for p in sorted(sources.iterdir())},
+        "sources": {p.relative_to(sources).as_posix(): sha256(p.read_bytes()).hexdigest() for p in sorted(sources.rglob("*")) if p.is_file()},
     }
     out.mkdir(parents=True, exist_ok=True)
     (out / f"{name}.jsonl").write_bytes(text)
