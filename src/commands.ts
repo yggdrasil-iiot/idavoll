@@ -44,7 +44,7 @@ export function commandResult(state: State): Result {
   const title = answer?.outcome === "denied" ? "선택이 막혔습니다" : answer?.outcome === "applied" ? "선택이 적용됐습니다" : "선택 명령의 응답을 기다립니다";
   return {
     subject: `체결기 ${lastPart(command.device)}`, by: answer ? "Heimdall 판정" : "", tone, title: `${command.value} ${title}`,
-    text: answer?.reason ? `${reasonText(answer.reason)}입니다.` : answer?.outcome === "applied" ? "작업지시와 같은 프로그램입니다." : undefined,
+    text: answer?.reason ? (codeOf(answer.reason) === "command.workorder.required" ? "작업지시 없이 보낸 명령입니다." : `${reasonText(answer.reason)}입니다.`) : answer?.outcome === "applied" ? "작업지시와 같은 프로그램입니다." : undefined,
     facts: [
       { term: "요청한 것", value: command.value, note: `${command.signers.map((s) => SIGNER[s] ?? s).join(", ")} 서명`, tone: tone === "stop" ? "stop" : undefined },
       { term: "허가받은 것", value: permit?.joiningProcessId ?? "없음", note: permit ? `Sindri ${permit.orderId}` : "작업 허가가 붙지 않음" },

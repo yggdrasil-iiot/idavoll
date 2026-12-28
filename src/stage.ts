@@ -30,6 +30,7 @@ function carFrame(): Mesh {
 
 export class Stage {
   onPick: (equipmentId: string) => void = () => {};
+  onPickCar: (unit: string) => void = () => {};
   private scene = new Scene();
   private camera = new PerspectiveCamera(40, 1, 0.1, 1000);
   private renderer = new WebGLRenderer({ antialias: true });
@@ -41,6 +42,8 @@ export class Stage {
   private tags: { id: string; mark: Mark; object: CSS2DObject; element: HTMLElement }[] = [];
   private carTags = new Map<string, CSS2DObject>();
   private carPlaces = "";
+  /** The room that each car takes, by unit. */
+  private carBoxes = new Map<string, Box3>();
   /** Marks on the floor of the conveyor around cars that may be affected. */
   private frames = Array.from({ length: 3 }, () => carFrame());
   private selected: string | null = null;
@@ -89,6 +92,7 @@ export class Stage {
     this.labels.domElement.replaceChildren();
     this.tags = [];
     this.carTags.clear();
+    this.carBoxes.clear();
     this.carPlaces = "";
     this.route = null;
     this.bars = [];
@@ -110,6 +114,7 @@ export class Stage {
         element.className = "tag";
         element.dataset.mark = row.mark;
         element.textContent = row.equipment.equipmentInstanceId;
+        element.addEventListener("click", () => this.onPick(row.equipment.equipmentInstanceId));
         const tag = new CSS2DObject(element);
         // Above a tall machine, below what hangs from it, so the labels of the two stay apart.
         tag.position.set((box.min.x + box.max.x) / 2, box.min.y > 0.5 ? box.min.y - 0.35 : box.max.y + 0.35, (box.min.z + box.max.z) / 2);
@@ -132,6 +137,7 @@ export class Stage {
   /** Puts the cars where the replay has them. An estimated place is marked on the label. others: changes when something else moved. */
   showCars(fleet: Fleet, cars: (CarPlace & { name: string; verdict: string | null; estimated: boolean })[], others = ""): void {
     fleet.place(cars);
+    this.carBoxes = new Map(cars.map(({ unit, x, z, lift = 0 }) => [unit, new Box3(new Vector3(x - 2.1, 0.5 + lift, z - 0.9), new Vector3(x + 2.1, 2.1 + lift, z + 0.9))]));
     for (const [unit, tag] of this.carTags) {
       if (cars.some((c) => c.unit === unit)) continue;
       tag.removeFromParent();
@@ -149,6 +155,7 @@ export class Stage {
         const element = document.createElement("div");
         element.className = "tag car";
         element.textContent = name;
+        element.addEventListener("click", () => this.onPickCar(unit));
         tag = new CSS2DObject(element);
         this.carTags.set(unit, tag);
         this.tags.push({ id: unit, mark: "none", object: tag, element });
@@ -299,8 +306,11 @@ export class Stage {
     const { clientWidth, clientHeight } = this.host;
     const ray = new Raycaster();
     ray.setFromCamera(new Vector2((x / clientWidth) * 2 - 1, 1 - (y / clientHeight) * 2), this.camera);
-    const hit = this.content[0] && ray.intersectObject(this.content[0], true)[0]?.object;
-    const owner = this.placed.find((p) => (p.meshes as Object3D[]).includes(hit as Object3D));
+    const first = this.content[0] && ray.intersectObject(this.content[0], true)[0];
+    const owner = this.placed.find((p) => (p.meshes as Object3D[]).includes(first?.object as Object3D));
+    // A car is one of many instances, so the room that it takes tells which one was meant.
+    const car = first && !owner && [...this.carBoxes].find(([, box]) => box.clone().expandByScalar(0.05).containsPoint(first.point));
+    if (car) this.onPickCar(car[0]);
     if (owner) this.onPick(owner.row.equipment.equipmentInstanceId);
   }
 

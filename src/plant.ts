@@ -2,7 +2,7 @@
 // read from the record. Between two processes the record says nothing, so nothing is drawn there.
 
 import { type Result, node } from "./panel";
-import { type Run, type State, type Work, carsAt, lastPart, shortName } from "./replay";
+import { type Mode, type Run, type State, type Work, carsAt, lastPart, shortName } from "./replay";
 
 export type RoomId = "press-shop" | "body-shop" | "paint-shop" | "hall";
 export type ProcessId = "press" | "weld" | "paint" | "storage" | "line";
@@ -23,7 +23,7 @@ export const roomOf = (process: ProcessId): RoomId => PROCESSES.find((p) => p.id
 export interface Stay { process: ProcessId; station: string; from: number; to: number; text: string }
 export interface Journey { unit: string; name: string; kind: string; colour: string | null; stays: Stay[] }
 
-const MODEL: Record<string, string> = { sedan: "세단", suv: "SUV" };
+export const MODEL: Record<string, string> = { sedan: "세단", suv: "SUV" };
 export const COLOUR: Record<string, string> = { red: "빨강", white: "흰색", blue: "파랑" };
 
 /** The robots that reported that they were running within this work. */
@@ -82,10 +82,18 @@ export function doing(state: State, time: number): Map<string, string> {
   return notes;
 }
 
+/** The last station of the line. A car whose record ends before it is still being built, or its record has not arrived yet. */
+const LAST = "station3";
+const assembled = (journey: Journey, time: number): boolean => journey.stays.some((s) => lastPart(s.station) === LAST && s.to <= time);
+
 /** Where a car was, in words, for a reader who has the names of the processes. */
 export function whereAt(journey: Journey, time: number): string {
   const stay = stayAt(journey, time);
-  if (!stay) return nextStay(journey, time) ? "이동 중" : "조립을 마침";
+  if (!stay) {
+    if (assembled(journey, time)) return "조립을 마침";
+    const last = journey.stays.findLast((s) => s.to <= time);
+    return nextStay(journey, time) || !last ? "이동 중" : `${last.process === "line" ? `스테이션 ${last.text}` : PROCESSES.find((p) => p.id === last.process)!.name}까지 마침`;
+  }
   const id = lastPart(stay.station);
   return stay.process === "line" ? `스테이션 ${stay.text}` : id.startsWith("pbs-lane") ? `레인 ${stay.text}` : id.startsWith("pbs-") ? "리프트" : PROCESSES.find((p) => p.id === stay.process)!.name;
 }
@@ -106,19 +114,22 @@ export function cellsOf(journey: Journey, time: number): Cell[] {
 }
 
 /** What is going on now, in the whole plant. */
-export function plantResult(all: Journey[], time: number): Result {
+export function plantResult(all: Journey[], time: number, mode: Mode = "hindsight"): Result {
+  const observed = mode === "observed";
   const now = all.flatMap((j) => cellsOf(j, time).filter((c) => c.when === "now").map((c) => c.process));
   const busy = PROCESSES.flatMap(({ id, name }) => { const n = now.filter((p) => p === id).length; return n ? [`${name} ${n}대`] : []; });
-  const done = all.filter((j) => j.stays.at(-1)!.to <= time).length;
+  const done = all.filter((j) => assembled(j, time)).length;
   return {
-    subject: PROCESSES.map((p) => p.name).join(", "), by: "사후 분석", tone: "plain", title: `차량 ${all.length}대가 공정 다섯 개를 지납니다`,
+    subject: PROCESSES.map((p) => p.name).join(", "), by: observed ? "당시 관측" : "사후 분석", tone: "plain",
+    title: !observed ? `차량 ${all.length}대가 공정 다섯 개를 지납니다` : all.length ? `차량 ${all.length}대의 기록이 도착했습니다` : "아직 도착한 차량 기록이 없습니다",
+    text: observed ? "프레스, 차체, 도장의 작업 기록은 작업이 끝난 뒤에 도착합니다." : undefined,
     facts: [{ term: "지금 공정 안", value: busy.join(", ") || "없음" }, { term: "조립을 마침", value: `${done}대` }],
   };
 }
 
 const WHEN: Record<When, string> = { before: "아직", now: "지금", done: "지남" };
 
-export interface StripActions { go: (process: ProcessId) => void; see: (unit: string, process: ProcessId) => void; follow: (unit: string | null) => void }
+export interface StripActions { go: (process: ProcessId) => void; see: (unit: string, process: ProcessId) => void; follow: (unit: string | null) => void; inspect: (unit: string) => void }
 
 export function drawStrip(host: HTMLElement, all: Journey[], time: number, room: { process: ProcessId; followed: string | null }, actions: StripActions): void {
   const button = (key: string, label: string, act: () => void) => {
@@ -164,6 +175,8 @@ export function drawStrip(host: HTMLElement, all: Journey[], time: number, room:
   // The table is built again when something changed; the button in use keeps the keyboard.
   const focused = (document.activeElement as HTMLElement | null)?.dataset?.key;
   host.replaceChildren(node("h3", "차량마다 지나온 공정"),
-    node("p", "차량을 고르면 재생 중에 그 차량을 따라 구역을 옮깁니다. 구역과 구역 사이의 이동은 기록에 없어 건너뜁니다.", "quiet"), table);
+    node("p", "차량을 고르면 재생 중에 그 차량을 따라 구역을 옮깁니다. 구역과 구역 사이의 이동은 기록에 없어 건너뜁니다.", "quiet"), table,
+    ...(room.followed ? [button("inspect", `${shortName(room.followed)}의 부품 이력`, () => actions.inspect(room.followed!))] : []));
+  host.querySelector<HTMLElement>("[data-key=inspect]")?.append("부품 이력 보기");
   if (focused) host.querySelector<HTMLElement>(`[data-key="${CSS.escape(focused)}"]`)?.focus();
 }

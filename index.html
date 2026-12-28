@@ -10,17 +10,31 @@
     <link rel="icon" href="data:," />
   </head>
   <body>
-    <main id="stage" aria-label="3D 장면"><nav id="stops" aria-label="볼 곳" hidden></nav><section id="replay" aria-label="기록 재생" hidden></section></main>
-    <aside>
-      <header>
-        <h1>Idavoll</h1>
-        <label class="pick">장면
-          <select id="example">
-            <option value="" hidden>직접 연 파일</option>
-          </select>
+    <header id="top">
+      <button id="scenes" type="button" aria-expanded="false" aria-controls="menu"></button>
+      <h1>Idavoll</h1>
+      <p id="where"></p>
+      <nav id="pager" aria-label="앞뒤 장면"></nav>
+      <details id="products" hidden></details>
+      <p id="kind"></p>
+    </header>
+    <nav id="menu" aria-label="장면">
+      <div id="groups"></div>
+      <div class="foot">
+        <label class="file">파일 열기
+          <input id="files" type="file" accept=".usda,.json" multiple aria-label="장면과 판정 파일 열기" />
         </label>
-      </header>
+        <button id="sources" type="button">기록과 모델의 출처</button>
+      </div>
+    </nav>
+    <main>
+      <nav id="stops" aria-label="볼 곳" hidden></nav>
+      <div id="stage" role="region" aria-label="3D 장면"></div>
+      <section id="replay" aria-label="기록 재생" hidden></section>
+    </main>
+    <aside aria-label="조사">
       <section id="result" aria-label="결과" role="status" hidden></section>
+      <section id="object" aria-label="고른 대상" hidden></section>
       <section id="definition" aria-label="바뀐 정의" hidden></section>
       <section id="incidents" aria-label="품질 사건" hidden></section>
       <section id="traffic" aria-label="통신" hidden></section>
@@ -34,20 +48,17 @@
         <summary><span id="mark" class="sign" aria-hidden="true"></span><span id="verdict"></span><span class="more">설비 보기</span></summary>
         <div id="why"></div>
         <ul id="equipment" aria-label="설비"></ul>
-        <section id="detail" aria-live="polite"></section>
-      </details>
-      <details id="about">
-        <summary>기록과 모델의 출처, 파일 열기</summary>
-        <label class="file">장면과 판정 파일 열기
-          <input id="files" type="file" accept=".usda,.json" multiple />
-        </label>
-        <p>건물, 차체, 비품은 보기용 형상이며 판정 대상이 아닙니다. 라인 위 차량과 품질 사건은 Forseti의 합성 시나리오 기록이며, 영향 판정은 Forseti가 냈습니다. 보관장과 리프트의 기록은 resequence-twin-lab과 Sindri를 돌려 남긴 합성 기록입니다. 전 공정 기록은 yggdrasil-integration의 E20 게이트가 남긴 합성 기록이며, 로봇의 자세는 고정된 그림입니다. 명령 기록과 태그 이력은 합성 설비로 Heimdall을 실제로 돌려 남긴 것이며, 태그 이력의 판정은 실행이 끝난 뒤 Bifrost가 냈습니다. 통신은 합성 캡처를 Huginn이 대조한 것이고, 보관장의 다른 점은 resequence-twin-lab이 합성 제어기를 읽어 보고한 것입니다.</p>
-        <p>차체 모델: <a href="https://sketchfab.com/3d-models/122a22d210234596ad23623588d0d166" target="_blank" rel="noreferrer">City Compact '95</a>,
-          Daniel Zhabotinsky, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>, 일부 수정.
-          <a href="https://sketchfab.com/3d-models/mmc-generic-small-suv-car-5db696c6ed5d4bdc87905c1040fa072a" target="_blank" rel="noreferrer">MMC Generic Small SUV Car</a>,
-          MMC Works, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>, 일부 수정</p>
       </details>
     </aside>
+    <dialog id="about" aria-labelledby="about-title">
+      <h2 id="about-title">기록과 모델의 출처</h2>
+      <p>건물, 차체, 비품은 보기용 형상이며 판정 대상이 아닙니다. 라인 위 차량과 품질 사건은 Forseti의 합성 시나리오 기록이며, 영향 판정은 Forseti가 냈습니다. 보관장과 리프트의 기록은 resequence-twin-lab과 Sindri를 돌려 남긴 합성 기록입니다. 전 공정 기록은 yggdrasil-integration의 E20 게이트가 남긴 합성 기록이며, 로봇의 자세는 고정된 그림입니다. 명령 기록과 태그 이력은 합성 설비로 Heimdall을 실제로 돌려 남긴 것이며, 태그 이력의 판정은 실행이 끝난 뒤 Bifrost가 냈습니다. 통신은 합성 캡처를 Huginn이 대조한 것이고, 보관장의 다른 점은 resequence-twin-lab이 합성 제어기를 읽어 보고한 것입니다.</p>
+      <p>차체 모델: <a href="https://sketchfab.com/3d-models/122a22d210234596ad23623588d0d166" target="_blank" rel="noreferrer">City Compact '95</a>,
+        Daniel Zhabotinsky, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>, 일부 수정.
+        <a href="https://sketchfab.com/3d-models/mmc-generic-small-suv-car-5db696c6ed5d4bdc87905c1040fa072a" target="_blank" rel="noreferrer">MMC Generic Small SUV Car</a>,
+        MMC Works, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>, 일부 수정</p>
+      <form method="dialog"><button>닫기</button></form>
+    </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

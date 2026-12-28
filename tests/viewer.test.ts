@@ -7,15 +7,16 @@ import { type Report, headline, parseReport, sha256, together, viewOf } from "..
 import { Fleet, placeBodies } from "../src/cars";
 import { type Label, fitting } from "../src/labels";
 import { LEG, commandHappenings, commandResult, flightAt, wholeRecord } from "../src/commands";
-import { definitionResult } from "../src/definition";
+import { definitionResult, releaseResult } from "../src/definition";
 import { entriesOf, eventAt, tagResult, tagsOf, valueText } from "../src/tags";
 import { incidentResult, rowsOf } from "../src/incidents";
 import { blockedNow, driftResult, laneNotes, lanesOf } from "../src/drift";
 import { peersOf, requestAt, trafficResult, undeclared } from "../src/traffic";
-import { SCENES, addressOf, isScene, sceneIn } from "../src/scenes";
+import { GROUPS, SCENES, SCENE_IDS, addressOf, isScene, sceneIn } from "../src/scenes";
 import { type Command, type Mode, Replay, STEP, type State, apply, emptyState, parseEvents } from "../src/replay";
 import { Store, carriageAt, clearSkids, spotOf, storeRows } from "../src/store";
-import { PROCESSES, bodiesIn, carsInHall, cellsOf, doing, journeys, processAt, stayAt, whereAt } from "../src/plant";
+import { PROCESSES, bodiesIn, carsInHall, cellsOf, doing, journeys, plantResult, processAt, stayAt, whereAt } from "../src/plant";
+import { partsOf, stopsOf, workAt } from "../src/object";
 import { SHOP_STOPS, SHOP_VIEWS, STOPS, VIEWS, nameIn } from "../src/views";
 import { type HallIndex, checkHall, findExported, openHall } from "../src/hall";
 import { COLORS, findPrim, openScene, paint } from "../src/scene";
@@ -926,5 +927,82 @@ describe("files that are not what they should be", () => {
     expect(() => parseReport("{")).toThrow("판정 파일");
     expect(() => openScene(new TextEncoder().encode("PXR-USDC"))).toThrow(".usda");
     expect(() => openScene(new Uint8Array([0x23, 0xff]))).toThrow();
+  });
+});
+
+describe("the menu", () => {
+  it("has every scene once, in groups that stay together", () => {
+    const groups = SCENE_IDS.map((id) => SCENES[id].group);
+    expect(groups.filter((g, i) => g !== groups[i - 1])).toEqual(Object.keys(GROUPS));
+    expect(new Set(SCENE_IDS.map((id) => SCENES[id].title)).size).toBe(SCENE_IDS.length);
+    expect(SCENE_IDS).toHaveLength(10);
+  });
+});
+
+describe("a release that changed no definition", () => {
+  it("is told only when every machine matches a later release", () => {
+    const result = releaseResult(report(undefined, "republished.json"))!;
+    expect([result.tone, result.subject]).toEqual(["pass", "line2-release 1.0.0 → 1.0.1"]);
+    expect(releaseResult(report())).toBeNull();
+    expect(releaseResult(report((r) => { r.current = r.authoredAgainst; }, "republished.json"))).toBeNull();
+  });
+});
+
+describe("the plant as it was known at the time", () => {
+  const replay = new Replay(parseEvents(readFileSync(new URL("../public/replay/plant.jsonl", import.meta.url), "utf-8")));
+  const done = (time: number, mode: Mode) => plantResult(journeys(replay.at(time, mode).state), time, mode).facts!.at(-1)!.value;
+  const eight = journeys(replay.all).at(-1)!;
+
+  it("tells nothing that ended later", () => {
+    for (let t = replay.from; t <= replay.to; t += 5000) {
+      const { state } = replay.at(t, "observed");
+      for (const { stays } of journeys(state)) for (const s of stays) expect(s.to === Infinity ? s.from : s.to).toBeLessThanOrEqual(t);
+      for (const unit of state.bodies.keys()) for (const p of partsOf(state, unit)) expect(p.at).toBeLessThanOrEqual(t);
+    }
+  });
+
+  it("calls a car assembled only after the last station", () => {
+    const welded = Date.parse("2026-11-09T00:20:18Z");
+    expect(journeys(replay.at(welded, "observed").state)).toHaveLength(5);
+    expect(done(welded, "observed")).toBe("0대");
+    for (let t = replay.from; t <= replay.to; t += 5000) expect(done(t, "observed")).toBe(done(t, "hindsight"));
+    expect(done(replay.to, "observed")).toBe("8대");
+  });
+
+  it("says how far a car came when nothing later is known", () => {
+    const welded = Date.parse("2026-11-09T00:20:18Z");
+    expect(journeys(replay.at(welded, "observed").state).map((j) => whereAt(j, welded))).toEqual(Array(5).fill("차체까지 마침"));
+    expect(whereAt(eight, replay.to)).toBe("조립을 마침");
+  });
+});
+
+describe("what a record says of one thing", () => {
+  const replay = new Replay(parseEvents(readFileSync(new URL("../public/replay/plant.jsonl", import.meta.url), "utf-8")));
+  const unit = [...replay.all.bodies.keys()].find((u) => u.endsWith("002"))!;
+  const short = (units: string[]) => units.map((u) => +u.slice(-3));
+
+  it("leads from the coils and the paint to a car, and to the other cars that have some of them", () => {
+    expect(partsOf(replay.all, unit).map((p) => [p.from, p.to, short(p.shared.units)])).toEqual([
+      ["코일 C1", "패널 A2", [1, 5, 7]], ["코일 C2", "패널 B1", [3, 4, 6, 8]], ["도료 W1", "흰색 도장", [6, 8]]]);
+  });
+
+  it("agrees both ways on which cars share a material", () => {
+    const shared = (u: string) => partsOf(replay.all, u).flatMap((p) => p.shared.units.map((other) => `${p.shared.name} ${other}`));
+    for (const one of replay.all.bodies.keys()) {
+      for (const p of partsOf(replay.all, one)) for (const other of p.shared.units) expect(shared(other)).toContain(`${p.shared.name} ${one}`);
+    }
+  });
+
+  it("lists each place of a car once, in order, and the work of a machine", () => {
+    const stops = stopsOf(replay.all, unit);
+    expect(stops.map((s) => s.place)).toEqual(["weld-cell", "paint-booth", "pbs-lane2", "pbs-lift1", "station1", "station2", "station3"]);
+    expect(stops.map((s) => s.from)).toEqual(stops.map((s) => s.from).toSorted((a, b) => a - b));
+    expect(workAt(replay.all, "press-cell").map((w) => w.text)).toEqual(["쓴 것 C1", "쓴 것 C2", "쓴 것 C2·C3"]);
+    expect(workAt(replay.all, "nothing")).toEqual([]);
+  });
+
+  it("says nothing of a car before its record arrives", () => {
+    const { state } = replay.at(replay.from, "observed");
+    expect([partsOf(state, unit), stopsOf(state, unit)]).toEqual([[], []]);
   });
 });
