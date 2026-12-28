@@ -10,7 +10,7 @@ import { type Label, fitting } from "../src/labels";
 import { LEG, commandHappenings, commandResult, flightAt, wholeRecord } from "../src/commands";
 import { definitionResult, releaseResult } from "../src/definition";
 import { type Beat, LATE, standingOf, wordsOf } from "../src/live";
-import { eventsOf, phaseOf, storyRows } from "../src/story";
+import { eventsOf, phaseOf, spans, storyRows } from "../src/story";
 import { entriesOf, eventAt, tagResult, tagsOf, valueText } from "../src/tags";
 import { incidentResult, rowsOf } from "../src/incidents";
 import { blockedNow, driftResult, laneNotes, lanesOf } from "../src/drift";
@@ -20,6 +20,7 @@ import { type Command, type Mode, Replay, STEP, type State, apply, emptyState, p
 import { Store, carriageAt, clearSkids, spotOf, storeRows } from "../src/store";
 import { PROCESSES, bodiesIn, carsInHall, cellsOf, doing, journeys, plantResult, processAt, stayAt, whereAt } from "../src/plant";
 import { jointRows, jointsOf, noteAt, summaryOf } from "../src/joints";
+import { SILENT, holesOf, runsOf, signalHappenings, signalNote, signalResult } from "../src/signal";
 import { partsOf, stopsOf, workAt } from "../src/object";
 import { SHOP_STOPS, SHOP_VIEWS, STOPS, VIEWS, nameIn } from "../src/views";
 import { type HallIndex, checkHall, findExported, openHall } from "../src/hall";
@@ -580,9 +581,9 @@ describe("one run as one list", () => {
 
   it("leads every line to the file and the line it is written in", () => {
     for (const row of all) {
-      const [, file, lines] = /^(\S+) ([\d, ]+)번째 줄$/.exec(Object.fromEntries(row.proof)["원본"]!)!;
+      const [, file, lines] = /^(\S+) ([\d, ~]+)번째 줄$/.exec(Object.fromEntries(row.proof)["원본"]!)!;
       const written = readFileSync(new URL(`../replay/sources-cell/${file}`, import.meta.url), "utf-8").split("\n");
-      for (const n of lines!.split(", ")) expect(written[+n - 1]).toBeTruthy();
+      for (const n of lines!.split(", ").flatMap((span) => { const [a, b = a] = span.split("~").map(Number); return Array.from({ length: b! - a! + 1 }, (_, i) => a! + i); })) expect(written[+n - 1]).toBeTruthy();
     }
   });
 });
@@ -1020,7 +1021,7 @@ describe("the menu", () => {
     const groups = SCENE_IDS.map((id) => SCENES[id].group);
     expect(groups.filter((g, i) => g !== groups[i - 1])).toEqual(Object.keys(GROUPS));
     expect(new Set(SCENE_IDS.map((id) => SCENES[id].title)).size).toBe(SCENE_IDS.length);
-    expect(SCENE_IDS).toHaveLength(10);
+    expect(SCENE_IDS).toHaveLength(11);
   });
 });
 
@@ -1208,5 +1209,90 @@ describe("the tightenings of the recorded run", () => {
     expect(row).toMatchObject({ state: "불합격", tone: "stop" });
     expect(row!.proof.find(([k]) => k === "귀속")![1]).toBe("방문에 넣지 못함: 그 시각에 다른 차량이 있었음");
     expect(() => apply(emptyState(), { ...base, kind: "tightening.attributed", data: { state: "attributed", reason: null, visit: "v" } })).toThrow("기록에 없는 체결");
+  });
+});
+
+describe("the readings of the tool in the run with a cut", () => {
+  const run = new Replay(parseEvents(new TextDecoder().decode(new Uint8Array(readFileSync(new URL("../public/replay/outage.jsonl", import.meta.url))))));
+  const [cut, stopped] = holesOf(run.all, run.to);
+  const seen = (time: number, mode: "observed" | "hindsight" = "observed") => run.at(time, mode).state;
+  const came = Math.max(...cut!.late.map((r) => r.known));
+  const result = (time: number) => signalResult(seen(time), "nutrunner1", time);
+
+  it("are missing twice: once they come later, once nobody read them", () => {
+    expect(holesOf(run.all, run.to)).toHaveLength(2);
+    expect(cut!.missing).toBeGreaterThan(100);
+    expect(cut!.late).toHaveLength(cut!.missing!);
+    expect([stopped!.missing, stopped!.late, stopped!.to!.reader, stopped!.to!.number]).toEqual([null, [], 2, 0]);
+  });
+
+  it("tell nothing of the tool while none comes", () => {
+    const time = cut!.from.at + 20000;
+    expect(result(time)).toMatchObject({ title: "20초째 값이 오지 않습니다", tone: "unknown" });
+    expect(signalNote(seen(time), time)).toBe("값 없음 20초");
+    expect(signalNote(seen(cut!.from.known), cut!.from.at + SILENT - 1)).toBeNull();
+    expect(signalHappenings(seen(time), time)).toMatchObject([{ title: "체결기 값 끊김", state: "값이 오지 않음" }]);
+  });
+
+  it("fill the time when they come, and only then", () => {
+    expect(result(came)).toMatchObject({ title: `끊긴 동안의 값 ${cut!.missing}건이 도착했습니다`, text: "순번이 이어져 빠진 값이 없습니다.", tone: "pass" });
+    const before = cut!.late.map((r) => r.known).sort((a, b) => a - b)[10]!;
+    const part = holesOf(seen(before), before)[0]!;
+    expect(part.late.length).toBeLessThan(cut!.missing!);
+    // With hindsight the tool ran behind the cut; at that time nobody could say so.
+    const ran = cut!.late.find((r) => r.running)!;
+    expect(signalNote(seen(ran.at, "hindsight"), ran.at)).toBe("가동 중 (재전송)");
+    expect(signalNote(seen(ran.at + SILENT), ran.at + SILENT)).toContain("값 없음");
+  });
+
+  it("say how many are still to come when the next one is not the next number", () => {
+    const state = seen(came);
+    const readings = state.signal.readings.filter((r) => r.number !== cut!.from.number + 5);
+    const less = { ...state, signal: { ...state.signal, readings } };
+    expect(signalResult(less, "nutrunner1", came).text).toBe("아직 1건이 빠져 있습니다.");
+    expect(signalHappenings(less, came).find((h) => h.title === "체결기 값 끊김")!.state).toBe("1건 빠짐");
+  });
+
+  it("never come for the time in which the reader was stopped", () => {
+    const time = stopped!.to!.known;
+    expect(result(time)).toMatchObject({ tone: "unknown", text: "수집기가 멈춰 있던 시간이라 나중에 올 값도 없습니다." });
+    expect(signalHappenings(run.all, run.to).filter((h) => h.at >= stopped!.from.at).map((h) => h.title)).toEqual(["체결기 값 끊김", "수집기 다시 시작"]);
+  });
+
+  it("name what the gate did only after the run", () => {
+    const cause = (state: State) => signalHappenings(state, run.to)[0]!.proof.find(([term]) => term === "원인")?.[1];
+    expect(cause(run.at(run.to, "observed").state)).toContain("게이트가 통신을 끊음");
+    expect(cause(seen(came))).toBeUndefined();
+  });
+
+  it("are drawn as runs that meet, without a gap that was none", () => {
+    const runs = runsOf(run.all.signal.readings);
+    runs.forEach((r, i) => i && expect(r.from - runs[i - 1]!.to < SILENT ? r.from === runs[i - 1]!.to : r.from >= stopped!.until).toBe(true));
+    expect(runs.filter((r) => r.running).every((r) => r.late)).toBe(true);
+  });
+
+  it("decide what Forseti can say of the cars", () => {
+    const rows = rowsOf(run.all);
+    const cars = (id: string) => rows.find((r) => r.id === id)!.cars.map((c) => [c.unit.slice(-3), c.status]);
+    expect(cars("inc-during")).toEqual([["001", "affected-candidate"]]);
+    expect(cars("inc-after")).toEqual([["001", "affected-candidate"], ["003", "insufficient-evidence"], ["002", "not-affected-within-scope"]]);
+    const rulings = rows.find((r) => r.id === "inc-during")!.cars[0]!.rulings;
+    // Which of the two reasons comes first depends on how far the work record was when the incident arrived.
+    expect(rulings[0]!.status).toBe("insufficient-evidence");
+    expect(["작업 기록 확정 전", "작업 기록의 근거 부족"]).toContain(rulings[0]!.reason);
+    expect(rulings.at(-1)!.status).toBe("affected-candidate");
+    expect(rulings[0]!.known).toBeLessThan(rulings.at(-1)!.known);
+    // Forseti can write a verdict again for every late reading. One line stands for those that came at one time.
+    const [key, written] = ["inc-during UNIT0000000000001", run.all.rulings.get("inc-during UNIT0000000000001")!];
+    const again = { ...run.all, rulings: new Map(run.all.rulings).set(key, written.flatMap((r) => [r, r, r])) };
+    expect(rowsOf(again).find((r) => r.id === "inc-during")!.cars[0]!.rulings).toEqual(rulings);
+    const later = { ...run.all, rulings: new Map(run.all.rulings).set(key, [...written, { ...written.at(-1)!, known: written.at(-1)!.known + 1000 }]) };
+    expect(rowsOf(later).find((r) => r.id === "inc-during")!.cars[0]!.rulings).toHaveLength(rulings.length + 1);
+  });
+
+  it("are among what the reader steps through, in order", () => {
+    const titles = storyRows(run.all, run.to).filter((r) => r.mark !== undefined).sort((a, b) => a.mark! - b.mark!).map((r) => r.title);
+    for (const title of ["체결기 값 끊김", "늦은 값 도착", "수집기 다시 시작"]) expect(titles).toContain(title);
+    expect([spans([3, 4, 5, 9]), spans([7]), spans([2, 1])]).toEqual(["3~5, 9", "7", "1~2"]);
   });
 });

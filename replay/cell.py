@@ -80,31 +80,36 @@ def ledger_of(recorded: dict) -> str:
     return name
 
 
-def collect(report: Path, out: Path = SOURCES, summary: str = "summary.json", versions: str = "versions.json") -> None:
+def keep(report: Path, out: Path, always: tuple[str, ...], made, summary: str, versions: str) -> None:
+    """Copies what the replay is made from. made: writes what is taken out of files that are too large to keep, and names it."""
     recording, recorded = report / "recording", load(report / "recording/recording.json")
-    must(load(report / summary)["outcome"] == "PASS", "E25 did not pass on this recording")
+    gate = recorded["id"]
+    must(load(report / summary)["outcome"] == "PASS", f"{gate} did not pass on this recording")
     pins = lines(recording / "lineage.jsonl")[-1]["run"]["facets"]["forseti_pins"]
     head = pins["head"]
     release = f"registry/mappings/releases/{head['releaseId']}/{head['version']}"
     recipes = [f"definitions/recipe/{ref}/{version}/{name}" for ref, version in sorted({(d["templateRef"], d["version"]) for d in pins["definitions"].values()})
                for name in ("manifest.json", "recipe-setpoints.yaml")]
-    kept = (*KEPT, ledger_of(recorded), *recipes, f"registry/mappings/heads/{head['stream']}.json", f"registry/mappings/head-attestations/{head['stream']}.dsse.json",
+    kept = (*always, *recipes, f"registry/mappings/heads/{head['stream']}.json", f"registry/mappings/head-attestations/{head['stream']}.dsse.json",
             f"{release}/release.json", f"{release}/payload/attribution-rules/0.json", f"{release}/payload/impact-rules/0.json")
     if out.exists():
         shutil.rmtree(out)
     for name in kept:
-        must(digest(recording / name) == recorded["files"][name], f"{name} is not the file that E25 recorded")
+        must(digest(recording / name) == recorded["files"][name], f"{name} is not the file that {gate} recorded")
         (out / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(recording / name, out / name)
-    must(digest(recording / RECORDS) == recorded["files"][RECORDS], f"{RECORDS} is not the file that E25 recorded")
+    must(digest(recording / RECORDS) == recorded["files"][RECORDS], f"{RECORDS} is not the file that {gate} recorded")
     cited = {b["bodyDigest"] for line in lines(recording / AFFECTED) if line["key"] for b in line["value"]["body"]["basis"]}
     rows = [{"line": n, "row": line} for n, line in enumerate(lines(recording / RECORDS), 1) if line["key"] and line["value"].get("bodyDigest") in cited]
     (out / "basis.jsonl").write_text("".join(json.dumps(r, separators=(",", ":")) + "\n" for r in rows), encoding="utf-8", newline="\n")
     (out / "arrivals.json").write_text(json.dumps(arrivals(recording), indent=1) + "\n", encoding="utf-8", newline="\n")
-    joining.collect(recording, out)
-    files = {name: digest(out / name) for name in (*kept, "basis.jsonl", "arrivals.json", joining.RESULTS)}
+    files = {name: digest(out / name) for name in (*kept, "basis.jsonl", "arrivals.json", made(recording, out))}
     (out / "recording.json").write_text(json.dumps(recorded | {"files": files}, indent=2) + "\n", encoding="utf-8", newline="\n")
     shutil.copyfile(report / versions, out / "stack-lock.json")
+
+
+def collect(report: Path, out: Path = SOURCES, summary: str = "summary.json", versions: str = "versions.json") -> None:
+    keep(report, out, (*KEPT, ledger_of(load(report / "recording/recording.json"))), joining.collect, summary, versions)
 
 
 # -- what is told ---------------------------------------------------------------------------------------
@@ -149,6 +154,7 @@ def verdicts(sources: Path, run: dict):
                     must((w["unitId"], record["envelope"]["revision"]) == (key["unitId"], named["revision"]), f"{RECORDS}:{at} is another record than {AFFECTED}:{number} cites")
                     works.append({
                         "visit": basis["visitRef"]["arrivalEventId"], "revision": named["revision"], "status": w["status"], "sha256": basis["bodyDigest"], "file": RECORDS, "line": at,
+                        **({"lacks": w["insufficiencyReasons"]} if w["insufficiencyReasons"] else {}),
                         "ran": [{"equipment": e["equipmentPath"], "intervals": e["activityIntervals"], "observed": e["coverage"]["observedPeriods"], "missing": e["coverage"]["missingPeriods"]}
                                 for e in w["equipmentEvidence"]],
                     })

@@ -108,6 +108,7 @@ python -m pytest checker scene replay -q
 | [`?scene=history`](https://yggdrasil-iiot.github.io/idavoll/?scene=history) | 원장에 없는 변경과 태그 이력 | |
 | [`?scene=quality`](https://yggdrasil-iiot.github.io/idavoll/?scene=quality) | 용접 로봇 1 점검 불합격과 의심 구간에 셀에 있던 차량 여섯 대의 판정 | [영상](https://github.com/yggdrasil-iiot/idavoll/releases/download/scene-videos-2/quality.mp4) |
 | [`?scene=verdicts`](https://yggdrasil-iiot.github.io/idavoll/?scene=verdicts) | 의심 구간이 좁아지며 영향 후보에서 빠지는 차량 001과 판정별 근거 | |
+| [`?scene=outage`](https://yggdrasil-iiot.github.io/idavoll/?scene=outage) | 값이 끊긴 동안 작업한 차량의 판정이 재전송된 값으로 바뀌는 과정 | |
 | [`?scene=definition`](https://yggdrasil-iiot.github.io/idavoll/?scene=definition) | 체결 공구 정의 변경의 영향 범위와 토크 상한 비교 | [영상](https://github.com/yggdrasil-iiot/idavoll/releases/download/scene-videos-2/definition.mp4) |
 | [`?scene=republished`](https://yggdrasil-iiot.github.io/idavoll/?scene=republished) | 정의 변경 없이 재발행한 릴리스와 검사 결과 | |
 | [`?scene=communication`](https://yggdrasil-iiot.github.io/idavoll/?scene=communication) | nutrunner1 제어기로 들어온 요청과 선언 여부 | [영상](https://github.com/yggdrasil-iiot/idavoll/releases/download/scene-videos-2/communication.mp4) |
@@ -133,7 +134,7 @@ python video/record.py http://localhost:5178 결과.mp4 --scene write
 ## 화면 구성
 
 - 위쪽 막대에는 지금 보는 묶음과 장면, 앞뒤 장면으로 가는 단추, 기록에 쓴 제품과 커밋이 있습니다. 제품과 커밋은 기록의 매니페스트에서 읽습니다.
-- 왼쪽 메뉴는 장면 열 개를 다섯 묶음(명령과 변경, 품질 조사, 설비 정의, 통신과 현장 상태, 생산 흐름)으로 나눕니다. 창 너비가 1440픽셀보다 좁으면 `장면 10개` 단추로 메뉴를 엽니다.
+- 왼쪽 메뉴는 장면 열한 개를 다섯 묶음(명령과 변경, 품질 조사, 설비 정의, 통신과 현장 상태, 생산 흐름)으로 나눕니다. 창 너비가 1440픽셀보다 좁으면 `장면 11개` 단추로 메뉴를 엽니다.
 - 가운데는 볼 곳을 고르는 줄, 3D 화면, 시간축 순서입니다. 시간축의 분홍 띠는 의심 구간입니다.
 - 늦게 도착한 기록이 있는 장면에는 `사후 분석`과 `당시 관측` 단추가 있습니다. `당시 관측`은 그 시각까지 도착한 기록만 보여 줍니다. 프레스, 차체, 도장의 작업 기록은 작업이 끝난 뒤에 도착합니다.
 
@@ -264,6 +265,34 @@ python -m replay.build
 
 ```bash
 python -m replay.cell 보고서폴더
+```
+
+## 값이 끊긴 동안의 작업
+
+`outage` 장면은 yggdrasil-integration의 게이트 E26 기록을 `당시 관측`으로 엽니다. 차량 001이 스테이션 1에 서 있고 체결기 `nutrunner1`의 값이 5초째 오지 않는 시점에서 시작합니다. `다음 사건`으로 끊김, 품질 사건, 판정, 재전송을 차례로 지납니다.
+
+### 읽은 값
+
+오른쪽 띠에는 세 줄이 있습니다(`src/signal.ts`). 차량이 서 있던 시간, 제때 도착한 값, 재전송된 값입니다. 굵은 부분은 체결기가 가동 중인 구간이고, 점선 칸은 제때 온 값이 없는 시간입니다.
+
+5초 넘게 값이 없으면 끊김으로 표시합니다. 빠진 건수는 Muninn이 값마다 붙인 순번으로 셉니다. 수집기가 다시 시작하면 순번이 0부터 시작하므로 그 사이에는 읽은 값이 없다고 표시합니다.
+
+게이트가 통신을 끊거나 수집기를 멈춘 사실은 라인에서 아무도 모릅니다. 따라서 `당시 관측`에서는 기록이 끝날 때 나오고, `사후 분석`에서는 그 시각부터 끊김의 원인으로 나옵니다.
+
+### 판정
+
+차량 001은 값이 끊긴 동안 체결기로 작업했습니다. 첫 판정은 판단 보류이고, 재전송된 값이 도착한 뒤 영향 후보로 바뀝니다. 차량 003은 서 있는 동안 수집기가 멈춰 있어서 끝까지 판단 보류로 남습니다. 차량 002는 영향 없음입니다.
+
+`근거 보기`에는 작업 기록에 모자란 내용이 나옵니다. 판정은 모두 Forseti가 낸 것입니다. 같은 시각에 같은 사유로 거듭 나온 판정은 한 줄로 묶습니다.
+
+### 기록 파일
+
+재생 파일은 `public/replay/outage.jsonl`과 `outage.manifest.json`이며, 원본은 `replay/sources-outage`에 있습니다. 체결기 메시지 원본은 커서 보관하지 않고, 메시지마다 원본 파일과 줄 번호, 읽은 시각, 도착 시각, 순번, 가동 여부만 `signal.jsonl`에 남깁니다.
+
+다시 만들려면 다음 명령을 실행합니다.
+
+```bash
+python -m replay.outage 보고서폴더
 ```
 
 ## 지금 도는 라인 보기

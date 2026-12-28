@@ -6,11 +6,23 @@ import { VERDICT_TONE, titleOf, verdictText } from "./incidents";
 import type { Happening } from "./panel";
 import { clock } from "./player";
 import { type Origin, type State, type Visit, lastPart, shortName } from "./replay";
+import { signalHappenings } from "./signal";
 import { changesAlone } from "./tags";
 
-export type Phase = "command" | "change" | "incident";
+export type Phase = "command" | "change" | "signal" | "incident";
 /** mark: when it stands on the time line, for what the reader can step to. */
 export interface Row extends Happening { phase: Phase | null; mark?: number }
+
+/** 3, 4, 5, 9 is 3~5, 9. */
+export function spans(numbers: number[]): string {
+  const all: [number, number][] = [];
+  for (const n of [...numbers].sort((a, b) => a - b)) {
+    const last = all.at(-1);
+    if (last && n === last[1] + 1) last[1] = n;
+    else all.push([n, n]);
+  }
+  return all.map(([a, b]) => (a === b ? `${a}` : `${a}~${b}`)).join(", ");
+}
 
 /** Verdicts that came within this time are told as one. */
 const TOGETHER = 1000;
@@ -38,7 +50,7 @@ function verdictRows(state: State): Row[] {
     const lines = all.filter((x) => r.known - x.known < TOGETHER && x.known <= r.known).map((x) => x.origin.line);
     rows.push({
       key: `verdict ${r.origin.line}`, at: r.known, mark: r.known, phase: "incident", title: "차량 판정", state: first!.text, tone: VERDICT_TONE[first!.status] ?? "plain", text: others.map((o) => o.text).join(" · "),
-      proof: [["판정", "Forseti"], ["사건", r.incidentId], ["원본", `${r.origin.file} ${lines.join(", ")}번째 줄`]],
+      proof: [["판정", "Forseti"], ["사건", r.incidentId], ["원본", `${r.origin.file} ${spans(lines)}번째 줄`]],
     });
   });
   return rows;
@@ -61,7 +73,8 @@ export function storyRows(state: State, now: number): Row[] {
     key: `${id} ${r.revision}`, at: r.known, mark: r.known, phase: "incident", title: r.status === "withdrawn" ? `${titleOf(r)} 철회` : r.revision === 1 ? `${titleOf(r)} 접수` : "의심 구간 변경", state: `개정 ${r.revision}`, tone: "plain",
     text: `의심 구간 ${clock(r.suspectFrom)}~${r.suspectTo === null ? "" : clock(r.suspectTo)}`, proof: [["사건", id], from(r.origin)],
   })));
-  return [...commands, ...changes, ...incidents, ...verdictRows(state), ...[...state.visits.values()].flatMap(visitRows)].filter((r) => r.at <= now).sort((a, b) => b.at - a.at);
+  const signal = signalHappenings(state, now).map((h): Row => ({ ...h, phase: "signal" }));
+  return [...commands, ...changes, ...signal, ...incidents, ...verdictRows(state), ...[...state.visits.values()].flatMap(visitRows)].filter((r) => r.at <= now).sort((a, b) => b.at - a.at);
 }
 
 /** What the reader can step to, in order. */

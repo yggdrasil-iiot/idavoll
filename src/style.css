@@ -117,6 +117,9 @@ dialog button { font: inherit; padding: 6px 16px; border: 1px solid var(--ink); 
 .strip .now { stroke: var(--ink); }
 .strip .value { fill: none; stroke: var(--ink); stroke-width: 1.5; }
 .strip .band { fill: var(--ground); stroke: var(--line); }
+.strip .hole { fill: none; stroke: var(--unknown); stroke-dasharray: 3 3; }
+.strip .prompt { fill: var(--ink); }
+.strip .late { fill: var(--match); }
 .strip text { font-size: 12px; fill: var(--ink); }
 .strip [data-mark] { stroke-width: 2; }
 .strip circle[data-mark="pass"] { stroke: var(--match); fill: var(--match); }

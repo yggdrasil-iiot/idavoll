@@ -1,0 +1,41 @@
+{
+  "replayVersion": 1,
+  "events": {
+    "file": "outage.jsonl",
+    "sha256": "5e0aaa1651168c3d9037c9b456d3d9bb1c687907455ceb6665c81e7c1c9097f1",
+    "count": 699
+  },
+  "origin": {
+    "repository": "https://github.com/yggdrasil-iiot/yggdrasil-integration",
+    "gate": "E26",
+    "commits": {
+      "bifrost": "40d4e6f38e9a7fb0f99aa2bf4244085eb830bed7",
+      "forseti": "40ccb13d9bc99773e634a8604315e41a43843a29",
+      "muninn": "a71c45d31e1daea2184e60362aad48b5cea1a4b0"
+    },
+    "synthetic": true
+  },
+  "sources": {
+    "arrivals.json": "16f3b4fc74112fafd11a027e4de98da6bd91aca33f3c5859e248abd7c023876f",
+    "basis.jsonl": "2e33886c7aeae6261ed6c9778e923e78f15bbc15630cf0a98739c2d435a6345d",
+    "capture/manifest.json": "0021c7515f2d5b28b7cf0b6de9454adeb8a2e2b080e539c70fdd162305e56011",
+    "capture/mfg.occupancy/0.jsonl": "5f89361f453b1e36e3817d03105afc546ab237b584cfb87dd7346dd33ef43b32",
+    "capture/quality.incidents/1.jsonl": "d392a1332902d22066bde3c21da57b285135a2c3c1874aaf570626f60eb6a9bf",
+    "definitions/recipe/station-model/1.0.0/manifest.json": "33b4b3f09728a6051c38af49d1622677ab2bac2d742c00597ddd1630358cfcfc",
+    "definitions/recipe/station-model/1.0.0/recipe-setpoints.yaml": "4d40df048267814f409ff93e16cb838cb0e5be710fbde83a39001f96c39efbac",
+    "definitions/recipe/tool-model/1.0.0/manifest.json": "288c03e93db6ccd0aacb3b745cbe53508f2f3dd3b79ab3c9fba8ef4512cdbb9c",
+    "definitions/recipe/tool-model/1.0.0/recipe-setpoints.yaml": "276bf45c3f834818d359442395c40f2932af7436c81a4b72d20a8ff218c9a4dc",
+    "judged/journals/forseti.affected/0.jsonl": "41af35f0bb11fa6f9fe608d7e925532ffbe92617fe9cebef48a12b9b3af4248f",
+    "judged/run.json": "de4c74441b17d10ff4786a748b1862632e3cad7f07f11e29f5dcd5ebf5a87d3e",
+    "lineage.jsonl": "2a4e721fa2ac60ea05229c4237282e2fe6b5d451f7e9498ae0a251a2974f53ae",
+    "recording.json": "5ee673c6c5a1bb099d43bb9d0c597d7ebbbbe8cf6048fcdc87d21123a6a760ee",
+    "registry/mappings/head-attestations/line2-quality.dsse.json": "81ffc46205dc362d0cf088a72d761d61c25e1343c5c48709516af8c841f56f66",
+    "registry/mappings/heads/line2-quality.json": "a1c6bd4d342c918079a01c6bd7e7ea649e561e6ccf5db0ae4c821adb65d125eb",
+    "registry/mappings/releases/line2-rules/1.1.0/payload/attribution-rules/0.json": "e83697755c1922da930b07b83c838d8ec1dc8ddce0d80c794b9fe5b58f35a9e9",
+    "registry/mappings/releases/line2-rules/1.1.0/payload/impact-rules/0.json": "50af1fa93228c57e999d9114e3cb2523466765c90c30695433260cdb9aa617ab",
+    "registry/mappings/releases/line2-rules/1.1.0/release.json": "64a805a25e03c5fa96ee9e7b5f80b6ae9da5bd667e3a0a87faac025013c0a8a0",
+    "signal.jsonl": "1647aa4fa24ee4611754dbced365f43590a19fd37a4de127e7f67e0c9f9774f7",
+    "stack-lock.json": "bc59007ff8940d5c7323e9732e17544d47b8b33021070ee96d575ceadb577774",
+    "steps.json": "ea2dab1d4fc016b90f3711b5e40e1d3ea6381cbb27cb04153a8fceae2b2980b4"
+  }
+}

@@ -192,6 +192,7 @@ const place = (file: string, line: number) => `${file} ${line}번째 줄`;
 const TOPIC: Record<string, string> = { "ot.messages": "설비 메시지", "ot.sessions": "설비 접속", "mfg.occupancy": "차량 출입", "quality.incidents": "품질 사건" };
 const RULE: Record<string, string> = { "attribution-rules": "작업 귀속 규칙", "impact-rules": "영향 판정 규칙" };
 const NTH: Record<number, string> = { 1: "첫", 2: "두", 3: "세", 4: "네" };
+const LACKS: Record<string, string> = { "session-gap": "수집이 끊긴 시간", "missing-periods": "빠진 주기", "no-observed-periods": "관측한 주기 없음", "unknown-activity": "가동 여부를 모르는 시간" };
 const RECORD: Record<string, string> = { complete: "확정", provisional: "확정 전", insufficient: "근거 부족" };
 
 /** What a verdict rests on: first what it says about this car, then the run that computed it. Each line was named by Forseti. */
@@ -207,7 +208,7 @@ function basisParts(id: string, { state, now }: ObjectParts): Node[] {
     const times = ran?.intervals.map(([from, to]) => `${clock(from)}~${clock(to)}`).join(", ");
     return step("work", times ? `${tool} 가동 ${times}` : `${tool} 가동 기록 없음`,
       `${visit ? `${lastPart(visit.station)}에 ${clock(visit.enter)}~${visit.leave === null ? "" : clock(visit.leave)} 머문 동안` : w.visit} · 작업 기록 ${RECORD[w.status] ?? w.status}`, [
-        ["방문", w.visit], ["개정", String(w.revision)], ...(ran ? [["관측한 주기", `${ran.observed}개, 빠진 주기 ${ran.missing}개`] as [string, string]] : []), ["SHA-256", w.sha256], ["원본", place(w.file, w.line)]]);
+        ["방문", w.visit], ["개정", String(w.revision)], ...(ran ? [["관측한 주기", `${ran.observed}개, 빠진 주기 ${ran.missing}개`] as [string, string]] : []), ...(w.lacks ? [["모자란 것", w.lacks.map((l) => LACKS[l] ?? l).join(", ")] as [string, string]] : []), ["SHA-256", w.sha256], ["원본", place(w.file, w.line)]]);
   });
   const run = ruling.runId ? state.judgings.get(ruling.runId) : undefined;
   const definition = run?.definitions.find((d) => d.equipment === revision?.equipmentRef);

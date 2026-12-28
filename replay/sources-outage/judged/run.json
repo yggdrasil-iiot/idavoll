@@ -1,0 +1,218 @@
+{
+  "runId": "55365806-5742-4043-b8ae-11a999ce77a4",
+  "engine": "core-harness",
+  "engineVersion": "0.1.0",
+  "artifactSha256": "2b7b5cad1e5066ecb2d20c631ed306f3f417f41e9ee45a1d47e9d52c7967844e",
+  "generation": 1,
+  "registeredRowSha256": "e17e70963e25ff58e1e15bc070d8d240b10175a0dfde60ea56d26eb0e716074d",
+  "scope": "line2-quality",
+  "seed": 20261109,
+  "shuffle": false,
+  "replay": null,
+  "originalRecordingManifestSha256": null,
+  "pins": {
+    "rules": {
+      "attribution": {
+        "id": "line2-attribution",
+        "version": "1.1.0",
+        "sha256": "e83697755c1922da930b07b83c838d8ec1dc8ddce0d80c794b9fe5b58f35a9e9"
+      },
+      "impact": {
+        "id": "line2-impact",
+        "version": "1.1.0",
+        "sha256": "50af1fa93228c57e999d9114e3cb2523466765c90c30695433260cdb9aa617ab"
+      }
+    },
+    "hierarchy": {
+      "id": "line2-plant",
+      "version": "1.1.0",
+      "sha256": "41870a98042b7ecddbef75d281deb960a5e12435ebe59ca686fa9e842a06a6e2"
+    },
+    "bindings": {
+      "occupancy": {
+        "id": "occupancy-binding-line2",
+        "version": "1.0.0",
+        "sha256": "b2f520f9fa810f1f5af9d12ea6edd43aa81babe4e945e357fe3e4d331a9bf331"
+      },
+      "incident": {
+        "id": "incident-binding-line2",
+        "version": "1.0.0",
+        "sha256": "372a49e6c81d2f3941e3c48b69b3730254abc679483237404bd90decee64add2"
+      }
+    },
+    "definitions": {
+      "synthetic-site:line2:station1": {
+        "templateRef": "station-model",
+        "version": "1.0.0",
+        "sha256": "4d40df048267814f409ff93e16cb838cb0e5be710fbde83a39001f96c39efbac"
+      },
+      "synthetic-site:line2:station1:nutrunner1": {
+        "templateRef": "tool-model",
+        "version": "1.0.0",
+        "sha256": "276bf45c3f834818d359442395c40f2932af7436c81a4b72d20a8ff218c9a4dc"
+      },
+      "synthetic-site:line2:station1:nutrunner2": {
+        "templateRef": "tool-model",
+        "version": "1.0.0",
+        "sha256": "276bf45c3f834818d359442395c40f2932af7436c81a4b72d20a8ff218c9a4dc"
+      },
+      "synthetic-site:line2:station2": {
+        "templateRef": "station-model",
+        "version": "1.0.0",
+        "sha256": "4d40df048267814f409ff93e16cb838cb0e5be710fbde83a39001f96c39efbac"
+      },
+      "synthetic-site:line2:station3": {
+        "templateRef": "station-model",
+        "version": "1.0.0",
+        "sha256": "4d40df048267814f409ff93e16cb838cb0e5be710fbde83a39001f96c39efbac"
+      }
+    },
+    "job": {
+      "engine": "core-harness",
+      "engineVersion": "0.1.0",
+      "artifactSha256": "2b7b5cad1e5066ecb2d20c631ed306f3f417f41e9ee45a1d47e9d52c7967844e",
+      "runId": "55365806-5742-4043-b8ae-11a999ce77a4",
+      "timestampSource": "payload",
+      "idleness": "off",
+      "routingDigest": "6e9ea0970eac8a1762834d63133b0de77fd7f11315667977afd14ef4a352f952"
+    }
+  },
+  "fixtureDigests": {
+    "recordingManifestSha256": "0021c7515f2d5b28b7cf0b6de9454adeb8a2e2b080e539c70fdd162305e56011",
+    "recordingFiles": {
+      "expected-samples/0000.json": "a7f7f2979dcebfa96225a62d027bb105d1a6d582d2db295f6868e498fb40802d",
+      "expected.json": "f7eb7ae17af39ea81181b51ea9e3395161528bbf7e4b102d688ceb3c553560e9",
+      "mfg.occupancy/0.jsonl": "5f89361f453b1e36e3817d03105afc546ab237b584cfb87dd7346dd33ef43b32",
+      "mfg.occupancy/1.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mfg.occupancy/2.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "ot.messages/1.jsonl": "cd651a7fca45adf0a993205e98b0157da1012821527857583530d63cb6b53d92",
+      "ot.messages/2.jsonl": "58e69794c68aacb1bc3db9c07dc277c3b1208c14fec869a66c014d0ee8ec1e7b",
+      "ot.messages/4.jsonl": "7f8bbc9b3ccf8731daa3ed52933a327c64b01882dada3d296ca822727688fa61",
+      "ot.messages/5.jsonl": "2f7a0043055348cad6d4521d61c8208abe6c32af3074f8080f3ee65be65f1a20",
+      "ot.sessions/1.jsonl": "c03eed47681392d678f99d16880da6bf78ecc1b3fd39bc3e811ddfa0767d0d36",
+      "ot.sessions/2.jsonl": "e725e1a3bfbe8f6fc9d9c28da925d69e2f16bdf671f7eecf13ef677cc6ea8035",
+      "ot.sessions/4.jsonl": "cb8a250143da485dde268a6dbc1acec343ff9a423b48e4351a0fbdd1429fdf03",
+      "ot.sessions/5.jsonl": "146eed92c42047c0137882d02611f522c4f2d9d5374a65ac5369c4022fb2da4e",
+      "quality.incidents/0.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "quality.incidents/1.jsonl": "d392a1332902d22066bde3c21da57b285135a2c3c1874aaf570626f60eb6a9bf",
+      "quality.incidents/2.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "quality.incidents/3.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "quality.incidents/4.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "quality.incidents/5.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "routing.json": "561aa7a314089d9081258481f7d6012bad9d543d6841d7d9fa7e37a69e439938"
+    },
+    "releaseSha256": "64a805a25e03c5fa96ee9e7b5f80b6ae9da5bd667e3a0a87faac025013c0a8a0",
+    "rulesDigest": "41f9c449859d2603bbf6147c8ec799be98a46f605ff634133d934b501e2b90a4"
+  },
+  "jcs": {
+    "java": "io.github.erdtman:java-json-canonicalization:1.1"
+  },
+  "subscribed": {
+    "ot.messages": [
+      1,
+      2,
+      4,
+      5
+    ],
+    "ot.sessions": [
+      1,
+      2,
+      4,
+      5
+    ],
+    "mfg.occupancy": [
+      0,
+      1,
+      2
+    ],
+    "quality.incidents": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ]
+  },
+  "offsetRanges": {
+    "mfg.occupancy": {
+      "0": [
+        0,
+        6
+      ],
+      "1": [
+        0,
+        0
+      ],
+      "2": [
+        0,
+        0
+      ]
+    },
+    "ot.messages": {
+      "1": [
+        0,
+        1528
+      ],
+      "2": [
+        0,
+        776
+      ],
+      "4": [
+        0,
+        783
+      ],
+      "5": [
+        0,
+        778
+      ]
+    },
+    "ot.sessions": {
+      "1": [
+        0,
+        6
+      ],
+      "2": [
+        0,
+        1
+      ],
+      "4": [
+        0,
+        1
+      ],
+      "5": [
+        0,
+        1
+      ]
+    },
+    "quality.incidents": {
+      "0": [
+        0,
+        0
+      ],
+      "1": [
+        0,
+        2
+      ],
+      "2": [
+        0,
+        0
+      ],
+      "3": [
+        0,
+        0
+      ],
+      "4": [
+        0,
+        0
+      ],
+      "5": [
+        0,
+        0
+      ]
+    }
+  },
+  "cuts": 14,
+  "command": "forseti run --engine core --recording /home/runner/work/yggdrasil-integration/yggdrasil-integration/work/e26/recording/capture --registry /home/runner/work/yggdrasil-integration/yggdrasil-integration/work/e26/recording/registry --state /home/runner/work/yggdrasil-integration/yggdrasil-integration/work/e26/run/state --generation 1 --out /home/runner/work/yggdrasil-integration/yggdrasil-integration/work/e26/recording/judged --lineage /home/runner/work/yggdrasil-integration/yggdrasil-integration/work/e26/recording/lineage.jsonl --lineage-kafka kafka://localhost:9095",
+  "negativeControl": null
+}
