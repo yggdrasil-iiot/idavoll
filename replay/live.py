@@ -26,14 +26,14 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from . import cell
+from . import cell, joining
 from .build import stamp
 from .command import GATE, bodies, commands, permits
 from .tags import tags
 
 #: The kinds of event that a run tells before it is over.
 TOLD = ("body.built", "body.painted", "visit.arrived", "visit.departed", "incident.revised", "permit.issued", "command.proposed", "command.recorded",
-        "tag.defined", "tag.read", "tag.commanded", "tag.changed")
+        "tag.defined", "tag.read", "tag.commanded", "tag.changed", "tightening.recorded")
 PRODUCTS = ("bifrost", "forseti", "muninn", "sindri")
 ENDS = (("report.json", "live/stack-lock.json"), ("summary.json", "versions.json"))
 
@@ -103,7 +103,7 @@ class Feed:
         names = tuple(n for n in cell.SENT if f"{n}Sent" in steps and (self.live / f"commands/{n}.json").exists())
         told = []
         for source in (lambda: commands(self.live, names, ledger.relative_to(self.live).as_posix() if ledger else None), lambda: bodies(self.live, "sindri/genealogy.jsonl"),
-                       lambda: permits(self.live, "sindri/permits.jsonl"), lambda: tags(self.live), lambda: cell.visits(self.live), lambda: cell.incidents(self.live)):
+                       lambda: permits(self.live, "sindri/permits.jsonl"), lambda: tags(self.live), lambda: joining.results(self.live), lambda: cell.visits(self.live), lambda: cell.incidents(self.live)):
             try:
                 told += list(source())
             except (FileNotFoundError, json.JSONDecodeError):

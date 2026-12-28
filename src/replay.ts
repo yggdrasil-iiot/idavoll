@@ -33,6 +33,10 @@ export interface TagCommand { cmdId: string; requested?: string; outcome: string
 /** What Bifrost's tag history says of a change to a judged tag. It was written after the run. */
 export interface TagVerdict { verdict: "explained" | "not-in-ledger" | "undecided"; cmdId?: string; reason?: string }
 export interface TagChange extends Partial<TagVerdict> { from: string; to: string; after: string; observedGap: boolean }
+/** One tightening, as the tool told it. low and high: the limits it was held to. */
+export interface Tightening { number: number; unit: string; joint: string; program: string; tool: string; torque: number; low: number; high: number; evaluation: "missing" | "undefined" | "ok" | "not-ok" | "not-decidable" }
+/** The visit that Forseti gave a tightening to, or why it gave it to none. */
+export interface Attribution { state: "attributed" | "unattributed"; reason: string | null; visit: string | null }
 /** What was built and painted. A part that the record does not tell is left out. */
 export interface Body { model?: string; colour?: string }
 /** Work with a place and a start. used and made name coils, panels, lots, batches of paint and bodies. */
@@ -71,6 +75,8 @@ export type ReplayEvent = Base & (
   | { kind: "tag.commanded"; data: TagCommand }
   | { kind: "tag.changed"; data: TagChange }
   | { kind: "tag.judged"; data: TagVerdict }
+  | { kind: "tightening.recorded"; data: Tightening }
+  | { kind: "tightening.attributed"; data: Attribution }
   | { kind: "traffic.captured"; data: Captured }
   | { kind: "traffic.seen"; data: Seen }
   | { kind: "store.expected"; data: Expected }
@@ -102,6 +108,8 @@ export interface State {
   runs: Run[];
   /** By node id. */
   tags: Map<string, Tag>;
+  /** In the order in which they arrived. given: what Forseti said of it, once it did. */
+  tightenings: (Tightening & { id: string; at: number; origin: Origin; given?: Attribution & { origin: Origin } })[];
   traffic: { captured: Captured | null; seen: (Seen & { at: number; origin: Origin })[] };
   /** blocked: the lanes that are blocked, which the twin knows only once it read them. */
   twin: { expected: Expected | null; blocked: Set<string>; answers: (Compared & { at: number; origin: Origin })[] };
@@ -110,7 +118,7 @@ export interface State {
 /** fraction is 0 in a visit. Between two visits it runs from 0 to 1, and the place is an estimate, not a record. */
 export interface CarAt { unit: string; station: string; next: string | null; fraction: number }
 
-const TYPE = /^yggdrasil\.(?:forseti\.(visit\.arrived|visit\.departed|incident\.revised|verdict\.recorded|run\.completed)|sindri\.(visit\.arrived|visit\.departed|incident\.revised|work\.recorded|permit\.issued|body\.built|body\.painted)|resequence-twin-lab\.(visit\.arrived|visit\.departed|store\.expected|store\.compared)|bifrost\.(command\.proposed|command\.recorded|tag\.(?:defined|read|commanded|changed|judged))|integration\.(robot\.ran|traffic\.captured|traffic\.seen|store\.changed|record\.ended))\.v1$/;
+const TYPE = /^yggdrasil\.(?:forseti\.(visit\.arrived|visit\.departed|incident\.revised|verdict\.recorded|run\.completed|tightening\.attributed)|muninn\.(tightening\.recorded)|sindri\.(visit\.arrived|visit\.departed|incident\.revised|work\.recorded|permit\.issued|body\.built|body\.painted)|resequence-twin-lab\.(visit\.arrived|visit\.departed|store\.expected|store\.compared)|bifrost\.(command\.proposed|command\.recorded|tag\.(?:defined|read|commanded|changed|judged))|integration\.(robot\.ran|traffic\.captured|traffic\.seen|store\.changed|record\.ended))\.v1$/;
 
 /** The event numbered n, from 1. */
 export function readEvent(record: object, n: number): ReplayEvent {
@@ -129,7 +137,7 @@ export function readEvents(records: object[]): ReplayEvent[] {
   return events;
 }
 
-export const emptyState = (): State => ({ visits: new Map(), incidents: new Map(), verdicts: new Map(), rulings: new Map(), judgings: new Map(), commands: new Map(), permits: [], bodies: new Map(), works: [], runs: [], tags: new Map(),
+export const emptyState = (): State => ({ visits: new Map(), incidents: new Map(), verdicts: new Map(), rulings: new Map(), judgings: new Map(), commands: new Map(), permits: [], bodies: new Map(), works: [], runs: [], tags: new Map(), tightenings: [],
   traffic: { captured: null, seen: [] }, twin: { expected: null, blocked: new Set(), answers: [] } });
 
 export const rulingKey = (incident: string, unit: string): string => `${incident} ${unit}`;
@@ -171,6 +179,11 @@ export function apply(state: State, e: ReplayEvent): void {
     const tag = state.tags.get(e.subject);
     if (!tag?.changes.some((c) => c.at === e.at)) throw new Error(`판정한 변경이 기록에 없습니다: ${e.subject}`);
     state.tags.set(e.subject, { ...tag, changes: tag.changes.map((c) => (c.at === e.at ? { ...c, ...e.data } : c)) });
+  } else if (e.kind === "tightening.recorded") {
+    state.tightenings = [...state.tightenings, { ...e.data, id: e.subject, at: e.at, origin: e.origin }];
+  } else if (e.kind === "tightening.attributed") {
+    if (!state.tightenings.some((t) => t.id === e.subject)) throw new Error(`기록에 없는 체결입니다: ${e.subject}`);
+    state.tightenings = state.tightenings.map((t) => (t.id === e.subject ? { ...t, given: { ...e.data, origin: e.origin } } : t));
   } else if (e.kind === "traffic.captured") {
     state.traffic = { ...state.traffic, captured: e.data };
   } else if (e.kind === "traffic.seen") {

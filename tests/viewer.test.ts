@@ -19,6 +19,7 @@ import { GROUPS, SCENES, SCENE_IDS, addressOf, isScene, sceneIn } from "../src/s
 import { type Command, type Mode, Replay, STEP, type State, apply, emptyState, parseEvents, rulingKey } from "../src/replay";
 import { Store, carriageAt, clearSkids, spotOf, storeRows } from "../src/store";
 import { PROCESSES, bodiesIn, carsInHall, cellsOf, doing, journeys, plantResult, processAt, stayAt, whereAt } from "../src/plant";
+import { jointRows, jointsOf, noteAt, summaryOf } from "../src/joints";
 import { partsOf, stopsOf, workAt } from "../src/object";
 import { SHOP_STOPS, SHOP_VIEWS, STOPS, VIEWS, nameIn } from "../src/views";
 import { type HallIndex, checkHall, findExported, openHall } from "../src/hall";
@@ -1150,5 +1151,62 @@ describe("the live line", () => {
     expect(grown.to).toBe(5000);
     grown.add(whole[1]!);
     expect(() => grown.add({ ...whole[0]!, known: whole[1]!.known - 1 })).toThrow("순서");
+  });
+});
+
+describe("the tightenings of the recorded run", () => {
+  const cell = new Replay(parseEvents(new TextDecoder().decode(new Uint8Array(readFileSync(new URL("../public/replay/cell.jsonl", import.meta.url))))));
+  const all = cell.all.tightenings;
+  const end = cell.to;
+
+  it("are told one by one, by the tool, with the car that it named", () => {
+    expect(all.length).toBeGreaterThanOrEqual(7);
+    expect(jointsOf(cell.all, "nutrunner1", end)).toHaveLength(all.length);
+    expect(jointsOf(cell.all, "nutrunner2", end)).toEqual([]);
+    expect(new Set(all.map((t) => t.unit.slice(-3)))).toEqual(new Set(["001", "003"]));
+    const [last] = jointRows(all, cell.all.visits);
+    const t = all.at(-1)!;
+    expect(last).toMatchObject({ title: `차량 003 · ${t.joint} · ${t.torque.toFixed(1)} N·m`, state: t.evaluation === "ok" ? "합격" : "불합격", text: "프로그램 TP-10 · 허용 10.0~45.0" });
+    expect(summaryOf(all)).toBe(`${all.length}건 가운데 합격 ${all.filter((x) => x.evaluation === "ok").length}건`);
+  });
+
+  it("name the program that the tag had at that time", () => {
+    const tag = [...cell.all.tags.values()].find((t) => t.metric === "SelectedJoiningProcessId")!;
+    for (const t of all) {
+      const between = tag.changes.some((c) => t.at > Date.parse(c.after) && t.at < c.at);
+      if (!between) expect(tag.readings.findLast((r) => r.at <= t.at)!.value).toBe(t.program);
+    }
+    expect(all.findLast((t) => t.unit.endsWith("001"))!.program).toBe("TP-17");
+  });
+
+  it("belong to a visit only once Forseti has said so", () => {
+    const first = all[0]!;
+    const then = cell.at(first.at + 2000, "observed").state;
+    expect(then.tightenings).toHaveLength(1);
+    expect(then.tightenings[0]!.given).toBeUndefined();
+    expect(jointRows(then.tightenings, then.visits)[0]!.proof.find(([k]) => k === "귀속")![1]).toContain("아직");
+    for (const t of all) {
+      expect(t.given).toMatchObject({ state: "attributed", reason: null });
+      const visit = cell.all.visits.get(t.given!.visit!)!;
+      expect([visit.unit, visit.enter <= t.at && t.at < visit.leave!]).toEqual([t.unit, true]);
+    }
+  });
+
+  it("stand at the tool for a moment", () => {
+    const t = all[0]!;
+    expect(noteAt(cell.all, "nutrunner1", t.at - 1)).toBeNull();
+    expect(noteAt(cell.all, "nutrunner1", t.at + 1000)).toBe(`${t.joint} ${t.torque.toFixed(1)} N·m ${t.evaluation === "ok" ? "합격" : "불합격"}`);
+    expect(noteAt(cell.all, "nutrunner1", t.at + 3000)).toBeNull();
+  });
+
+  it("says why a tightening was given to no visit", () => {
+    const state = emptyState();
+    const base = { subject: "r1", at: 1000, known: 1000, origin: { file: "f", line: 1 } };
+    apply(state, { ...base, kind: "tightening.recorded", data: { number: 1, unit: "UNIT0000000000001", joint: "J1", program: "TP-10", tool: "Nutrunner1", torque: 50, low: 10, high: 45, evaluation: "not-ok" } });
+    apply(state, { ...base, kind: "tightening.attributed", data: { state: "unattributed", reason: "vehicle-mismatch", visit: null } });
+    const [row] = jointRows(state.tightenings, state.visits);
+    expect(row).toMatchObject({ state: "불합격", tone: "stop" });
+    expect(row!.proof.find(([k]) => k === "귀속")![1]).toBe("방문에 넣지 못함: 그 시각에 다른 차량이 있었음");
+    expect(() => apply(emptyState(), { ...base, kind: "tightening.attributed", data: { state: "attributed", reason: null, visit: "v" } })).toThrow("기록에 없는 체결");
   });
 });

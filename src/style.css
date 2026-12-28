@@ -119,6 +119,9 @@ dialog button { font: inherit; padding: 6px 16px; border: 1px solid var(--ink); 
 .strip .band { fill: var(--ground); stroke: var(--line); }
 .strip text { font-size: 12px; fill: var(--ink); }
 .strip [data-mark] { stroke-width: 2; }
+.strip circle[data-mark="pass"] { stroke: var(--match); fill: var(--match); }
+.strip circle[data-mark="stop"] { stroke: var(--problem); fill: var(--problem); }
+.strip circle[data-mark="unknown"] { stroke: var(--unknown); fill: var(--paper); }
 .strip [data-mark="denied"] { stroke: var(--problem); }
 .strip [data-mark="explained"] { stroke: var(--match); fill: var(--match); }
 .strip [data-mark="unrecorded"] { stroke: var(--affected); fill: var(--affected); }

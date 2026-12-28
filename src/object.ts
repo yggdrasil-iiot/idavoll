@@ -2,6 +2,7 @@
 // nothing is told that had not arrived yet, and nothing is taken from another record.
 
 import { STATUS, VERDICT_TONE, reasonOf, titleOf, verdictText } from "./incidents";
+import { jointRows, jointsOf, summaryOf } from "./joints";
 import { type Tone, button, list, node, redraw, signed } from "./panel";
 import { COLOUR, MODEL, processAt } from "./plant";
 import { clock } from "./player";
@@ -92,6 +93,22 @@ function chips(units: string[], open: ObjectParts["open"]): HTMLElement {
   return line;
 }
 
+/** The tightenings on a car, or at a tool, in the words of the list beside the scene. */
+function tightened(joints: State["tightenings"], state: State, withCar: boolean): Node[] {
+  if (!joints.length) return [];
+  const all = node("ol", "", "happenings");
+  all.append(...jointRows(joints, state.visits, withCar).reverse().map((r) => {
+    const item = node("li");
+    const line = node("div", "", "ruling");
+    line.append(node("time", clock(r.at)), node("b", r.title), signed(r.state, r.tone), node("small", r.text));
+    item.append(line);
+    return item;
+  }));
+  const heading = node("h3", "체결 결과");
+  heading.append(node("span", summaryOf(joints), "quiet"));
+  return [heading, all];
+}
+
 function carParts(unit: string, { state, now, open }: ObjectParts): Node[] {
   if (!state) return [];
   const body = state.bodies.get(unit);
@@ -115,6 +132,7 @@ function carParts(unit: string, { state, now, open }: ObjectParts): Node[] {
     ...(kind ? [node("p", kind, "quiet")] : []),
     ...(parts.length ? [node("h3", "부품 이력"), history] : []),
     ...stopList("지나온 곳", stopsOf(state, unit), now),
+    ...tightened(state.tightenings.filter((t) => t.unit === unit && t.at <= now), state, false),
     ...(verdicts.length ? [node("h3", "이 차량의 판정"), judged] : []),
   ];
 }
@@ -141,6 +159,7 @@ function equipmentParts(id: string, { rows, stateOf, state, now, open }: ObjectP
     ...(row ? [node("h3", "정의와 결속"), defined] : []),
     ...(named.childElementCount ? [node("h3", "이 설비의 품질 사건"), named] : []),
     ...(state ? stopList("이 설비의 기록", workAt(state, id), now) : []),
+    ...(state ? tightened(jointsOf(state, id, now), state, true) : []),
   ];
 }
 

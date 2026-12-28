@@ -9,14 +9,14 @@ from http.server import ThreadingHTTPServer
 
 import pytest
 
-from replay import cell, live
+from replay import cell, joining, live
 from replay.build import OUT
 from replay.cell import SOURCES, ledger_of
 from replay.collect import lines
 from replay.tags import HISTORIES
 
 PUBLISHED = lines(OUT / "cell.jsonl")
-LATER = ("verdict.recorded", "run.completed", "tag.judged")
+LATER = ("verdict.recorded", "run.completed", "tag.judged", "tightening.attributed")
 LEDGER = ledger_of(json.loads((SOURCES / "recording.json").read_text(encoding="utf-8")))
 
 
@@ -24,7 +24,7 @@ LEDGER = ledger_of(json.loads((SOURCES / "recording.json").read_text(encoding="u
 def run(tmp_path):
     """A run whose line has ended and which is not judged yet."""
     folder = tmp_path / "live"
-    for name in (LEDGER, cell.VISITS, cell.INCIDENTS, "stack-lock.json", "sindri/permits.jsonl", "sindri/genealogy.jsonl", *(f"commands/{n}.json" for n in cell.SENT)):
+    for name in (LEDGER, cell.VISITS, cell.INCIDENTS, joining.RESULTS, "stack-lock.json", "sindri/permits.jsonl", "sindri/genealogy.jsonl", *(f"commands/{n}.json" for n in cell.SENT)):
         (folder / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(SOURCES / name, folder / name)
     for name in HISTORIES:
@@ -120,7 +120,7 @@ def test_another_run_begins_anew(run):
     feed = feed_of(run)
     steps = run / "live/steps.json"
     steps.write_text(json.dumps({"begun": "2026-12-28T09:00:00.000Z"}), encoding="utf-8")
-    for name in ("history", "history-torque", "commands", "ledger", "capture"):
+    for name in ("history", "history-torque", "commands", "ledger", "capture", "joining"):
         shutil.rmtree(run / "live" / name)
     feed.poll()
     assert feed.run == "2026-12-28T09:00:00.000Z" and {live.kind(e) for e in feed.events} == {"body.built", "permit.issued"}
