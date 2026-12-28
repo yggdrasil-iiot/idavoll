@@ -9,6 +9,7 @@ import type { CarPlace, Fleet } from "./cars";
 import type { Flight } from "./commands";
 import { verdictText } from "./incidents";
 import { fitting } from "./labels";
+import { nameOf } from "./names";
 import type { Mark } from "./report";
 import { Route } from "./route";
 import type { Placed } from "./scene";
@@ -113,7 +114,8 @@ export class Stage {
         const element = document.createElement("div");
         element.className = "tag";
         element.dataset.mark = row.mark;
-        element.textContent = row.equipment.equipmentInstanceId;
+        element.textContent = nameOf(row.equipment.equipmentInstanceId);
+        element.title = row.equipment.equipmentInstanceId;
         element.addEventListener("click", () => this.onPick(row.equipment.equipmentInstanceId));
         const tag = new CSS2DObject(element);
         // Above a tall machine, at the lower end of what hangs from it, so the labels of the two stay apart and off the car below.
@@ -220,7 +222,7 @@ export class Stage {
       element.classList.toggle("followed", id === followed);
       if (this.carTags.has(id)) continue;
       const note = notes.get(id);
-      const text = note ? `${id} · ${note}` : id;
+      const text = note ? `${nameOf(id)} · ${note}` : nameOf(id);
       if (element.textContent !== text) [element.textContent, changed] = [text, true];
       element.classList.toggle("busy", note !== undefined);
     }
