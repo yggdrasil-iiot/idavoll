@@ -54,9 +54,11 @@ export function drawResult(host: HTMLElement, { subject, by, tone, title, text, 
   const table = node("table");
   table.append(...(facts ?? []).map((f) => {
     const row = node("tr");
-    const value = node("td", f.value);
+    const value = node("td", f.value) as HTMLTableCellElement;
     if (f.tone) value.dataset.tone = f.tone;
-    row.append(node("th", f.term), value, node("td", f.note ?? "", "quiet"));
+    row.append(node("th", f.term), value);
+    if (f.note) row.append(node("td", f.note, "quiet"));
+    else value.colSpan = 2;
     return row;
   }));
   redraw(host, head, signed(title, tone, "h2"), ...(text ? [node("p", text)] : []), ...(facts?.length ? [table] : []), ...more);

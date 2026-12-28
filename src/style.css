@@ -152,7 +152,7 @@ aside dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-num
 #result th, #result td { padding: 5px 8px 5px 0; border-top: 1px solid var(--line); text-align: left; vertical-align: baseline; word-break: keep-all; }
 #result th { width: 1%; padding-right: 16px; white-space: nowrap; font-weight: 400; color: var(--quiet); }
 #result td:nth-child(2) { font-weight: 600; }
-#result td:last-child { padding-right: 0; text-align: right; white-space: nowrap; }
+#result td.quiet { padding-right: 0; text-align: right; white-space: nowrap; }
 .cars { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin-top: 8px; }
 .cars span { width: 142px; font-size: 13px; color: var(--quiet); }
 .cars button { padding: 2px 9px; border: 1px solid var(--line); border-radius: 4px; font-size: 13px; font-variant-numeric: tabular-nums; }
