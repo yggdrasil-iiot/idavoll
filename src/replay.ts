@@ -18,8 +18,9 @@ export interface TagDefinition { device: string; metric: string; valueType: stri
 /** A value that was read first at that time. */
 export interface TagReading { value?: string; statusCode: number }
 export interface TagCommand { cmdId: string; requested?: string; outcome: string; reason?: string; before?: string; after?: string }
-/** verdict: what Bifrost's tag history says of the change, for a judged tag. */
-export interface TagChange { from: string; to: string; after: string; verdict?: "explained" | "not-in-ledger" | "undecided"; cmdId?: string; reason?: string; observedGap: boolean }
+/** What Bifrost's tag history says of a change to a judged tag. It was written after the run. */
+export interface TagVerdict { verdict: "explained" | "not-in-ledger" | "undecided"; cmdId?: string; reason?: string }
+export interface TagChange extends Partial<TagVerdict> { from: string; to: string; after: string; observedGap: boolean }
 /** What was built and painted. A part that the record does not tell is left out. */
 export interface Body { model?: string; colour?: string }
 /** Work with a place and a start. used and made name coils, panels, lots, batches of paint and bodies. */
@@ -54,6 +55,7 @@ export type ReplayEvent = Base & (
   | { kind: "tag.read"; data: TagReading }
   | { kind: "tag.commanded"; data: TagCommand }
   | { kind: "tag.changed"; data: TagChange }
+  | { kind: "tag.judged"; data: TagVerdict }
   | { kind: "traffic.captured"; data: Captured }
   | { kind: "traffic.seen"; data: Seen }
   | { kind: "store.expected"; data: Expected }
@@ -73,9 +75,11 @@ export interface State {
   incidents: Map<string, (Revision & { known: number })[]>;
   /** By incident, then by unit. */
   verdicts: Map<string, Map<string, Verdict & { origin: Origin }>>;
+  /** Every verdict on a car, by incident and unit, in the order in which they arrived. The last one is the one in verdicts. */
+  rulings: Map<string, (Verdict & { known: number; origin: Origin })[]>;
   /** In the order in which they were sent. */
   commands: Map<string, Command>;
-  permits: (Permit & { at: number })[];
+  permits: (Permit & { at: number; origin: Origin })[];
   tool: Reading | null;
   /** By unit. */
   bodies: Map<string, Body>;
@@ -83,15 +87,15 @@ export interface State {
   runs: Run[];
   /** By node id. */
   tags: Map<string, Tag>;
-  traffic: { captured: Captured | null; seen: (Seen & { at: number })[] };
+  traffic: { captured: Captured | null; seen: (Seen & { at: number; origin: Origin })[] };
   /** blocked: the lanes that are blocked, which the twin knows only once it read them. */
-  twin: { expected: Expected | null; blocked: Set<string>; answers: (Compared & { at: number })[] };
+  twin: { expected: Expected | null; blocked: Set<string>; answers: (Compared & { at: number; origin: Origin })[] };
 }
 
 /** fraction is 0 in a visit. Between two visits it runs from 0 to 1, and the place is an estimate, not a record. */
 export interface CarAt { unit: string; station: string; next: string | null; fraction: number }
 
-const TYPE = /^yggdrasil\.(?:forseti\.(visit\.arrived|visit\.departed|incident\.revised|verdict\.recorded)|sindri\.(visit\.arrived|visit\.departed|incident\.revised|work\.recorded|permit\.issued|body\.built|body\.painted)|resequence-twin-lab\.(visit\.arrived|visit\.departed|store\.expected|store\.compared)|bifrost\.(command\.proposed|command\.recorded|tag\.(?:defined|read|commanded|changed))|integration\.(tool\.read|robot\.ran|traffic\.captured|traffic\.seen|store\.changed|record\.ended))\.v1$/;
+const TYPE = /^yggdrasil\.(?:forseti\.(visit\.arrived|visit\.departed|incident\.revised|verdict\.recorded)|sindri\.(visit\.arrived|visit\.departed|incident\.revised|work\.recorded|permit\.issued|body\.built|body\.painted)|resequence-twin-lab\.(visit\.arrived|visit\.departed|store\.expected|store\.compared)|bifrost\.(command\.proposed|command\.recorded|tag\.(?:defined|read|commanded|changed|judged))|integration\.(tool\.read|robot\.ran|traffic\.captured|traffic\.seen|store\.changed|record\.ended))\.v1$/;
 
 export function parseEvents(text: string): ReplayEvent[] {
   const events = text.split("\n").filter(Boolean).map((line, i) => {
@@ -105,8 +109,10 @@ export function parseEvents(text: string): ReplayEvent[] {
   return events;
 }
 
-export const emptyState = (): State => ({ visits: new Map(), incidents: new Map(), verdicts: new Map(), commands: new Map(), permits: [], tool: null, bodies: new Map(), works: [], runs: [], tags: new Map(),
+export const emptyState = (): State => ({ visits: new Map(), incidents: new Map(), verdicts: new Map(), rulings: new Map(), commands: new Map(), permits: [], tool: null, bodies: new Map(), works: [], runs: [], tags: new Map(),
   traffic: { captured: null, seen: [] }, twin: { expected: null, blocked: new Set(), answers: [] } });
+
+export const rulingKey = (incident: string, unit: string): string => `${incident} ${unit}`;
 
 export function apply(state: State, e: ReplayEvent): void {
   if (e.kind === "visit.arrived") {
@@ -118,7 +124,7 @@ export function apply(state: State, e: ReplayEvent): void {
   } else if (e.kind === "incident.revised") {
     state.incidents.set(e.subject, [...(state.incidents.get(e.subject) ?? []), { ...e.data, known: e.known }]);
   } else if (e.kind === "permit.issued") {
-    state.permits = [...state.permits, { ...e.data, at: e.at }];
+    state.permits = [...state.permits, { ...e.data, at: e.at, origin: e.origin }];
   } else if (e.kind === "command.proposed") {
     state.commands.set(e.subject, { ...e.data, id: e.subject, sent: e.at, answers: [] });
   } else if (e.kind === "command.recorded") {
@@ -139,10 +145,14 @@ export function apply(state: State, e: ReplayEvent): void {
     if (!tag) throw new Error(`정의가 없는 태그입니다: ${e.subject}`);
     const list = ({ "tag.read": "readings", "tag.commanded": "commands", "tag.changed": "changes" } as const)[e.kind];
     state.tags.set(e.subject, { ...tag, [list]: [...tag[list], { ...e.data, at: e.at }] });
+  } else if (e.kind === "tag.judged") {
+    const tag = state.tags.get(e.subject);
+    if (!tag?.changes.some((c) => c.at === e.at)) throw new Error(`판정한 변경이 기록에 없습니다: ${e.subject}`);
+    state.tags.set(e.subject, { ...tag, changes: tag.changes.map((c) => (c.at === e.at ? { ...c, ...e.data } : c)) });
   } else if (e.kind === "traffic.captured") {
     state.traffic = { ...state.traffic, captured: e.data };
   } else if (e.kind === "traffic.seen") {
-    state.traffic = { ...state.traffic, seen: [...state.traffic.seen, { ...e.data, at: e.at }] };
+    state.traffic = { ...state.traffic, seen: [...state.traffic.seen, { ...e.data, at: e.at, origin: e.origin }] };
   } else if (e.kind === "store.expected") {
     state.twin = { ...state.twin, expected: e.data };
   } else if (e.kind === "store.changed") {
@@ -150,13 +160,15 @@ export function apply(state: State, e: ReplayEvent): void {
     const others = [...state.twin.blocked].filter((id) => id !== e.subject);
     state.twin = { ...state.twin, blocked: new Set(e.data.value ? [...others, e.subject] : others) };
   } else if (e.kind === "store.compared") {
-    state.twin = { ...state.twin, answers: [...state.twin.answers, { ...e.data, at: e.at }] };
+    state.twin = { ...state.twin, answers: [...state.twin.answers, { ...e.data, at: e.at, origin: e.origin }] };
   } else if (e.kind === "record.ended") {
     // It only says how long the record goes on.
   } else if (e.kind === "tool.read") {
     state.tool = e.data;
   } else {
     state.verdicts.set(e.data.incidentId, new Map(state.verdicts.get(e.data.incidentId)).set(e.subject, { ...e.data, origin: e.origin }));
+    const key = rulingKey(e.data.incidentId, e.subject);
+    state.rulings.set(key, [...(state.rulings.get(key) ?? []), { ...e.data, known: e.known, origin: e.origin }]);
   }
 }
 
@@ -178,13 +190,27 @@ export function carsAt(visits: Iterable<Visit>, time: number, mode: Mode): CarAt
 
 export const STEP = 1000;
 
-/** The replay at a moment. Going forward applies the new events only; going back starts again. */
+/** The events up to a moment. Going forward applies the new ones only; going back starts again. */
+class Track {
+  private state = emptyState();
+  applied = 0;
+
+  constructor(private events: ReplayEvent[], private key: "known" | "at") {}
+
+  upTo(time: number): State {
+    if (this.applied && this.events[this.applied - 1]![this.key] > time) [this.state, this.applied] = [emptyState(), 0];
+    for (let e; (e = this.events[this.applied]) && e[this.key] <= time; this.applied++) apply(this.state, e);
+    return this.state;
+  }
+}
+
+/** The replay at a moment. */
 export class Replay {
   readonly from: number;
   readonly to: number;
   readonly all = emptyState();
-  private state = emptyState();
-  private applied = 0;
+  private arrived: Track;
+  private happened: Track;
 
   constructor(readonly events: ReplayEvent[]) {
     // Bodies are built and painted, and tags defined and read, long before the first body is seen in the hall.
@@ -193,14 +219,16 @@ export class Replay {
     // A whole number of slider steps, so that the slider reaches the last event.
     this.to = this.from + Math.ceil((events.at(-1)!.known - this.from) / STEP) * STEP;
     for (const e of events) apply(this.all, e);
+    this.arrived = new Track(events, "known");
+    this.happened = new Track([...events].sort((a, b) => a.at - b.at), "at");
   }
 
-  /** observed: what had arrived by then. hindsight: everything, with the cars where they were then. */
+  /** observed: what had arrived by then. hindsight: everything, with the cars where they were then. Of tags and traffic, hindsight tells what had happened by then, and what was found out about it later. */
   at(time: number, mode: Mode): { state: State; cars: CarAt[]; version: string } {
-    if (mode === "hindsight") return { state: this.all, cars: carsAt(this.all.visits.values(), time, mode), version: mode };
-    if (this.applied && this.events[this.applied - 1]!.known > time) [this.state, this.applied] = [emptyState(), 0];
-    for (let e; (e = this.events[this.applied]) && e.known <= time; this.applied++) apply(this.state, e);
-    return { state: this.state, cars: carsAt(this.state.visits.values(), time, mode), version: `${mode} ${this.applied}` };
+    if (mode === "hindsight" && !this.all.tags.size && !this.all.traffic.captured) return { state: this.all, cars: carsAt(this.all.visits.values(), time, mode), version: mode };
+    const track = mode === "hindsight" ? this.happened : this.arrived;
+    const state = track.upTo(time);
+    return { state, cars: carsAt(state.visits.values(), time, mode), version: `${mode} ${track.applied}` };
   }
 }
 

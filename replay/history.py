@@ -3,7 +3,8 @@
     python -m replay.history [REPORT]     # REPORT: reports/<run-id> of run-e21.sh; without it, the kept files are used
 
 The history of each tag is the one that Bifrost's `gates tag-history` wrote. Nothing is judged here: a change is explained
-by a command, or missing from the ledger, because the history says so. The rest is the same as in the replay of E15.
+by a command, or missing from the ledger, because the history says so. It was written after the run, so what it says of a
+change is an event of its own, known from the end of the run and not before. The rest is the same as in the replay of E15.
 """
 
 import json
@@ -25,8 +26,10 @@ TOLD = {
     "definition": ("defined", ("device", "metric", "valueType", "release")),
     "reading": ("read", ("value", "statusCode")),
     "command": ("commanded", ("cmdId", "requested", "outcome", "reason", "before", "after")),
-    "change": ("changed", ("from", "to", "after", "verdict", "cmdId", "reason", "observedGap")),
+    "change": ("changed", ("from", "to", "after", "observedGap")),
 }
+#: What the history says of a change to a tag that a command can change.
+JUDGED = ("verdict", "cmdId", "reason")
 
 
 def digest(path: Path) -> str:
@@ -34,7 +37,8 @@ def digest(path: Path) -> str:
 
 
 def tags(sources: Path):
-    """Every entry of the histories. A command counts from its answer on, a change from the reading that showed it."""
+    """Every entry of the histories. A command counts from its answer on, a change from the reading that showed it, a verdict from the end."""
+    ended = millis(json.loads((sources / "steps.json").read_text(encoding="utf-8"))["ended"])
     for name in HISTORIES:
         judged = {t["tag"] for t in json.loads((sources / f"{name}.manifest.json").read_text(encoding="utf-8"))["tags"] if "changes" in t}
         for n, e in enumerate(lines(sources / f"{name}.jsonl"), 1):
@@ -46,6 +50,9 @@ def tags(sources: Path):
                 if kind == "commanded" and side in data:
                     data[side] = data[side].get("value")
             yield event(BIFROST, f"tag.{kind}", e["subject"], millis(e["time"]), f"{name}.jsonl", n, data, millis(e["data"].get("doneAt", e["time"])))
+            if kind == "changed" and "verdict" in e["data"]:
+                verdict = {k: e["data"][k] for k in JUDGED if e["data"].get(k) is not None}
+                yield event(BIFROST, "tag.judged", e["subject"], millis(e["time"]), f"{name}.jsonl", n, verdict, ended) | {"id": f"{name}.jsonl:{n}:verdict"}
 
 
 def checked(sources: Path) -> str:

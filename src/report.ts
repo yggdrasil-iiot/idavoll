@@ -106,7 +106,7 @@ export function headline(report: Report, view: View, absent: number): [Mark, str
   const problems = view.rows.filter((r) => r.mark === "problem").length;
   if (report.exitCode === 1) return ["problem", problems ? `설비 ${problems}대가 승인된 내용과 다릅니다` : "장면이 승인된 내용과 다릅니다"];
   if (report.exitCode === 2) return ["unknown", "일부를 확인하지 못했습니다"];
-  return absent ? ["unknown", "표시 미완료: 검사는 통과했지만 그리지 못한 설비가 있습니다"] : ["match", "모든 설비가 승인된 내용과 일치합니다"];
+  return absent ? ["unknown", "표시 미완료: 검사는 통과했지만 그리지 못한 설비가 있습니다"] : ["match", "비교한 설비가 모두 승인된 내용과 일치합니다"];
 }
 
 /** What the page says about several layers of one scene: the worst first, and only once what they have in common. */

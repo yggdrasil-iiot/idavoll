@@ -44,10 +44,12 @@
       "steps": [
         { "at": 0, "title": "용접 로봇 1의 점검 불합격이 접수됩니다", "text": "첫 차량들은 이미 조립 라인에 있습니다", "view": "line" },
         { "at": 5, "title": "이 로봇이 작업한 세 대가 영향 후보입니다", "text": "의심 구간에 용접 셀에 있던 차량은 여섯 대입니다" },
-        { "at": 11, "title": "차량 006의 용접 시각으로 되감습니다", "text": "Forseti가 판정 근거로 적은 방문입니다", "click": "#incidents [data-key='robot1 UNIT0000000000006']" },
+        { "at": 11, "title": "차량 006의 용접 시각으로 되감습니다", "text": "Forseti가 판정 근거로 적은 방문입니다", "click": "#result [data-key='robot1 UNIT0000000000006']" },
+        { "at": 11.2, "click": "#incidents .rewind" },
         { "at": 14, "click": ".play" },
         { "at": 15.5, "title": "로봇 1이 가동 중이었습니다", "text": "로봇이 직접 보낸 신호의 기록입니다", "click": ".play" },
-        { "at": 19, "title": "차량 004도 같은 로봇이 용접했습니다", "text": "사이에 들어온 차량 005에는 로봇 1을 쓰지 않았습니다", "click": "#incidents [data-key='robot1 UNIT0000000000004']" },
+        { "at": 19, "title": "차량 004도 같은 로봇이 용접했습니다", "text": "사이에 들어온 차량 005에는 로봇 1을 쓰지 않았습니다", "click": "#result [data-key='robot1 UNIT0000000000004']" },
+        { "at": 19.2, "click": "#incidents .rewind" },
         { "at": 24, "title": "접수 시각에 이 차량들이 있던 곳을 봅니다", "text": "yggdrasil-integration의 E20 게이트가 남긴 합성 기록", "click": "#incidents .back" }
       ]
     }
@@ -62,7 +64,7 @@
         { "at": 0, "title": "체결기에 말을 거는 상대가 모두 선언돼 있을까요", "text": "합성 캡처와 가정한 주소로 만든 장면입니다", "view": "line" },
         { "at": 0.7, "view": "network" },
         { "at": 2, "title": "이력 서버가 값을 읽습니다", "text": "승인된 릴리스에서 만든 통신 정책에 현장이 더한 읽기입니다", "click": ".play" },
-        { "on": "traffic.seen#1", "title": "에지가 읽고 씁니다", "text": "정책이 쓰기를 허용한 상대는 에지 하나입니다" },
+        { "on": "traffic.seen#1", "title": "Heimdall이 읽고 씁니다", "text": "정책이 쓰기를 허용한 상대는 Heimdall 하나입니다" },
         { "on": "traffic.seen#5", "title": "선언에 없는 주소가 값을 읽습니다", "text": "10.20.9.77은 정책 어디에도 없습니다" },
         { "on": "traffic.seen#7", "title": "같은 주소가 값을 씁니다", "text": "쓰기 경계를 지나지 않고 제어기로 바로 갑니다" },
         { "on": "traffic.seen#10", "title": "Huginn이 선언에 없는 요청 세 건을 보고합니다", "text": "Huginn은 통신을 지켜보고 정책과 대조합니다" },

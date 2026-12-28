@@ -3,6 +3,7 @@
 
 import type { InstancedMesh, Object3D } from "three";
 import { Matrix4, Vector3 } from "three";
+import { type Result, node, redraw } from "./panel";
 import { type CarAt, type State, type Visit, lastPart, shortName } from "./replay";
 
 export interface Floor {
@@ -167,14 +168,24 @@ export function storeRows(floor: Floor, state: State, cars: CarAt[], time: numbe
   });
 }
 
-const node = (tag: string, text = "", className = "") => Object.assign(document.createElement(tag), { textContent: text, className });
+const number = (row: StoreRow) => row.unit.slice(-3);
+
+export function storeResult(rows: StoreRow[]): Result {
+  return {
+    subject: "도장 차체 보관장", by: "resequence-twin-lab, Sindri 기록", tone: "plain", title: `차체 ${rows.length}대의 순서를 바꿔 조립으로 보냅니다`,
+    facts: [
+      { term: "들어온 순서", value: [...rows].sort((a, b) => a.entered - b.entered).map(number).join(" ") },
+      { term: "조립 순서", value: rows.map(number).join(" ") },
+    ],
+  };
+}
 
 export function drawStore(host: HTMLElement, rows: StoreRow[]): void {
-  const list = node("ol");
+  const list = node("ol", "", "order");
   list.append(...rows.map((row) => {
     const item = node("li");
-    item.append(node("span", row.name), node("span", row.kind, "quiet"), node("span", row.where, "state"), node("small", `${row.entered}번째로 들어옴`, "quiet"));
+    item.append(node("b", row.name), node("span", row.where), node("small", `${row.kind} · ${row.entered}번째로 들어옴`));
     return item;
   }));
-  host.replaceChildren(node("h2", "조립 순서"), node("p", "보관장에 들어온 순서를 바꿔 이 순서로 조립 라인에 보냅니다.", "quiet"), list);
+  redraw(host, node("h3", "조립 순서"), list);
 }

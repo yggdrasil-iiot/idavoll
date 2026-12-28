@@ -3,24 +3,26 @@ import type { Object3D, Vector3 } from "three";
 import { Fleet, placeBodies } from "./cars";
 import type { View as ViewPoint } from "./views";
 import { type Definition, type Mark, type Report, type Row, type View, headline, parseReport, sha256, together, viewOf } from "./report";
-import { drawCommands, flightAt } from "./commands";
-import { type Change, drawDefinition } from "./definition";
-import { blockedNow, drawDrift, laneNotes } from "./drift";
+import { commandHappenings, commandResult, drawCommands, flightAt } from "./commands";
+import { type Change, definitionResult, drawDefinition } from "./definition";
+import { blockedNow, drawDrift, driftResult, laneNotes } from "./drift";
 import { type HallIndex, checkHall, findExported, openHall } from "./hall";
-import { type ProcessId, type RoomId, journeys, whereAt } from "./plant";
-import { drawIncidents, rowsOf } from "./incidents";
+import { type ProcessId, type RoomId, journeys, plantResult, whereAt } from "./plant";
+import { drawIncidents, knownBy, rowsOf } from "./incidents";
+import { drawResult, node } from "./panel";
 import { type Moment, Player, type PlayerOptions } from "./player";
-import { Replay, lastPart, parseEvents, shortName } from "./replay";
+import { Replay, type State, lastPart, parseEvents, shortName } from "./replay";
 import { type Placed, findPrim, openScene, paint } from "./scene";
 import { SCENES, type SceneId, addressOf, sceneIn } from "./scenes";
 import { Stage } from "./stage";
-import { drawTags, entriesOf, eventAt } from "./tags";
-import { Store, clearSkids, drawStore, spotOf, storeRows } from "./store";
+import { drawTags, entriesOf, eventAt, tagResult } from "./tags";
+import { Store, clearSkids, drawStore, spotOf, storeResult, storeRows } from "./store";
 import { type Room, Tour, isProcess, placeOf } from "./tour";
-import { drawTraffic, requestAt } from "./traffic";
+import { drawTraffic, requestAt, trafficResult, undeclared } from "./traffic";
 import { SHOP_STOPS, SHOP_VIEWS, STOPS, VIEWS, nameIn, viewNamed } from "./views";
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const SIGN: Record<Mark, string> = { match: "✓", problem: "!", unknown: "?", none: "" };
 const stage = newStage();
 let shown: Row[] = [];
 let latest = 0;
@@ -31,22 +33,32 @@ const LAYERS = { "line2-cell": "examples/line2.usda", "pbs-exit": "examples/pbs.
 const SHOPS: Record<Exclude<RoomId, "hall">, string> = { "press-shop": "examples/press.usda", "body-shop": "examples/body.usda", "paint-shop": "examples/paint.usda" };
 
 /** What a scene of the hall shows: the reports of the judged layers, and a record to play back or a change of definitions. store: the lanes hold only recorded bodies. */
-interface Example { reports: Partial<Record<keyof typeof LAYERS, string>>; record?: { manifest: string; player: (from: number) => PlayerOptions }; change?: string; store?: boolean }
-const live = (note?: string) => (from: number): PlayerOptions => ({ start: from, speed: 1, modes: false, note });
+interface Example { reports: Partial<Record<keyof typeof LAYERS, string>>; record?: { manifest: string; player: (replay: Replay) => PlayerOptions }; change?: string; store?: boolean }
+/** A scene opens at the event that it is about, and stands still there. at: the times of what the reader can step through. of: which of them it opens at. */
+const live = (at: (all: State) => number[], of: number, more: Partial<PlayerOptions> = {}) => ({ all, from }: Replay): PlayerOptions => {
+  const events = at(all);
+  return { start: events.at(of) ?? from, speed: 1, modes: false, events, ...more };
+};
 // 200 s after the first arrival there is a car at station 1 and one at station 3.
-const LINE = { manifest: "manifest.json", player: (from: number) => ({ start: from + 200_000, speed: 30, modes: true }) };
+const LINE = {
+  manifest: "manifest.json",
+  player: ({ all, from }: Replay): PlayerOptions => ({ start: from + 200_000, speed: 30, modes: true, events: [...all.incidents.values()].flat().map((r) => r.known) }),
+};
+/** The commands that got their final answer. */
+const answered = (all: State) => [...all.commands.values()].map((c) => c.answers.at(-1)!.at);
+const changed = (all: State) => [...all.tags.values()].filter((t) => t.valueType === "String").flatMap((t) => t.changes.map((c) => c.at));
 const BOTH = { "line2-cell": "store-line2-cell", "pbs-exit": "store-pbs-exit" };
 const EXAMPLES: Record<Exclude<SceneId, "plant" | "quality">, Example> = {
-  write: { reports: { "line2-cell": "republished" }, record: { manifest: "command.manifest.json", player: live() } },
+  write: { reports: { "line2-cell": "republished" }, record: { manifest: "command.manifest.json", player: live(answered, 1) } },
   definition: { reports: { "line2-cell": "revised" }, change: "revised-change.json" },
-  communication: { reports: { "line2-cell": "republished" }, record: { manifest: "traffic.manifest.json", player: live("캡처와 주소는 합성이고, 요청이 지나는 길의 모양은 보기용입니다.") } },
-  drift: { reports: BOTH, record: { manifest: "drift.manifest.json", player: live("레인에 서 있는 차체는 보기용입니다.") } },
-  history: { reports: { "line2-cell": "republished" }, record: { manifest: "history.manifest.json", player: live() } },
+  communication: { reports: { "line2-cell": "republished" }, record: { manifest: "traffic.manifest.json", player: live((all) => all.traffic.seen.filter((s) => !s.declared).map((s) => s.at), -1, { mode: "hindsight", note: "캡처와 주소는 합성이고, 요청이 지나는 길의 모양은 보기용입니다." }) } },
+  drift: { reports: BOTH, record: { manifest: "drift.manifest.json", player: live((all) => all.twin.answers.map((a) => a.at), 1, { note: "레인에 서 있는 차체는 보기용입니다." }) } },
+  history: { reports: { "line2-cell": "republished" }, record: { manifest: "history.manifest.json", player: live((all) => [...answered(all), ...changed(all)], -1, { modes: true, mode: "hindsight", note: "태그 이력의 판정은 실행이 끝난 뒤에 나왔습니다. 당시 관측에서는 판정 전으로 보입니다." }) } },
   store: {
     reports: BOTH, store: true,
     record: {
       manifest: "store.manifest.json",
-      player: (from) => ({ start: from + 5000, speed: 15, modes: false, mode: "hindsight", note: "레인 안의 자리와 이동 중인 위치는 기록된 순서와 시각으로 추정했습니다." }),
+      player: ({ from }) => ({ start: from + 5000, speed: 15, modes: false, mode: "hindsight", note: "레인 안의 자리와 이동 중인 위치는 기록된 순서와 시각으로 추정했습니다." }),
     },
   },
   republished: { reports: { "line2-cell": "republished" }, record: LINE },
@@ -61,13 +73,6 @@ const WITHHELD: Record<NonNullable<View["withheld"]>, [string, string]> = {
   expired: ["판정의 유효 기간이 지났습니다", "검사기를 다시 실행해 새 판정 파일을 만들어야 합니다."],
   "not-judged": ["판정하지 못한 장면입니다", "검사기가 장면이나 현재 릴리스를 확인하지 못했습니다."],
 };
-
-function node(tag: string, text = "", className = ""): HTMLElement {
-  const e = document.createElement(tag);
-  e.textContent = text;
-  e.className = className;
-  return e;
-}
 
 const stateOf = (row: Row) =>
   row.findings.some((f) => f.code.endsWith(".equipment-duplicate")) ? "프림이 둘 이상"
@@ -86,9 +91,14 @@ function newStage(): Stage {
   }
 }
 
+/** The result of the binding check. It is one line at the foot of the panel; opened, it lists the equipment. */
 function verdict(mark: Mark, title: string, ...lines: string[]): void {
-  el("verdict").dataset.mark = mark;
-  el("verdict").replaceChildren(node("h2", title), ...lines.map((line) => node("p", line, "quiet")));
+  el("binding").dataset.mark = mark;
+  el("mark").textContent = SIGN[mark];
+  el("verdict").textContent = title;
+  el("why").replaceChildren(...lines.map((line) => node("p", line, "quiet")));
+  // A scene without a record is about the check itself, and a check that did not pass is never folded away.
+  el<HTMLDetailsElement>("binding").open = Boolean(el("result").hidden) || mark !== "match";
 }
 
 function select(id: string | null): void {
@@ -107,7 +117,7 @@ function select(id: string | null): void {
   add("현재 정의", e.currentDefinitions.map(named));
   add("장면의 프림", e.primPaths);
   add("승인된 프림", e.approvedPrimPath ? [e.approvedPrimPath] : []);
-  el("detail").replaceChildren(node("h2", e.equipmentInstanceId), list);
+  el("detail").replaceChildren(node("h3", e.equipmentInstanceId), list);
 }
 
 /** One judged layer: what the report says, and the paths of it that could not be drawn. */
@@ -123,10 +133,12 @@ function describe(judged: Judged[]): void {
   }
   const [mark, [title, ...others]] = together(judged.map((j) => headline(j.report, j.view, j.absent.length)));
   const facts = judged.flatMap(({ report }) => [
-    ...(report.authoredAgainst && report.current ? [`장면 작성 기준 ${named(report.authoredAgainst)}, 현재 릴리스 ${named(report.current)}`] : []),
+    ...(report.authoredAgainst && report.current ? [`장면 작성 기준 ${named(report.authoredAgainst)}, 검사 당시 릴리스 ${named(report.current)}`] : []),
     `${time(report.head!.checkedAt)}에 검사, ${time(report.head!.expires)}까지 유효`,
   ]);
-  verdict(mark, title!, ...others, ...new Set(facts), ...notes);
+  const rows = judged.flatMap(({ view }) => view.rows);
+  const none = rows.filter((r) => r.mark === "none").length;
+  verdict(mark, title!, ...others, `설비 ${rows.length}개${none ? ` 가운데 ${none}개는 비교할 정의가 없습니다` : "를 비교했습니다"}.`, ...new Set(facts), ...notes);
 }
 
 function list(rows: Row[]): void {
@@ -170,6 +182,7 @@ function present({ root, painted, rows }: Prepared, view?: ViewPoint): void {
 type Section = "replay" | "stops" | "incidents" | "commands" | "store" | "plant" | "tags" | "traffic" | "drift" | "definition";
 function sections(used: Partial<Record<Section | "tour", boolean>>): void {
   for (const id of ["replay", "stops", "incidents", "commands", "store", "plant", "tags", "traffic", "drift", "definition"] as const) el(id).hidden = !used[id];
+  el("result").hidden = !Object.keys(used).some((id) => id !== "replay" && id !== "stops" && Boolean(used[id as Section]));
   drawStops(used.tour ? SHOP_STOPS : STOPS);
 }
 
@@ -203,6 +216,7 @@ async function open(load: () => Promise<Loaded>, recorded: boolean): Promise<voi
     if (hall) startReplay(root, hall);
     if (change) {
       if (change.sceneSha256 !== prepared.painted[0]!.report.sceneSha256) throw new Error("정의 변경 파일이 이 장면의 판정과 다른 장면을 가리킵니다.");
+      drawResult(el("result"), definitionResult(change));
       drawDefinition(el("definition"), change);
     }
     // Drawing the replay adds labels, so what is selected is marked again.
@@ -229,7 +243,10 @@ function startReplay(root: Object3D, { fleet, replay, options, store }: Hall): v
   let chosen: string | null = "inc-1";
   let drawn = "";
   let still: string | null = null;
-  let opened: string | null = "SelectedJoiningProcessId";
+  let opened: string | null = replay.all.tags.size ? "SelectedJoiningProcessId" : null;
+  /** The car whose verdicts are shown. */
+  let picked: string | null = null;
+  const toggle = (key: string) => { opened = key; drawn = ""; player!.refresh(); };
   const onMoment = ({ mode, time: now, state, cars, version }: Moment) => {
     const verdicts = state.verdicts.get(chosen ?? "");
     const visits = [...state.visits.values()];
@@ -240,14 +257,17 @@ function startReplay(root: Object3D, { fleet, replay, options, store }: Hall): v
       if (!spots[i] && car.next) (at as Vector3).lerp(place(car.next), car.fraction);
       const inStore = store && (store.floor.lanes.has(lastPart(car.station)) || lastPart(car.station) === store.floor.lift.id);
       return {
-        unit: car.unit, name: shortName(car.unit), verdict: verdicts?.get(car.unit)?.status ?? null, estimated: car.next !== null,
+        unit: car.unit, name: shortName(car.unit), verdict: verdicts?.get(car.unit)?.status ?? null, estimated: car.next !== null || Boolean(store?.floor.lanes.has(lastPart(car.station))),
         x: at.x, z: at.z, lift: spots[i]?.lift, state: inStore ? "painted" : "doors-off", ...state.bodies.get(car.unit),
       };
     }), moved);
     if (store) {
       const rows = storeRows(store.floor, state, cars, now);
       const text = JSON.stringify(rows);
-      if (drawn !== text) drawStore(el("store"), rows);
+      if (drawn !== text) {
+        drawResult(el("result"), storeResult(rows));
+        drawStore(el("store"), rows);
+      }
       drawn = text;
       return;
     }
@@ -258,8 +278,9 @@ function startReplay(root: Object3D, { fleet, replay, options, store }: Hall): v
       still = picture;
       if (replay.all.tags.size) {
         // The strips follow the clock, a quarter of a second at a time.
-        const picked = `${version} ${selected} ${opened} ${Math.floor(now / 250)}`;
-        if (drawn !== picked) {
+        const looked = `${version} ${selected} ${opened} ${Math.floor(now / 250)}`;
+        if (drawn !== looked) {
+          drawResult(el("result"), tagResult(state));
           drawTags(el("tags"), state, {
             equipment: selected, opened, from: replay.from, to: replay.to, now,
             open: (metric) => { opened = opened === metric ? null : metric; player!.refresh(); },
@@ -268,11 +289,14 @@ function startReplay(root: Object3D, { fleet, replay, options, store }: Hall): v
           const tag = [...state.tags.values()].find((t) => t.metric === opened) ?? [...state.tags.values()][0];
           player?.mark(tag ? entriesOf(tag).filter((e) => e.mark !== "plain").map((e) => ({ known: e.at, label: `${e.title} ${e.state}`, chosen: e.mark === "unrecorded" })) : [], null);
         }
-        drawn = picked;
+        drawn = looked;
         return;
       }
       if (drawn !== version) {
-        drawCommands(el("commands"), state);
+        drawResult(el("result"), commandResult(state));
+        // What happened last is open, until the reader opens another line.
+        if (opened && !commandHappenings(state).some((h) => h.key === opened)) opened = null;
+        drawCommands(el("commands"), state, replay.all, opened, toggle);
         player?.mark([...replay.all.commands.values()].flatMap((c) => c.answers.filter((a) => a.outcome !== "reserved" && a.at <= now)
           .map((a) => ({ known: a.at, label: `${c.value} ${a.outcome}`, chosen: a.outcome === "denied" }))), null);
       }
@@ -285,7 +309,9 @@ function startReplay(root: Object3D, { fleet, replay, options, store }: Hall): v
       if (picture !== still) stage.showCommand(TOOL, request, true);
       still = picture;
       if (drawn !== version) {
-        drawTraffic(el("traffic"), state);
+        drawResult(el("result"), trafficResult(state));
+        if (opened && !undeclared(state).some((h) => h.key === opened)) opened = null;
+        drawTraffic(el("traffic"), state, opened, toggle);
         player?.mark(state.traffic.seen.filter((s) => !s.declared).map((s) => ({ known: s.at, label: `${s.from} 선언에 없음`, chosen: true })), null);
       }
       drawn = version;
@@ -294,26 +320,36 @@ function startReplay(root: Object3D, { fleet, replay, options, store }: Hall): v
     if (replay.all.twin.expected) {
       if (drawn === version) return;
       drawn = version;
-      drawDrift(el("drift"), state);
+      drawResult(el("result"), driftResult(state));
+      if (opened && !state.twin.answers.some((a) => String(a.at) === opened)) opened = null;
+      drawDrift(el("drift"), state, opened, toggle);
+      player?.mark(state.twin.answers.map((a) => ({ known: a.at, label: a.findings.length ? "트윈과 다름" : "트윈과 같음", chosen: a.findings.length > 0 })), null);
       stage.block(blockedNow(state));
       stage.annotate(laneNotes(state), null);
       stage.differ(new Set(state.twin.answers.at(-1)?.findings.map((f) => lastPart(f.equipment))));
       return;
     }
     // The list changes only when something arrived, so a playing replay does not rebuild it in every frame.
-    if (drawn === `${version} ${chosen}`) return;
-    drawn = `${version} ${chosen}`;
-    drawIncidents(el("incidents"), rowsOf(state), chosen, {
+    const rows = rowsOf(state);
+    // With hindsight the list is the same at every time, but which verdict was known then is not.
+    const known = rows.flatMap((r) => r.cars.flatMap((c) => c.rulings)).filter((r) => knownBy(r, now)).length;
+    if (drawn === `${version} ${chosen} ${picked} ${known}`) return;
+    drawn = `${version} ${chosen} ${picked} ${known}`;
+    drawIncidents(el("result"), el("incidents"), rows, {
+      chosen, unit: picked, now,
+      pick: (unit) => { picked = unit; player!.refresh(); },
       choose: (id) => {
-        chosen = id === chosen ? null : id;
+        chosen = id;
+        picked = null;
         const revision = state.incidents.get(id)?.at(-1);
-        if (chosen && revision) select(lastPart(revision.equipmentRef));
+        if (revision) select(lastPart(revision.equipmentRef));
         player!.refresh();
       },
       // What is known about the visit came later, so going back to it means looking with hindsight.
       rewind: ({ visit }) => {
         player!.pause();
         player!.show((visit!.enter + (visit!.leave ?? visit!.enter)) / 2, "hindsight");
+        player!.tell(`${shortName(visit!.unit)}의 작업 시각으로 옮겼습니다. 판정은 이보다 뒤에 나왔습니다.`);
         location.hash = "view=station1";
         select(lastPart(replay.all.incidents.get(chosen!)!.at(-1)!.equipmentRef));
       },
@@ -401,6 +437,8 @@ async function openPlant(incident: string | null = null): Promise<void> {
       return loading;
     };
     let shownRoot: Object3D | null = null;
+    /** Draws the incident again when a verdict becomes known, or when the reader goes back before one. */
+    let retell: ((now: number) => void) | null = null;
 
     const wanted = nameIn(location.hash, { ...VIEWS, ...SHOP_VIEWS });
     const begin = isProcess(wanted) && location.hash ? wanted : incident ? "line" : FIRST.process;
@@ -418,23 +456,39 @@ async function openPlant(incident: string | null = null): Promise<void> {
         el("stage").toggleAttribute("data-loading", !ready);
       },
       failed: (e) => { if (turn === latest) { el("stage").removeAttribute("data-loading"); failed("이 구역을 열 수 없습니다", e); } },
+      told: (all, now) => { if (!incident) drawResult(el("result"), plantResult(all, now)); },
     }, replay.all, begin, incident);
     player?.pause();
     const reported = incident ? replay.all.incidents.get(incident)!.at(-1)! : null;
     const start = reported?.known ?? (begin === FIRST.process ? replay.from + FIRST.after : replay.from);
-    player = new Player(el("replay"), replay, { ...PLANT, start }, current.draw);
+    player = new Player(el("replay"), replay, { ...PLANT, start, events: reported ? [reported.known] : undefined }, (moment) => { current.draw(moment); retell?.(moment.time); });
     current.player = player;
     tour = current;
     if (reported) {
       const all = journeys(replay.all);
       const rows = rowsOf(replay.all).filter((r) => r.id === incident)
         .map((r) => ({ ...r, cars: r.cars.map((c) => ({ ...c, where: whereAt(all.find((j) => j.unit === c.unit)!, reported.known) })) }));
-      drawIncidents(el("incidents"), rows, incident, {
+      let [picked, drawn]: [string | null, string] = [null, ""];
+      const draw = (now: number): void => drawIncidents(el("result"), el("incidents"), rows, {
+        chosen: incident, unit: picked, now,
         choose: () => {},
+        pick: (unit) => { picked = unit; draw(player!.now); },
         // The robots ran in the middle of a visit.
-        rewind: ({ visit }) => { player!.pause(); void current.at("weld", visit!.enter + 5000).then(() => select(lastPart(reported.equipmentRef))); },
+        rewind: ({ name, visit }) => {
+          player!.pause();
+          void current.at("weld", visit!.enter + 5000).then(() => {
+            select(lastPart(reported.equipmentRef));
+            player!.tell(`${name}의 용접 시각으로 옮겼습니다. 판정은 이보다 뒤에 나왔습니다.`);
+          });
+        },
         back: () => { player!.pause(); void current.at("line", reported.known); },
       });
+      retell = (now) => {
+        const known = String(rows.flatMap((r) => r.cars.flatMap((c) => c.rulings)).filter((r) => knownBy(r, now)).length);
+        if (known !== drawn) draw(now);
+        drawn = known;
+      };
+      player.refresh();
       player.mark([{ known: reported.known, label: `${incident} 접수`, chosen: true }], [reported.suspectFrom, reported.suspectTo ?? replay.to]);
     }
     if (reported || begin === FIRST.process) await current.look(begin);
@@ -482,7 +536,7 @@ function showScene(id: SceneId): void {
     return {
       judged: judged.map(({ id, report }) => ({ scene: layers[id], report })), root, find: findExported,
       change: changed ? JSON.parse(text.decode(changed)) as Change : undefined,
-      hall: replay && record ? { fleet, replay, options: record.player(replay.from), store: store ? new Store(root) : null, more: hasSuv ? () => addSuv(fleet, index) : null } : undefined,
+      hall: replay && record ? { fleet, replay, options: record.player(replay), store: store ? new Store(root) : null, more: hasSuv ? () => addSuv(fleet, index) : null } : undefined,
     };
   }, true);
 }
@@ -504,6 +558,7 @@ for (const [id, { title }] of Object.entries(SCENES)) example.add(new Option(tit
 /** Goes to a scene, which has an address of its own. */
 function goTo(id: SceneId): void {
   history.pushState(null, "", addressOf(id));
+  document.querySelector("aside")!.scrollTop = 0;
   address = location.search;
   showScene(id);
 }
@@ -513,9 +568,9 @@ function drawScene(id: SceneId): void {
   const { title, text, next } = SCENES[id];
   document.title = `${title} · Idavoll`;
   el("scene").hidden = false;
-  el("scene").replaceChildren(node("h2", title), node("p", text));
+  el("scene").replaceChildren(node("p", text));
   if (!next) return;
-  const link = node("a", `이어서 보기: ${SCENES[next].title}`) as HTMLAnchorElement;
+  const link = node("a", `관련 사례: ${SCENES[next].title} (다른 실행의 기록)`) as HTMLAnchorElement;
   link.href = addressOf(next);
   link.addEventListener("click", (e) => { e.preventDefault(); goTo(next); });
   el("scene").append(link);

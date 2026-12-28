@@ -1,6 +1,6 @@
 // The commands sent to the tool: what was signed, and what Heimdall wrote about each. Nothing here decides whether one passes.
 
-import { clock } from "./player";
+import { type Happening, type Result, type Tone, happenings, list, node, redraw } from "./panel";
 import { type Command, type State, lastPart } from "./replay";
 
 const SIGNER: Record<string, string> = { "line-controller": "라인 제어기", operator: "사람 승인자", sindri: "Sindri" };
@@ -29,41 +29,59 @@ export function flightAt(state: State, time: number): Flight | null {
   return { along, mark: "applied", text: along < 1 ? `${command.value} 통과` : `${command.value} 적용됨` };
 }
 
-const node = (tag: string, text = "", className = "") => Object.assign(document.createElement(tag), { textContent: text, className });
+const TONE: Record<string, Tone> = { denied: "stop", applied: "pass" };
+const origin = ({ file, line }: { file: string; line: number }) => `${file} ${line}번째 줄`;
 
-function facts(rows: [string, string][]): HTMLElement {
-  const list = node("dl");
-  for (const [term, value] of rows) list.append(node("dt", term), node("dd", value));
-  return list;
-}
-
-function entry(command: Command): HTMLElement {
-  const item = node("li");
-  const answer = command.answers.at(-1);
-  const head = node("p", "", "command");
-  head.dataset.outcome = answer?.outcome ?? "sent";
-  head.append(node("span", `${command.value} 선택`), node("span", answer ? (OUTCOME[answer.outcome] ?? answer.outcome) : "응답 대기", "state"));
-  item.append(head, facts([
-    ["보낸 시각", clock(command.sent)],
-    ["서명", command.signers.map((s) => SIGNER[s] ?? s).join(", ")],
-    ["작업지시", command.orderId ?? "없음"],
-    ...(answer?.reason ? [["막힌 이유", `${reasonText(answer.reason)} (${codeOf(answer.reason)})`] as [string, string]] : []),
-    ...(answer ? [["근거", `Heimdall 원장 ${answer.origin.line}번째 줄`] as [string, string]] : []),
-  ]));
-  return item;
-}
-
-export function drawCommands(host: HTMLElement, state: State): void {
-  const list = node("ul");
-  list.append(...[...state.commands.values()].map(entry));
+/** The last command: what it asked for, what was permitted, and what the tool has. */
+export function commandResult(state: State): Result {
   const { tool } = state;
-  const order = state.permits.at(-1);
-  host.replaceChildren(
-    node("h2", "체결기 nutrunner1"),
-    tool ? facts([["가동", tool.running ? "가동 중" : "멈춤"], ["토크", tool.torque.toFixed(1)], ["선택된 체결 프로그램", tool.selected], ["선택이 바뀐 횟수", String(tool.selections)]])
-      : node("p", "이 시각까지 읽은 값이 없습니다.", "quiet"),
-    node("h2", "명령"),
-    state.commands.size ? list : node("p", "이 시각까지 보낸 명령이 없습니다.", "quiet"),
-    ...(order ? [node("p", `${clock(order.at)} Sindri가 작업지시 ${order.orderId}로 ${lastPart(order.equipment)}의 ${order.joiningProcessId} 선택을 허가했습니다.`, "quiet")] : []),
-  );
+  const command = [...state.commands.values()].at(-1);
+  const read = tool ? [{ term: "설비에서 읽은 것", value: tool.selected, note: `선택이 바뀐 횟수 ${tool.selections}` }] : [];
+  if (!command) return { subject: "체결기 nutrunner1", by: "", tone: "plain", title: "아직 보낸 명령이 없습니다", facts: read };
+  const answer = command.answers.at(-1);
+  const permit = state.permits.find((p) => p.orderId === command.orderId);
+  const tone = TONE[answer?.outcome ?? ""] ?? "plain";
+  const title = answer?.outcome === "denied" ? "선택이 막혔습니다" : answer?.outcome === "applied" ? "선택이 적용됐습니다" : "선택 명령의 응답을 기다립니다";
+  return {
+    subject: `체결기 ${lastPart(command.device)}`, by: answer ? "Heimdall 판정" : "", tone, title: `${command.value} ${title}`,
+    text: answer?.reason ? `${reasonText(answer.reason)}입니다.` : answer?.outcome === "applied" ? "작업지시와 같은 프로그램입니다." : undefined,
+    facts: [
+      { term: "요청한 것", value: command.value, note: `${command.signers.map((s) => SIGNER[s] ?? s).join(", ")} 서명`, tone: tone === "stop" ? "stop" : undefined },
+      { term: "허가받은 것", value: permit?.joiningProcessId ?? "없음", note: permit ? `Sindri ${permit.orderId}` : "작업 허가가 붙지 않음" },
+      ...read,
+    ],
+  };
+}
+
+/** Every command and permit so far, the latest first. */
+export function commandHappenings(state: State): Happening[] {
+  const sent = [...state.commands.values()].map((c: Command): Happening => {
+    const answer = c.answers.at(-1);
+    return {
+      key: c.id, at: c.sent, title: `${c.value} 선택 요청`, state: answer ? (OUTCOME[answer.outcome] ?? answer.outcome) : "응답 대기", tone: TONE[answer?.outcome ?? ""] ?? "plain",
+      text: reasonText(answer?.reason ?? null),
+      proof: [
+        ["서명", c.signers.map((s) => SIGNER[s] ?? s).join(", ")], ["작업지시", c.orderId ?? "없음"],
+        ...(answer?.reason ? [["사유 코드", codeOf(answer.reason)] as [string, string]] : []),
+        ...(answer ? [["판정", "Heimdall 명령 원장"], ["원본", origin(answer.origin)]] as [string, string][] : []),
+      ],
+    };
+  });
+  const permits = state.permits.map((p): Happening => ({
+    key: `permit ${p.orderId}`, at: p.at, title: `작업지시 ${p.orderId} 허가`, state: "발급", tone: "plain", text: `Sindri, ${p.joiningProcessId}`,
+    proof: [["설비", lastPart(p.equipment)], ["기록", "Sindri 작업 허가"], ["원본", origin(p.origin)]],
+  }));
+  return [...sent, ...permits].sort((a, b) => b.at - a.at);
+}
+
+/** How the commands of a whole record ended. */
+export function wholeRecord(all: State): string {
+  const ends = [...all.commands.values()].map((c) => c.answers.at(-1)?.outcome);
+  return `기록 전체: 막힘 ${ends.filter((e) => e === "denied").length}건, 적용 ${ends.filter((e) => e === "applied").length}건`;
+}
+
+export function drawCommands(host: HTMLElement, state: State, all: State, opened: string | null, toggle: (key: string) => void): void {
+  const { tool } = state;
+  redraw(host, ...happenings("일어난 일", commandHappenings(state), opened, toggle, "이 시각까지 보낸 명령이 없습니다.", wholeRecord(all)),
+    ...(tool ? [node("h3", "체결기에서 읽은 값"), list([["가동", tool.running ? "가동 중" : "멈춤"], ["토크", `${tool.torque.toFixed(1)} N·m`]])] : []));
 }
