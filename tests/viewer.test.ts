@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import { type Report, headline, parseReport, sha256, together, viewOf } from "../src/report";
 import { Fleet, placeBodies } from "../src/cars";
 import { type Label, fitting } from "../src/labels";
+import { LEAD, STAY, stopsIn } from "../src/guide";
 import { LEG, commandHappenings, commandResult, flightAt, wholeRecord } from "../src/commands";
 import { definitionResult, releaseResult } from "../src/definition";
 import { type Beat, LATE, standingOf, wordsOf } from "../src/live";
@@ -1294,5 +1295,34 @@ describe("the readings of the tool in the run with a cut", () => {
     const titles = storyRows(run.all, run.to).filter((r) => r.mark !== undefined).sort((a, b) => a.mark! - b.mark!).map((r) => r.title);
     for (const title of ["체결기 값 끊김", "늦은 값 도착", "수집기 다시 시작"]) expect(titles).toContain(title);
     expect([spans([3, 4, 5, 9]), spans([7]), spans([2, 1])]).toEqual(["3~5, 9", "7", "1~2"]);
+  });
+});
+
+describe("the guide of sixty seconds", () => {
+  const run = new Replay(parseEvents(readFileSync(new URL("../public/replay/cell.jsonl", import.meta.url), "utf8")));
+  const stops = stopsIn(run.all, "UNIT0000000000001");
+  /** What the panel has at the end of a stop. */
+  const seen = (i: number) => run.at(stops[i]!.at - LEAD + STAY - 1, stops[i]!.mode).state;
+
+  it("takes a minute, in the order of the record", () => {
+    expect(stops.length * STAY).toBe(60_000);
+    expect(stops.map((s) => s.at)).toEqual(stops.map((s) => s.at).sort((a, b) => a - b));
+    for (const s of stops) expect([Object.hasOwn(VIEWS, s.view), s.at - LEAD >= run.from, s.at <= run.to]).toEqual([true, true, true]);
+  });
+
+  it("shows at each stop what its words say", () => {
+    expect([...seen(0).commands.values()].flatMap((c) => c.answers).map((a) => a.reason?.split(":")[0])).toEqual(["command.workorder.required", "command.workorder.mismatch"]);
+    expect([...seen(1).commands.values()].at(-1)!.answers.at(-1)!.outcome).toBe("applied");
+    expect(tagResult(seen(2)).tone).toBe("affected");
+    const car = (i: number) => rowsOf(seen(i))[0]!.cars.find((c) => c.unit === "UNIT0000000000001")!;
+    expect(car(3).status).toBe("affected-candidate");
+    expect([car(4).status, car(4).rulings[0]!.status]).toEqual(["not-affected-within-scope", "affected-candidate"]);
+    const ruling = run.all.rulings.get("inc-tool-check UNIT0000000000001")!.find((r) => stops[5]!.basis!.endsWith(` ${r.origin.line}`))!;
+    expect(ruling.works!.length).toBeGreaterThan(0);
+  });
+
+  it("does not know the verdicts before they came", () => {
+    expect(run.at(stops[3]!.at - LEAD, "observed").state.rulings.size).toBe(0);
+    expect(run.at(stops[4]!.at - LEAD, "observed").state.rulings.get("inc-tool-check UNIT0000000000001")!.at(-1)!.status).toBe("affected-candidate");
   });
 });
