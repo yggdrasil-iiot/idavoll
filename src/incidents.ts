@@ -13,14 +13,15 @@ const REASON: Record<string, string> = {
 };
 export const VERDICT_TONE: Record<string, Tone> = { "affected-candidate": "affected", "insufficient-evidence": "unknown" };
 const ORDER = ["affected-candidate", "insufficient-evidence", "not-affected-within-scope"];
+export const reasonOf = (reason: string): string => REASON[reason] ?? reason;
 export const verdictText = (status: string): string => VERDICT[status] ?? status;
 
 /** The equipment of an incident and what was wrong with it. */
 export const titleOf = (r: Revision): string => `${lastPart(r.equipmentRef)} ${KIND[r.kind] ?? r.kind}`;
 
 export interface CarRow { unit: string; name: string; status: string; reason: string; visit: Visit | null; where?: string; rulings: Ruling[] }
-/** A verdict on a car, and when it arrived. */
-export interface Ruling { known: number; status: string; reason: string; origin: Origin }
+/** A verdict on a car, and when it arrived. traced: the record says what it rests on. */
+export interface Ruling { known: number; status: string; reason: string; origin: Origin; traced: boolean }
 export interface IncidentRow { id: string; equipment: string; title: string; status: string; withdrawn: boolean; period: string; revisions: string[]; cars: CarRow[] }
 
 /** The visit that a verdict names as its basis: the last verdict that names one, since a car that is out of the interval has none. */
@@ -34,7 +35,7 @@ export function rowsOf(state: State): IncidentRow[] {
     const now = revisions.at(-1)!;
     const cars = [...(state.verdicts.get(id) ?? [])].map(([unit, v]) => ({
       unit, name: shortName(unit), status: v.status, reason: REASON[v.reason] ?? v.reason, visit: visitOf(state, id, unit),
-      rulings: state.rulings.get(rulingKey(id, unit))!.map((r) => ({ known: r.known, status: r.status, reason: REASON[r.reason] ?? r.reason, origin: r.origin })),
+      rulings: state.rulings.get(rulingKey(id, unit))!.map((r) => ({ known: r.known, status: r.status, reason: reasonOf(r.reason), origin: r.origin, traced: Boolean(r.works) })),
     }));
     cars.sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status) || a.unit.localeCompare(b.unit));
     return {
@@ -61,7 +62,7 @@ export function incidentResult(row: IncidentRow): Result {
 
 export interface IncidentsOptions {
   chosen: string | null; unit: string | null; now: number;
-  choose(id: string): void; pick(unit: string): void; rewind(car: CarRow): void; back?(): void; inspect(unit: string): void;
+  choose(id: string): void; pick(unit: string): void; rewind(car: CarRow): void; back?(): void; inspect(unit: string): void; trace?(unit: string, line: number): void;
 }
 
 /** The result of the chosen incident with every car it was judged for, and how the verdict on the picked car came about. */
@@ -98,6 +99,7 @@ export function drawIncidents(result: HTMLElement, host: HTMLElement, rows: Inci
       const line = node("div", "", "ruling");
       line.append(node("time", clock(r.known)), signed(verdictText(r.status), VERDICT_TONE[r.status] ?? "plain", "b"), node("small", [r.reason, when].filter(Boolean).join(" · ")),
         node("small", `원본 ${r.origin.file} ${r.origin.line}번째 줄`));
+      if (r.traced && o.trace) line.append(button(`trace ${r.origin.line}`, () => o.trace!(car.unit, r.origin.line), "근거 보기", "trace"));
       item.append(line);
       return item;
     }));

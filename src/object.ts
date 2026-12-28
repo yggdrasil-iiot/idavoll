@@ -1,14 +1,16 @@
 // What one record says of a car, a piece of equipment or a definition. Everything comes from the state it is given, so
 // nothing is told that had not arrived yet, and nothing is taken from another record.
 
-import { STATUS, VERDICT_TONE, titleOf, verdictText } from "./incidents";
+import { STATUS, VERDICT_TONE, reasonOf, titleOf, verdictText } from "./incidents";
 import { type Tone, button, list, node, redraw, signed } from "./panel";
 import { COLOUR, MODEL, processAt } from "./plant";
 import { clock } from "./player";
 import type { Definition, Row } from "./report";
-import { type State, type Work, lastPart, shortName } from "./replay";
+import { type State, type Work, lastPart, rulingKey, shortName } from "./replay";
 
-export type Picked = { kind: "car" | "equipment" | "definition"; id: string };
+export type Picked = { kind: "car" | "equipment" | "definition" | "basis"; id: string };
+/** A verdict is found by the line that has it. */
+export const basisId = (incident: string, unit: string, line: number): string => `${incident} ${unit} ${line}`;
 
 /** Material that went into a car, and the other cars that have some of it. */
 export interface Part { at: number; from: string; to: string; shared: { name: string; units: string[] } }
@@ -157,10 +159,65 @@ function definitionParts(key: string, { rows, open }: ObjectParts): Node[] {
   return [list([["정의", d.id], ["버전", d.version], ["SHA-256", d.sha256]]), node("h3", "이 정의를 쓰는 설비"), all];
 }
 
-const TITLE = (p: Picked) => (p.kind === "car" ? shortName(p.id) : p.kind === "equipment" ? p.id : p.id.split(" ").slice(0, 2).join(" "));
-const DRAW = { car: carParts, equipment: equipmentParts, definition: definitionParts };
+/** One thing that a verdict rests on. It opens to the digest and the line that name it. */
+function step(key: string, title: string, note: string, proof: [string, string][]): HTMLElement {
+  const box = node("details", "", "step") as HTMLDetailsElement;
+  box.dataset.key = key;
+  const line = node("summary");
+  line.append(node("b", title), node("small", note));
+  box.append(line, list(proof));
+  return box;
+}
+
+const place = (file: string, line: number) => `${file} ${line}번째 줄`;
+const TOPIC: Record<string, string> = { "ot.messages": "설비 메시지", "ot.sessions": "설비 접속", "mfg.occupancy": "차량 출입", "quality.incidents": "품질 사건" };
+const RULE: Record<string, string> = { "attribution-rules": "작업 귀속 규칙", "impact-rules": "영향 판정 규칙" };
+const NTH: Record<number, string> = { 1: "첫", 2: "두", 3: "세", 4: "네" };
+const RECORD: Record<string, string> = { complete: "확정", provisional: "확정 전", insufficient: "근거 부족" };
+
+/** What a verdict rests on: first what it says about this car, then the run that computed it. Each line was named by Forseti. */
+function basisParts(id: string, { state, now }: ObjectParts): Node[] {
+  const [incident, unit, line] = id.split(" ") as [string, string, string];
+  const ruling = state?.rulings.get(rulingKey(incident, unit))?.find((r) => r.origin.line === +line);
+  if (!state || !ruling?.works) return [];
+  const revision = state.incidents.get(incident)?.find((r) => r.revision === ruling.revision);
+  const tool = revision && lastPart(revision.equipmentRef);
+  const why = ruling.works.map((w) => {
+    const visit = state.visits.get(w.visit);
+    const ran = w.ran.find((r) => r.equipment === revision?.equipmentRef);
+    const times = ran?.intervals.map(([from, to]) => `${clock(from)}~${clock(to)}`).join(", ");
+    return step("work", times ? `${tool} 가동 ${times}` : `${tool} 가동 기록 없음`,
+      `${visit ? `${lastPart(visit.station)}에 ${clock(visit.enter)}~${visit.leave === null ? "" : clock(visit.leave)} 머문 동안` : w.visit} · 작업 기록 ${RECORD[w.status] ?? w.status}`, [
+        ["방문", w.visit], ["개정", String(w.revision)], ...(ran ? [["관측한 주기", `${ran.observed}개, 빠진 주기 ${ran.missing}개`] as [string, string]] : []), ["SHA-256", w.sha256], ["원본", place(w.file, w.line)]]);
+  });
+  const run = ruling.runId ? state.judgings.get(ruling.runId) : undefined;
+  const definition = run?.definitions.find((d) => d.equipment === revision?.equipmentRef);
+  const about = node("p");
+  about.append(signed(verdictText(ruling.status), VERDICT_TONE[ruling.status] ?? "plain", "b"), ` · ${reasonOf(ruling.reason)}`);
+  return [
+    about, node("p", `${clock(ruling.known)} 판정 · 이 차량의 ${NTH[ruling.ordinal!] ?? ruling.ordinal} 번째 판정`, "quiet"),
+    node("h3", "이렇게 판정한 이유"),
+    ...(revision ? [step("incident", `${titleOf(revision)} · 개정 ${revision.revision}`, `의심 구간 ${clock(revision.suspectFrom)}~${revision.suspectTo === null ? "" : clock(revision.suspectTo)}`, [["사건", incident], ["도착", clock(revision.known)], ["원본", place(revision.origin.file, revision.origin.line)]])] : []),
+    ...(why.length ? why : [node("p", "이 판정은 작업 기록을 근거로 들지 않습니다.", "quiet")]),
+    node("h3", "이 판정을 계산한 실행"),
+    ...(run ? [
+      ...(definition ? [step("definition", `설비 정의 ${definition.id} ${definition.version}`, tool!, [["SHA-256", definition.sha256], ["원본", definition.file], ["실행이 쓴 정의", run.definitions.map((d) => `${lastPart(d.equipment)} ${d.id} ${d.version}`).join(", ")]])] : []),
+      step("rules", `판정 규칙 ${run.release.id} ${run.release.version}`, `서명된 헤드 ${run.head.stream} v${run.head.version} · ${run.head.signers.join(", ")} 서명`, [
+        ["릴리스", run.release.sha256], ["헤드", run.head.sha256], ["서명", run.head.file], ...run.rules.map((r) => [RULE[r.file.split("/").at(-2)!] ?? r.id, `${r.id} ${r.version} ${r.sha256}`] as [string, string])]),
+      step("captured", `수집한 메시지 ${Object.values(run.captured.messages).reduce((a, b) => a + b, 0).toLocaleString("ko")}개`, "실행 전체가 읽은 범위입니다. 이 차량만의 것이 아닙니다.", [
+        ...Object.entries(run.captured.messages).map(([topic, n]) => [TOPIC[topic.split("/").at(-1)!] ?? topic, `${n.toLocaleString("ko")}개`] as [string, string]), ["SHA-256", run.captured.sha256], ["원본", run.captured.file]]),
+      step("run", `Forseti ${run.engine}`, `${clock(run.at)} 완료`, [["실행", ruling.runId!], ["원본", place(run.origin.file, run.origin.line)]]),
+    ] : [node("p", `계보 기록은 실행이 끝난 뒤에 도착합니다. ${clock(now)}에는 아직 없습니다.`, "quiet")]),
+    node("p", `판정 원본 ${place(ruling.origin.file, ruling.origin.line)}`, "quiet"),
+  ];
+}
+
+const TITLE = (p: Picked) => (p.kind === "basis" ? `${shortName(p.id.split(" ")[1]!)}의 판정 근거` : p.kind === "car" ? shortName(p.id) : p.kind === "equipment" ? p.id : p.id.split(" ").slice(0, 2).join(" "));
+const DRAW = { car: carParts, equipment: equipmentParts, definition: definitionParts, basis: basisParts };
 
 export function drawObject(host: HTMLElement, picked: Picked, parts: ObjectParts): void {
   const found = DRAW[picked.kind](picked.id, parts);
+  const open = new Set([...host.querySelectorAll<HTMLElement>("details[open]")].map((d) => d.dataset.key));
+  for (const part of found) if (part instanceof HTMLDetailsElement) part.open = open.has(part.dataset.key);
   redraw(host, button("back", parts.back, "‹ 돌아가기", "link"), node("h2", TITLE(picked)), ...(found.length ? found : [node("p", "이 시각까지 도착한 기록이 없습니다.", "quiet")]));
 }

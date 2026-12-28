@@ -10,7 +10,7 @@ import { type HallIndex, checkHall, findExported, openHall } from "./hall";
 import { type ProcessId, type RoomId, journeys, plantResult, whereAt } from "./plant";
 import { drawIncidents, knownBy, rowsOf } from "./incidents";
 import { drawResult, node } from "./panel";
-import { type Picked, drawObject } from "./object";
+import { type Picked, basisId, drawObject } from "./object";
 import { type Moment, Player, type PlayerOptions } from "./player";
 import { Replay, type State, lastPart, parseEvents, rulingKey, shortName } from "./replay";
 import { type Placed, findPrim, openScene, paint } from "./scene";
@@ -43,8 +43,8 @@ const live = (at: (all: State) => number[], of: number, more: Partial<PlayerOpti
   const events = at(all);
   return { start: events.at(of) ?? from, speed: 1, modes: false, events, ...more };
 };
-/** The car on which one incident got three different verdicts. */
-const CHANGED = { incident: "inc-2", unit: "UNIT0000000000007" };
+/** The car that was a candidate until the interval was narrowed. */
+const CHANGED = { incident: "inc-tool-check", unit: "UNIT0000000000001" };
 const rulingsOf = (all: State, { incident, unit }: typeof CHANGED) => all.rulings.get(rulingKey(incident, unit))!.map((r) => r.known);
 /** The commands that got their final answer. */
 const answered = (all: State) => [...all.commands.values()].map((c) => c.answers.at(-1)!.at);
@@ -63,7 +63,7 @@ const EXAMPLES: Record<Exclude<SceneId, "plant" | "quality">, Example> = {
       player: ({ from }) => ({ start: from + 5000, speed: 15, modes: false, mode: "hindsight", note: "레인 안의 자리와 이동 중인 위치는 기록된 순서와 시각으로 추정했습니다." }),
     },
   },
-  verdicts: { reports: { "line2-cell": "republished" }, focus: CHANGED, record: { manifest: "manifest.json", player: live((all) => rulingsOf(all, CHANGED), 0, { speed: 30, modes: true }) } },
+  verdicts: { reports: { "line2-cell": "republished" }, focus: CHANGED, record: { manifest: "cell.manifest.json", player: live((all) => rulingsOf(all, CHANGED), 0, { speed: 5, modes: true }) } },
   republished: { reports: { "line2-cell": "republished" }, release: true },
 };
 
@@ -362,6 +362,7 @@ function startReplay(root: Object3D, { fleet, focus, replay, options, store }: H
     drawn = `${version} ${chosen} ${car} ${known}`;
     drawIncidents(el("result"), el("incidents"), rows, {
       chosen, unit: car, now,
+      trace: (unit, line) => inspect({ kind: "basis", id: basisId(chosen!, unit, line) }),
       pick: (unit) => { car = unit; player!.refresh(); },
       inspect: (id) => inspect({ kind: "car", id }),
       choose: (id) => {

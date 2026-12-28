@@ -8,6 +8,7 @@ public/hall/** -text
 # The replay names its sources and its events by SHA-256.
 public/replay/** -text
 replay/sources/** -text
+replay/sources-cell/** -text
 replay/sources-command/** -text
 replay/sources-plant/** -text
 replay/sources-history/** -text

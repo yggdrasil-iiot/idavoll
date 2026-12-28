@@ -1,5 +1,6 @@
 // Real files throughout: the example scene and the reports check_binding wrote for it.
 
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { BoxGeometry, Group, type InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, type Object3D, Texture, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
@@ -13,7 +14,7 @@ import { incidentResult, rowsOf } from "../src/incidents";
 import { blockedNow, driftResult, laneNotes, lanesOf } from "../src/drift";
 import { peersOf, requestAt, trafficResult, undeclared } from "../src/traffic";
 import { GROUPS, SCENES, SCENE_IDS, addressOf, isScene, sceneIn } from "../src/scenes";
-import { type Command, type Mode, Replay, STEP, type State, apply, emptyState, parseEvents } from "../src/replay";
+import { type Command, type Mode, Replay, STEP, type State, apply, emptyState, parseEvents, rulingKey } from "../src/replay";
 import { Store, carriageAt, clearSkids, spotOf, storeRows } from "../src/store";
 import { PROCESSES, bodiesIn, carsInHall, cellsOf, doing, journeys, plantResult, processAt, stayAt, whereAt } from "../src/plant";
 import { partsOf, stopsOf, workAt } from "../src/object";
@@ -321,6 +322,41 @@ describe("the replay", () => {
     expect(() => parseEvents([...lines].reverse().join("\n"))).toThrow("순서");
     expect(() => parseEvents(lines[0]!.replace("visit.arrived", "visit.guessed"))).toThrow("읽을 수 없습니다");
     expect(() => parseEvents("")).toThrow("순서");
+  });
+});
+
+describe("what a verdict rests on", () => {
+  const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf-8");
+  const source = (path: string) => read(`replay/sources-cell/${path}`);
+  const digest = (text: string) => createHash("sha256").update(text).digest("hex");
+  const replay = new Replay(parseEvents(read("public/replay/cell.jsonl")));
+  const rulings = [...replay.all.rulings.values()].flat();
+  const basis = new Map(source("basis.jsonl").trim().split("\n").map((l) => JSON.parse(l) as { line: number; row: { value: { body: { visitRef: { arrivalEventId: string } }; bodyDigest: string } } }).map((b) => [b.line, b.row.value]));
+
+  it("has no link that is not in the products' files", () => {
+    const journal = source("judged/journals/forseti.affected/0.jsonl").split("\n");
+    expect(rulings).not.toHaveLength(0);
+    for (const r of rulings) {
+      const written = (JSON.parse(journal[r.origin.line - 1]!) as { value: { body: { basis: { bodyDigest: string; visitRef: { arrivalEventId: string } }[] }; envelope: { pins: { job: { runId: string } } } } }).value;
+      expect(r.works!.map((w) => [w.visit, w.sha256])).toEqual(written.body.basis.map((b) => [b.visitRef.arrivalEventId, b.bodyDigest]));
+      expect(r.runId).toBe(written.envelope.pins.job.runId);
+      for (const w of r.works!) expect(basis.get(w.line)!.bodyDigest).toBe(w.sha256);
+      for (const w of r.works!) expect(replay.all.visits.has(w.visit)).toBe(true);
+    }
+    const [run] = [...replay.all.judgings.values()];
+    for (const named of [...run!.definitions, ...run!.rules, run!.release]) expect(digest(source(named.file))).toBe(named.sha256);
+    expect(digest(source(run!.captured.file))).toBe(run!.captured.sha256);
+  });
+
+  it("knows the run only once it has ended, and always with hindsight", () => {
+    expect(replay.at(replay.to, "observed").state.judgings.size).toBe(1);
+    expect(replay.at(Math.max(...rulings.map((r) => r.known)), "observed").state.judgings.size).toBe(0);
+    expect(replay.at(replay.from, "hindsight").state.judgings.size).toBe(1);
+  });
+
+  it("leaves a basis that is empty empty", () => {
+    const last = replay.all.rulings.get(rulingKey("inc-tool-check", "UNIT0000000000001"))!;
+    expect(last.map((r) => [r.status, r.works!.length])).toEqual([["affected-candidate", 1], ["not-affected-within-scope", 0]]);
   });
 });
 

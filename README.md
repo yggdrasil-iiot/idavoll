@@ -107,7 +107,7 @@ python -m pytest checker scene replay -q
 | [`?scene=write`](https://yggdrasil-iiot.github.io/idavoll/?scene=write) | 막힌 쓰기 명령 두 건과 적용된 명령 한 건, 태그 이력으로 이어지는 링크 | [영상](https://github.com/yggdrasil-iiot/idavoll/releases/download/scene-videos-1/write.mp4) |
 | [`?scene=history`](https://yggdrasil-iiot.github.io/idavoll/?scene=history) | 태그 이력 | |
 | [`?scene=quality`](https://yggdrasil-iiot.github.io/idavoll/?scene=quality) | 용접 로봇 1 점검 불합격과 의심 구간에 셀에 있던 차량 여섯 대의 판정 | [영상](https://github.com/yggdrasil-iiot/idavoll/releases/download/scene-videos-1/quality.mp4) |
-| [`?scene=verdicts`](https://yggdrasil-iiot.github.io/idavoll/?scene=verdicts) | 기록이 도착하면서 판단 보류, 영향 후보, 조사 범위 내 영향 없음으로 바뀌는 차량 007의 판정 | |
+| [`?scene=verdicts`](https://yggdrasil-iiot.github.io/idavoll/?scene=verdicts) | 의심 구간이 좁아지며 영향 후보에서 빠지는 차량 001과 판정별 근거 | |
 | [`?scene=definition`](https://yggdrasil-iiot.github.io/idavoll/?scene=definition) | 체결 공구 정의 변경의 영향 범위와 토크 상한 비교 | [영상](https://github.com/yggdrasil-iiot/idavoll/releases/download/scene-videos-1/definition.mp4) |
 | [`?scene=republished`](https://yggdrasil-iiot.github.io/idavoll/?scene=republished) | 정의 변경 없이 재발행한 릴리스와 검사 결과 | |
 | [`?scene=communication`](https://yggdrasil-iiot.github.io/idavoll/?scene=communication) | nutrunner1 제어기로 들어온 요청과 선언 여부 | [영상](https://github.com/yggdrasil-iiot/idavoll/releases/download/scene-videos-1/communication.mp4) |
@@ -177,22 +177,43 @@ python video/record.py http://localhost:5178 결과.mp4 --scene write
 
 ## 품질 문제 되감기
 
-라인 위 차량의 이동과 품질 사건은 `public/replay/line2.jsonl`의 기록을 30배 속도로 재생합니다. Forseti(`yggdrasil-iiot/forseti`)의 합성 시나리오 `stage2`를 실행해 얻은 방문 기록, 사건 개정, 영향 판정을 CloudEvents 1.0 형식의 이벤트 76개로 옮겼습니다. 이 기록은 `verdicts` 장면에서 확인합니다. 차량 007의 첫 판정 시각에 맞춰 열립니다.
+`verdicts` 장면은 yggdrasil-integration의 게이트 E25 기록을 5배 속도로 재생합니다. 스테이션 1에 차량 세 대가 차례로 서고, 공구 `nutrunner1`은 첫째와 셋째 차량에서만 가동합니다. 이후 공구 점검이 불합격합니다. 의심 구간이 셋째 차량 이후로 좁아지면서 첫째 차량(001)은 영향 후보에서 빠지고 셋째 차량만 남습니다.
+
+이벤트 17개는 `public/replay/cell.jsonl`에, 원본은 `replay/sources-cell`에 있습니다. 설비 메시지 원본은 용량이 커서 보관하지 않습니다. 대신 판정이 근거로 든 작업 기록 줄을 `basis.jsonl`에, 판정 회차마다 마지막 메시지가 도착한 시각을 `arrivals.json`에 남깁니다.
+
+재생 파일은 다음 명령으로 다시 만듭니다. 보고서 폴더를 생략하면 보관된 파일을 사용합니다.
+
+```bash
+python -m replay.cell 보고서폴더
+```
 
 어떤 차량이 영향 후보인지는 Forseti가 판정하며, 뷰어는 이 판정을 읽어 화면에 보여 줍니다. 차량을 고르고 `작업 당시로 이동`을 누르면 해당 공구를 쓰는 스테이션에 차량이 있던 시각으로 되감습니다.
 
 ### 기록 구조와 보기 방식
 
-각 이벤트에는 일어난 시각(`time`), 도착한 시각(`knownat`), 원본 파일과 줄 번호(`sourcefile`, `sourceline`)가 들어 있습니다. 원본 파일은 `replay/sources`에 있습니다.
+각 이벤트에는 일어난 시각(`time`), 도착한 시각(`knownat`), 원본 파일과 줄 번호(`sourcefile`, `sourceline`)가 들어 있습니다. 원본 파일은 기록마다 `replay/sources`로 시작하는 폴더에 있습니다.
 
 보기 방식은 두 가지입니다.
 
 - **사후 분석**: 모든 기록이 도착한 뒤의 판정을 보여 줍니다. 두 스테이션 사이의 차량은 위치를 추정해 `위치 추정`으로 표시합니다.
 - **당시 관측**: 그 시각까지 도착한 기록만 보여 줍니다. 스테이션 사이의 차량은 그리지 않습니다.
 
-### 재생 파일 다시 만들기
+### 판정 근거
 
-재생 파일은 다음 명령으로 다시 만듭니다.
+`verdicts` 장면의 각 판정에서 `근거 보기`를 누르면 판정의 근거를 두 묶음으로 보여 줍니다.
+
+- **이렇게 판정한 이유**: 품질 사건의 개정과 의심 구간, 판정에 쓰인 작업 기록(차량이 스테이션에 머문 시각과 공구가 가동한 시각)을 표시합니다.
+- **이 판정을 계산한 실행**: 설비 정의의 버전과 SHA-256, 승인된 릴리스의 판정 규칙과 서명된 헤드, 실행 전체가 읽은 메시지 수, Forseti 실행 ID를 표시합니다.
+
+각 줄을 펼치면 해시, 원본 파일, 줄 번호가 나옵니다.
+
+모든 연결은 Forseti가 판정과 OpenLineage 계보에 기록한 해시와 ID를 따릅니다. `replay/cell.py`는 해시마다 해당 파일이나 줄을 찾아 다시 계산하며, 하나라도 다르면 생성을 멈춥니다.
+
+의심 구간에서 벗어난 차량처럼 작업 기록을 근거로 들지 않은 판정은 그 사실을 그대로 적습니다. 계보는 실행이 끝난 뒤 도착하므로 `당시 관측`에서는 도착 전까지 두 번째 묶음이 비어 있습니다.
+
+### 되감기 시험용 기록
+
+Forseti 합성 시나리오 `stage2`를 옮긴 `public/replay/line2.jsonl`은 이벤트 76개를 담고 있으며, 되감기 시험에 씁니다. 다음 명령으로 다시 만듭니다.
 
 ```bash
 python -m replay.build
