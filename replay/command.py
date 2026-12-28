@@ -15,7 +15,7 @@ from .build import stamp
 from .collect import lines
 
 BIFROST, SINDRI, GATE = (f"https://github.com/yggdrasil-iiot/{n}" for n in ("bifrost", "sindri", "yggdrasil-integration"))
-ORDER = ("work.recorded", "robot.ran", "body.built", "body.painted", "visit.departed", "visit.arrived", "incident.revised", "verdict.recorded", "run.completed", "permit.issued", "command.proposed", "command.recorded", "tag.defined", "tag.commanded", "tag.read", "tag.changed", "tag.judged", "tightening.recorded", "tightening.attributed", "traffic.captured", "traffic.seen", "store.expected", "store.changed", "store.compared", "record.ended")
+ORDER = ("work.recorded", "robot.ran", "body.built", "body.painted", "visit.departed", "visit.arrived", "incident.revised", "verdict.recorded", "run.completed", "permit.issued", "command.proposed", "command.recorded", "tag.defined", "tag.commanded", "tag.read", "tag.changed", "tag.judged", "tightening.recorded", "tightening.attributed", "signal.received", "reader.changed", "traffic.captured", "traffic.seen", "store.expected", "store.changed", "store.compared", "record.ended")
 
 
 def millis(text: str) -> int:

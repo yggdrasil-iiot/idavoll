@@ -8,7 +8,7 @@ const KIND: Record<string, string> = { "tool-check-failed": "점검 불합격", 
 export const STATUS: Record<string, string> = { open: "조사 중", closed: "종결", withdrawn: "철회" };
 const VERDICT: Record<string, string> = { "affected-candidate": "영향 후보", "insufficient-evidence": "판단 보류", "not-affected-within-scope": "조사 범위 내 영향 없음" };
 const REASON: Record<string, string> = {
-  "equipment-activity": "의심 구간에 이 설비로 작업한 기록", "no-equipment-activity": "의심 구간에 이 설비로 작업한 기록 없음", "basis-provisional": "작업 기록 확정 전",
+  "equipment-activity": "의심 구간에 이 설비로 작업한 기록", "no-equipment-activity": "의심 구간에 이 설비로 작업한 기록 없음", "basis-provisional": "작업 기록 확정 전", "basis-insufficient": "작업 기록의 근거 부족",
   "interval-narrowed": "의심 구간에서 벗어남", "incident-withdrawn": "사건 철회",
 };
 export const VERDICT_TONE: Record<string, Tone> = { "affected-candidate": "affected", "insufficient-evidence": "unknown" };
@@ -35,7 +35,8 @@ export function rowsOf(state: State): IncidentRow[] {
     const now = revisions.at(-1)!;
     const cars = [...(state.verdicts.get(id) ?? [])].map(([unit, v]) => ({
       unit, name: shortName(unit), status: v.status, reason: REASON[v.reason] ?? v.reason, visit: visitOf(state, id, unit),
-      rulings: state.rulings.get(rulingKey(id, unit))!.map((r) => ({ known: r.known, status: r.status, reason: reasonOf(r.reason), origin: r.origin, traced: Boolean(r.works) })),
+      // A late reading makes Forseti write the same verdict again. Those that came at one time are one line.
+      rulings: state.rulings.get(rulingKey(id, unit))!.filter((r, i, all) => !(all[i + 1]?.known === r.known && all[i + 1]!.status === r.status && all[i + 1]!.reason === r.reason)).map((r) => ({ known: r.known, status: r.status, reason: reasonOf(r.reason), origin: r.origin, traced: Boolean(r.works) })),
     }));
     cars.sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status) || a.unit.localeCompare(b.unit));
     return {

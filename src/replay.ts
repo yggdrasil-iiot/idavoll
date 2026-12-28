@@ -10,6 +10,8 @@ export interface Verdict { incidentId: string; revision: number; status: string;
 /** The work record that a verdict cites, found by its digest. ran: when each machine was active in that visit, and how many periods were seen. */
 export interface Cited {
   visit: string; revision: number; status: string; sha256: string; file: string; line: number;
+  /** What Forseti found wanting in it. */
+  lacks?: string[];
   ran: { equipment: string; intervals: [number, number][]; observed: number; missing: number }[];
 }
 interface Named { id: string; version: string; sha256: string; file: string }
@@ -37,6 +39,10 @@ export interface TagChange extends Partial<TagVerdict> { from: string; to: strin
 export interface Tightening { number: number; unit: string; joint: string; program: string; tool: string; torque: number; low: number; high: number; evaluation: "missing" | "undefined" | "ok" | "not-ok" | "not-decidable" }
 /** The visit that Forseti gave a tightening to, or why it gave it to none. */
 export interface Attribution { state: "attributed" | "unattributed"; reason: string | null; visit: string | null }
+/** One reading of a tool. reader: the process that read it, which numbers its readings from 0. late: it was kept and sent again, for the connection was gone. last: the capture has none after it. */
+export interface Reading { reader: number; number: number; running: boolean; late?: true; last?: true }
+/** What the gate did to the connection or to the reader. */
+export interface ReaderChange { what: "cut" | "restored" | "killed" | "startedAgain" }
 /** What was built and painted. A part that the record does not tell is left out. */
 export interface Body { model?: string; colour?: string }
 /** Work with a place and a start. used and made name coils, panels, lots, batches of paint and bodies. */
@@ -77,6 +83,8 @@ export type ReplayEvent = Base & (
   | { kind: "tag.judged"; data: TagVerdict }
   | { kind: "tightening.recorded"; data: Tightening }
   | { kind: "tightening.attributed"; data: Attribution }
+  | { kind: "signal.received"; data: Reading }
+  | { kind: "reader.changed"; data: ReaderChange }
   | { kind: "traffic.captured"; data: Captured }
   | { kind: "traffic.seen"; data: Seen }
   | { kind: "store.expected"; data: Expected }
@@ -110,6 +118,8 @@ export interface State {
   tags: Map<string, Tag>;
   /** In the order in which they arrived. given: what Forseti said of it, once it did. */
   tightenings: (Tightening & { id: string; at: number; origin: Origin; given?: Attribution & { origin: Origin } })[];
+  /** Of the one tool that the record follows. readings: in the order in which they arrived. */
+  signal: { readings: (Reading & { at: number; known: number; origin: Origin })[]; changes: (ReaderChange & { at: number })[] };
   traffic: { captured: Captured | null; seen: (Seen & { at: number; origin: Origin })[] };
   /** blocked: the lanes that are blocked, which the twin knows only once it read them. */
   twin: { expected: Expected | null; blocked: Set<string>; answers: (Compared & { at: number; origin: Origin })[] };
@@ -118,7 +128,7 @@ export interface State {
 /** fraction is 0 in a visit. Between two visits it runs from 0 to 1, and the place is an estimate, not a record. */
 export interface CarAt { unit: string; station: string; next: string | null; fraction: number }
 
-const TYPE = /^yggdrasil\.(?:forseti\.(visit\.arrived|visit\.departed|incident\.revised|verdict\.recorded|run\.completed|tightening\.attributed)|muninn\.(tightening\.recorded)|sindri\.(visit\.arrived|visit\.departed|incident\.revised|work\.recorded|permit\.issued|body\.built|body\.painted)|resequence-twin-lab\.(visit\.arrived|visit\.departed|store\.expected|store\.compared)|bifrost\.(command\.proposed|command\.recorded|tag\.(?:defined|read|commanded|changed|judged))|integration\.(robot\.ran|traffic\.captured|traffic\.seen|store\.changed|record\.ended))\.v1$/;
+const TYPE = /^yggdrasil\.(?:forseti\.(visit\.arrived|visit\.departed|incident\.revised|verdict\.recorded|run\.completed|tightening\.attributed)|muninn\.(tightening\.recorded|signal\.received)|sindri\.(visit\.arrived|visit\.departed|incident\.revised|work\.recorded|permit\.issued|body\.built|body\.painted)|resequence-twin-lab\.(visit\.arrived|visit\.departed|store\.expected|store\.compared)|bifrost\.(command\.proposed|command\.recorded|tag\.(?:defined|read|commanded|changed|judged))|integration\.(robot\.ran|reader\.changed|traffic\.captured|traffic\.seen|store\.changed|record\.ended))\.v1$/;
 
 /** The event numbered n, from 1. */
 export function readEvent(record: object, n: number): ReplayEvent {
@@ -138,7 +148,7 @@ export function readEvents(records: object[]): ReplayEvent[] {
 }
 
 export const emptyState = (): State => ({ visits: new Map(), incidents: new Map(), verdicts: new Map(), rulings: new Map(), judgings: new Map(), commands: new Map(), permits: [], bodies: new Map(), works: [], runs: [], tags: new Map(), tightenings: [],
-  traffic: { captured: null, seen: [] }, twin: { expected: null, blocked: new Set(), answers: [] } });
+  signal: { readings: [], changes: [] }, traffic: { captured: null, seen: [] }, twin: { expected: null, blocked: new Set(), answers: [] } });
 
 export const rulingKey = (incident: string, unit: string): string => `${incident} ${unit}`;
 
@@ -184,6 +194,10 @@ export function apply(state: State, e: ReplayEvent): void {
   } else if (e.kind === "tightening.attributed") {
     if (!state.tightenings.some((t) => t.id === e.subject)) throw new Error(`기록에 없는 체결입니다: ${e.subject}`);
     state.tightenings = state.tightenings.map((t) => (t.id === e.subject ? { ...t, given: { ...e.data, origin: e.origin } } : t));
+  } else if (e.kind === "signal.received") {
+    state.signal = { ...state.signal, readings: [...state.signal.readings, { ...e.data, at: e.at, known: e.known, origin: e.origin }] };
+  } else if (e.kind === "reader.changed") {
+    state.signal = { ...state.signal, changes: [...state.signal.changes, { ...e.data, at: e.at }] };
   } else if (e.kind === "traffic.captured") {
     state.traffic = { ...state.traffic, captured: e.data };
   } else if (e.kind === "traffic.seen") {
@@ -271,7 +285,7 @@ export class Replay {
 
   /** observed: what had arrived by then. hindsight: everything, with the cars where they were then. Of commands, tags and traffic, hindsight tells what had happened by then, and what was found out about it later. */
   at(time: number, mode: Mode): { state: State; cars: CarAt[]; version: string } {
-    if (mode === "hindsight" && !this.all.tags.size && !this.all.traffic.captured) return { state: this.all, cars: carsAt(this.all.visits.values(), time, mode), version: mode };
+    if (mode === "hindsight" && !this.all.tags.size && !this.all.traffic.captured && !this.all.signal.readings.length) return { state: this.all, cars: carsAt(this.all.visits.values(), time, mode), version: mode };
     const track = mode === "hindsight" ? this.happened : this.arrived;
     const { incidents, verdicts, rulings, judgings, visits } = this.all;
     const state = mode === "hindsight" ? { ...track.upTo(time), incidents, verdicts, rulings, judgings, visits } : track.upTo(time);

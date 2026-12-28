@@ -25,11 +25,12 @@ def event(product: str, kind: str, subject: str, time: int, known: int, file: st
     }
 
 
-def collect(recording: Path, out: Path) -> None:
-    """The messages of the device, out of the capture. The rest of the capture is too large to keep."""
+def collect(recording: Path, out: Path) -> str:
+    """The messages of the device, out of the capture. The rest of the capture is too large to keep. Returns the name of the file."""
     found = [m["value"] for p in sorted((recording / "capture/ot.messages").glob("*.jsonl")) for m in lines(p) if m["key"] == DEVICE]
     (out / RESULTS).parent.mkdir(parents=True, exist_ok=True)
     (out / RESULTS).write_text("".join(json.dumps(m, separators=(",", ":")) + "\n" for m in found), encoding="utf-8", newline="\n")
+    return RESULTS
 
 
 def results(sources: Path):

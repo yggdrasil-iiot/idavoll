@@ -1,0 +1,625 @@
+{
+  "recordingVersion": 1,
+  "name": "e26",
+  "synthetic": false,
+  "source": {
+    "scenario": "e26",
+    "scenarioSha256": "edc4727bbb495677ba4887abfa83cd57c2168cbcf57ebc739ea0da5c91f9a942",
+    "driveLogSha256": "4624acd66688ba8b0b82a79d7338191546f59a737dfb6c11c361834ca12b513b",
+    "stream": "line2-quality",
+    "muninnPeriodMs": 250,
+    "injections": [
+      {
+        "injection": "8",
+        "kind": "kill-muninn",
+        "equipment": "synthetic-site:line2:station1:nutrunner1",
+        "station": "synthetic-site:line2:station1",
+        "from": 105000,
+        "to": 120000
+      }
+    ],
+    "generator": "forseti capture 0.1.0",
+    "capture": {
+      "topicPrefix": "",
+      "batchMs": 60000,
+      "outOfOrdernessMs": 5000,
+      "terminalOffsets": {
+        "ot.messages": {
+          "0": 0,
+          "1": 1528,
+          "2": 776,
+          "3": 0,
+          "4": 783,
+          "5": 778
+        },
+        "ot.sessions": {
+          "0": 0,
+          "1": 6,
+          "2": 1,
+          "3": 0,
+          "4": 1,
+          "5": 1
+        },
+        "mfg.occupancy": {
+          "0": 6,
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0,
+          "5": 0
+        },
+        "quality.incidents": {
+          "0": 0,
+          "1": 2,
+          "2": 0,
+          "3": 0,
+          "4": 0,
+          "5": 0
+        },
+        "ot.dead-letter": {
+          "0": 0,
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0,
+          "5": 0
+        }
+      }
+    }
+  },
+  "rule": {
+    "stream": "line2-quality",
+    "releaseId": "line2-rules",
+    "version": "1.1.0",
+    "attributionRuleId": "line2-attribution",
+    "attributionRuleVersion": "1.1.0"
+  },
+  "definitions": {
+    "synthetic-site:line2:station1": {
+      "templateRef": "station-model",
+      "version": "1.0.0",
+      "sha256": "4d40df048267814f409ff93e16cb838cb0e5be710fbde83a39001f96c39efbac"
+    },
+    "synthetic-site:line2:station1:nutrunner1": {
+      "templateRef": "tool-model",
+      "version": "1.0.0",
+      "sha256": "276bf45c3f834818d359442395c40f2932af7436c81a4b72d20a8ff218c9a4dc"
+    },
+    "synthetic-site:line2:station1:nutrunner2": {
+      "templateRef": "tool-model",
+      "version": "1.0.0",
+      "sha256": "276bf45c3f834818d359442395c40f2932af7436c81a4b72d20a8ff218c9a4dc"
+    },
+    "synthetic-site:line2:station2": {
+      "templateRef": "station-model",
+      "version": "1.0.0",
+      "sha256": "4d40df048267814f409ff93e16cb838cb0e5be710fbde83a39001f96c39efbac"
+    },
+    "synthetic-site:line2:station3": {
+      "templateRef": "station-model",
+      "version": "1.0.0",
+      "sha256": "4d40df048267814f409ff93e16cb838cb0e5be710fbde83a39001f96c39efbac"
+    }
+  },
+  "T0": 1798459305670,
+  "scanMs": 500,
+  "evidenceRange": {
+    "synthetic-site:line2:station1": {
+      "from": 1798459301170,
+      "to": 1798459496669
+    },
+    "synthetic-site:line2:station1:nutrunner1": {
+      "from": 1798459296170,
+      "to": 1798459496669
+    },
+    "synthetic-site:line2:station1:nutrunner2": {
+      "from": 1798459302170,
+      "to": 1798459496669
+    },
+    "synthetic-site:line2:station2": {
+      "from": 1798459302669,
+      "to": 1798459496669
+    },
+    "synthetic-site:line2:station3": {
+      "from": 1798459303670,
+      "to": 1798459496669
+    }
+  },
+  "batches": [
+    {
+      "cutId": 1,
+      "throughOffsets": {
+        "ot.messages": {
+          "1": 495,
+          "2": 240,
+          "4": 246,
+          "5": 242
+        },
+        "ot.sessions": {
+          "1": 3,
+          "2": 0,
+          "4": 0,
+          "5": 0
+        },
+        "mfg.occupancy": {
+          "0": 1,
+          "1": -1,
+          "2": -1
+        },
+        "quality.incidents": {
+          "0": -1,
+          "1": 0,
+          "2": -1,
+          "3": -1,
+          "4": -1,
+          "5": -1
+        }
+      },
+      "idleInputs": []
+    },
+    {
+      "cutId": 2,
+      "throughOffsets": {
+        "ot.messages": {
+          "1": 731,
+          "2": 352,
+          "4": 359,
+          "5": 354
+        },
+        "ot.sessions": {
+          "1": 3,
+          "2": 0,
+          "4": 0,
+          "5": 0
+        },
+        "mfg.occupancy": {
+          "0": 2,
+          "1": -1,
+          "2": -1
+        },
+        "quality.incidents": {
+          "0": -1,
+          "1": 0,
+          "2": -1,
+          "3": -1,
+          "4": -1,
+          "5": -1
+        }
+      },
+      "idleInputs": []
+    },
+    {
+      "cutId": 3,
+      "throughOffsets": {
+        "ot.messages": {
+          "1": 732,
+          "2": 352,
+          "4": 359,
+          "5": 354
+        },
+        "ot.sessions": {
+          "1": 3,
+          "2": 0,
+          "4": 0,
+          "5": 0
+        },
+        "mfg.occupancy": {
+          "0": 2,
+          "1": -1,
+          "2": -1
+        },
+        "quality.incidents": {
+          "0": -1,
+          "1": 0,
+          "2": -1,
+          "3": -1,
+          "4": -1,
+          "5": -1
+        }
+      },
+      "idleInputs": []
+    },
+    {
+      "cutId": 4,
+      "throughOffsets": {
+        "ot.messages": {
+          "1": 763,
+          "2": 368,
+          "4": 375,
+          "5": 370
+        },
+        "ot.sessions": {
+          "1": 3,
+          "2": 0,
+          "4": 0,
+          "5": 0
+        },
+        "mfg.occupancy": {
+          "0": 2,
+          "1": -1,
+          "2": -1
+        },
+        "quality.incidents": {
+          "0": -1,
+          "1": 0,
+          "2": -1,
+          "3": -1,
+          "4": -1,
+          "5": -1
+        }
+      },
+      "idleInputs": []
+    },
+    {
+      "cutId": 5,
+      "throughOffsets": {
+        "ot.messages": {
+          "1": 764,
+          "2": 368,
+          "4": 375,
+          "5": 370
+        },
+        "ot.sessions": {
+          "1": 3,
+          "2": 0,
+          "4": 0,
+          "5": 0
+        },
+        "mfg.occupancy": {
+          "0": 2,
+          "1": -1,
+          "2": -1
+        },
+        "quality.incidents": {
+          "0": -1,
+          "1": 0,
+          "2": -1,
+          "3": -1,
+          "4": -1,
+          "5": -1
+        }
+      },
+      "idleInputs": []
+    },
+    {
+      "cutId": 6,
+      "throughOffsets": {
+        "ot.messages": {
+          "1": 936,
+          "2": 480,
+          "4": 486,
+          "5": 482
+        },
+        "ot.sessions": {
+          "1": 4,
+          "2": 0,
+          "4": 0,
+          "5": 0
+        },
+        "mfg.occupancy": {
+          "0": 4,
+          "1": -1,
+          "2": -1
+        },
+        "quality.incidents": {
+          "0": -1,
+          "1": 0,
+          "2": -1,
+          "3": -1,
+          "4": -1,
+          "5": -1
+        }
+      },
+      "idleInputs": []
+    },
+    {
+      "cutId": 7,
+      "throughOffsets": {
+        "ot.messages": {
+          "1": 1081,
+          "2": 552,
+          "4": 559,
+          "5": 554
+        },
+        "ot.sessions": {
+          "1": 5,
+          "2": 0,
+          "4": 0,
+          "5": 0
+        },
+        "mfg.occupancy": {
+          "0": 5,
+          "1": -1,
+          "2": -1
+        },
+        "quality.incidents": {
+          "0": -1,
+          "1": 0,
+          "2": -1,
+          "3": -1,
+          "4": -1,
+          "5": -1
+        }
+      },
+      "idleInputs": []
+    },
+    {
+      "cutId": 8,
+      "throughOffsets": {
+        "ot.messages": {
+          "1": 1081,
+          "2": 553,
+          "4": 559,
+          "5": 555
+        },
+        "ot.sessions": {
+          "1": 5,
+          "2": 0,
+          "4": 0,
+          "5": 0
+        },
+        "mfg.occupancy": {
+          "0": 5,
+          "1": -1,
+          "2": -1
+        },
+        "quality.incidents": {
+          "0": -1,
+          "1": 0,
+          "2": -1,
+          "3": -1,
+          "4": -1,
+          "5": -1
+        }
+      },
+      "idleInputs": []
+    },
+    {
+      "cutId": 9,
+      "throughOffsets": {
+        "ot.messages": {
+          "1": 1399,
+          "2": 712,
+          "4": 718,
+          "5": 714
+        },
+        "ot.sessions": {
+          "1": 5,
+          "2": 0,
+          "4": 0,
+          "5": 0
+        },
+        "mfg.occupancy": {
+          "0": 5,
+          "1": -1,
+          "2": -1
+        },
+        "quality.incidents": {
+          "0": -1,
+          "1": 1,
+          "2": -1,
+          "3": -1,
+          "4": -1,
+          "5": -1
+        }
+      },
+      "idleInputs": []
+    },
+    {
+      "cutId": 10,
+      "throughOffsets": {
+        "ot.messages": {
+          "1": 1401,
+          "2": 712,
+          "4": 719,
+          "5": 714
+        },
+        "ot.sessions": {
+          "1": 5,
+          "2": 0,
+          "4": 0,
+          "5": 0
+        },
+        "mfg.occupancy": {
+          "0": 5,
+          "1": -1,
+          "2": -1
+        },
+        "quality.incidents": {
+          "0": -1,
+          "1": 1,
+          "2": -1,
+          "3": -1,
+          "4": -1,
+          "5": -1
+        }
+      },
+      "idleInputs": []
+    },
+    {
+      "cutId": 11,
+      "throughOffsets": {
+        "ot.messages": {
+          "1": 1416,
+          "2": 720,
+          "4": 726,
+          "5": 722
+        },
+        "ot.sessions": {
+          "1": 5,
+          "2": 0,
+          "4": 0,
+          "5": 0
+        },
+        "mfg.occupancy": {
+          "0": 5,
+          "1": -1,
+          "2": -1
+        },
+        "quality.incidents": {
+          "0": -1,
+          "1": 1,
+          "2": -1,
+          "3": -1,
+          "4": -1,
+          "5": -1
+        }
+      },
+      "idleInputs": []
+    },
+    {
+      "cutId": 12,
+      "throughOffsets": {
+        "ot.messages": {
+          "1": 1481,
+          "2": 752,
+          "4": 759,
+          "5": 754
+        },
+        "ot.sessions": {
+          "1": 5,
+          "2": 0,
+          "4": 0,
+          "5": 0
+        },
+        "mfg.occupancy": {
+          "0": 5,
+          "1": -1,
+          "2": -1
+        },
+        "quality.incidents": {
+          "0": -1,
+          "1": 1,
+          "2": -1,
+          "3": -1,
+          "4": -1,
+          "5": -1
+        }
+      },
+      "idleInputs": []
+    },
+    {
+      "cutId": 13,
+      "throughOffsets": {
+        "ot.messages": {
+          "1": 1481,
+          "2": 753,
+          "4": 759,
+          "5": 755
+        },
+        "ot.sessions": {
+          "1": 5,
+          "2": 0,
+          "4": 0,
+          "5": 0
+        },
+        "mfg.occupancy": {
+          "0": 5,
+          "1": -1,
+          "2": -1
+        },
+        "quality.incidents": {
+          "0": -1,
+          "1": 1,
+          "2": -1,
+          "3": -1,
+          "4": -1,
+          "5": -1
+        }
+      },
+      "idleInputs": []
+    },
+    {
+      "cutId": 14,
+      "throughOffsets": {
+        "ot.messages": {
+          "1": 1527,
+          "2": 775,
+          "4": 782,
+          "5": 777
+        },
+        "ot.sessions": {
+          "1": 5,
+          "2": 0,
+          "4": 0,
+          "5": 0
+        },
+        "mfg.occupancy": {
+          "0": 5,
+          "1": -1,
+          "2": -1
+        },
+        "quality.incidents": {
+          "0": -1,
+          "1": 1,
+          "2": -1,
+          "3": -1,
+          "4": -1,
+          "5": -1
+        }
+      },
+      "idleInputs": []
+    }
+  ],
+  "deadlines": [
+    {
+      "kind": "visit-settlement",
+      "ref": "V1",
+      "at": 1798459385669,
+      "cutA": 2,
+      "cutB": 3
+    },
+    {
+      "kind": "incident-settlement",
+      "ref": "inc-during",
+      "at": 1798459389669,
+      "cutA": 4,
+      "cutB": 5
+    },
+    {
+      "kind": "visit-settlement",
+      "ref": "V2",
+      "at": 1798459435669,
+      "cutA": 7,
+      "cutB": 8
+    },
+    {
+      "kind": "visit-settlement",
+      "ref": "V3",
+      "at": 1798459475669,
+      "cutA": 9,
+      "cutB": 10
+    },
+    {
+      "kind": "incident-settlement",
+      "ref": "inc-after",
+      "at": 1798459485669,
+      "cutA": 12,
+      "cutB": 13
+    }
+  ],
+  "settleTargetW": 1798459485669,
+  "tailMs": 46000,
+  "digests": {
+    "expected-samples/0000.json": "a7f7f2979dcebfa96225a62d027bb105d1a6d582d2db295f6868e498fb40802d",
+    "expected.json": "f7eb7ae17af39ea81181b51ea9e3395161528bbf7e4b102d688ceb3c553560e9",
+    "mfg.occupancy/0.jsonl": "5f89361f453b1e36e3817d03105afc546ab237b584cfb87dd7346dd33ef43b32",
+    "mfg.occupancy/1.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "mfg.occupancy/2.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "ot.messages/1.jsonl": "cd651a7fca45adf0a993205e98b0157da1012821527857583530d63cb6b53d92",
+    "ot.messages/2.jsonl": "58e69794c68aacb1bc3db9c07dc277c3b1208c14fec869a66c014d0ee8ec1e7b",
+    "ot.messages/4.jsonl": "7f8bbc9b3ccf8731daa3ed52933a327c64b01882dada3d296ca822727688fa61",
+    "ot.messages/5.jsonl": "2f7a0043055348cad6d4521d61c8208abe6c32af3074f8080f3ee65be65f1a20",
+    "ot.sessions/1.jsonl": "c03eed47681392d678f99d16880da6bf78ecc1b3fd39bc3e811ddfa0767d0d36",
+    "ot.sessions/2.jsonl": "e725e1a3bfbe8f6fc9d9c28da925d69e2f16bdf671f7eecf13ef677cc6ea8035",
+    "ot.sessions/4.jsonl": "cb8a250143da485dde268a6dbc1acec343ff9a423b48e4351a0fbdd1429fdf03",
+    "ot.sessions/5.jsonl": "146eed92c42047c0137882d02611f522c4f2d9d5374a65ac5369c4022fb2da4e",
+    "quality.incidents/0.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "quality.incidents/1.jsonl": "d392a1332902d22066bde3c21da57b285135a2c3c1874aaf570626f60eb6a9bf",
+    "quality.incidents/2.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "quality.incidents/3.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "quality.incidents/4.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "quality.incidents/5.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "routing.json": "561aa7a314089d9081258481f7d6012bad9d543d6841d7d9fa7e37a69e439938"
+  }
+}
