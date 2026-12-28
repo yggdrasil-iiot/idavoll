@@ -7,7 +7,7 @@
   "description": "Joins nutrunner torque samples with MES occupancy at station 1, station 2 and station 3 by event time.",
   "equipmentRef": {
     "id": "line2-plant",
-    "version": "1.0.0"
+    "version": "1.1.0"
   },
   "stations": [
     "synthetic-site:line2:station1",

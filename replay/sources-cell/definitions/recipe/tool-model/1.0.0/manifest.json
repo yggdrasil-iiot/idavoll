@@ -2,8 +2,8 @@
   "kind" : "recipe-setpoints",
   "ref" : "tool-model",
   "version" : "1.0.0",
-  "defRef" : "669111d0d7106aa193f0ad082cb2fd59f543292f",
+  "defRef" : "80819d66495a5d60f550b46ae21f8b776ec3d7c7",
   "contentSha256" : "276bf45c3f834818d359442395c40f2932af7436c81a4b72d20a8ff218c9a4dc",
   "sourcePath" : "tool-model.json",
-  "publishedAt" : 1798432506616
+  "publishedAt" : 1798446006954
 }

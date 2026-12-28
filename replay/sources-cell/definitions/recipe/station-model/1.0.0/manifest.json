@@ -2,8 +2,8 @@
   "kind" : "recipe-setpoints",
   "ref" : "station-model",
   "version" : "1.0.0",
-  "defRef" : "669111d0d7106aa193f0ad082cb2fd59f543292f",
+  "defRef" : "80819d66495a5d60f550b46ae21f8b776ec3d7c7",
   "contentSha256" : "4d40df048267814f409ff93e16cb838cb0e5be710fbde83a39001f96c39efbac",
   "sourcePath" : "station-model.json",
-  "publishedAt" : 1798432506133
+  "publishedAt" : 1798446006680
 }
