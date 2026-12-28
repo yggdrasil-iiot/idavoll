@@ -2,18 +2,21 @@
 
 import { clock } from "./player";
 import { type Result, type Tone, button, drawResult, list, node, redraw, signed } from "./panel";
-import { type Origin, type State, type Visit, lastPart, rulingKey, shortName } from "./replay";
+import { type Origin, type Revision, type State, type Visit, lastPart, rulingKey, shortName } from "./replay";
 
 const KIND: Record<string, string> = { "tool-check-failed": "점검 불합격", "gauge-drift": "측정값 치우침" };
-const STATUS: Record<string, string> = { open: "조사 중", closed: "종결", withdrawn: "철회" };
+export const STATUS: Record<string, string> = { open: "조사 중", closed: "종결", withdrawn: "철회" };
 const VERDICT: Record<string, string> = { "affected-candidate": "영향 후보", "insufficient-evidence": "판단 보류", "not-affected-within-scope": "조사 범위 내 영향 없음" };
 const REASON: Record<string, string> = {
   "equipment-activity": "의심 구간에 이 설비로 작업한 기록", "no-equipment-activity": "의심 구간에 이 설비로 작업한 기록 없음", "basis-provisional": "작업 기록 확정 전",
   "interval-narrowed": "의심 구간에서 벗어남", "incident-withdrawn": "사건 철회",
 };
-const TONE: Record<string, Tone> = { "affected-candidate": "affected", "insufficient-evidence": "unknown" };
+export const VERDICT_TONE: Record<string, Tone> = { "affected-candidate": "affected", "insufficient-evidence": "unknown" };
 const ORDER = ["affected-candidate", "insufficient-evidence", "not-affected-within-scope"];
 export const verdictText = (status: string): string => VERDICT[status] ?? status;
+
+/** The equipment of an incident and what was wrong with it. */
+export const titleOf = (r: Revision): string => `${lastPart(r.equipmentRef)} ${KIND[r.kind] ?? r.kind}`;
 
 export interface CarRow { unit: string; name: string; status: string; reason: string; visit: Visit | null; where?: string; rulings: Ruling[] }
 /** A verdict on a car, and when it arrived. */
@@ -35,7 +38,7 @@ export function rowsOf(state: State): IncidentRow[] {
     }));
     cars.sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status) || a.unit.localeCompare(b.unit));
     return {
-      id, equipment: lastPart(now.equipmentRef), withdrawn: now.status === "withdrawn", period: `${clock(now.suspectFrom)}~${now.suspectTo === null ? "" : clock(now.suspectTo)}`, title: `${lastPart(now.equipmentRef)} ${KIND[now.kind] ?? now.kind}`, status: STATUS[now.status] ?? now.status, cars,
+      id, equipment: lastPart(now.equipmentRef), withdrawn: now.status === "withdrawn", period: `${clock(now.suspectFrom)}~${now.suspectTo === null ? "" : clock(now.suspectTo)}`, title: titleOf(now), status: STATUS[now.status] ?? now.status, cars,
       revisions: revisions.map((r) => r.status === "withdrawn" ? `${clock(r.known)} 도착: 사건 철회`
         : `${clock(r.known)} 도착: 의심 구간 ${clock(r.suspectFrom)}~${r.suspectTo === null ? "" : clock(r.suspectTo)}`),
     };
@@ -58,7 +61,7 @@ export function incidentResult(row: IncidentRow): Result {
 
 export interface IncidentsOptions {
   chosen: string | null; unit: string | null; now: number;
-  choose(id: string): void; pick(unit: string): void; rewind(car: CarRow): void; back?(): void;
+  choose(id: string): void; pick(unit: string): void; rewind(car: CarRow): void; back?(): void; inspect(unit: string): void;
 }
 
 /** The result of the chosen incident with every car it was judged for, and how the verdict on the picked car came about. */
@@ -93,7 +96,7 @@ export function drawIncidents(result: HTMLElement, host: HTMLElement, rows: Inci
       item.toggleAttribute("data-now", i === known);
       const when = i === known ? "지금 보는 시각에 알던 것" : !knownBy(r, o.now) ? "나중에 확인됨" : "";
       const line = node("div", "", "ruling");
-      line.append(node("time", clock(r.known)), signed(verdictText(r.status), TONE[r.status] ?? "plain", "b"), node("small", [r.reason, when].filter(Boolean).join(" · ")),
+      line.append(node("time", clock(r.known)), signed(verdictText(r.status), VERDICT_TONE[r.status] ?? "plain", "b"), node("small", [r.reason, when].filter(Boolean).join(" · ")),
         node("small", `원본 ${r.origin.file} ${r.origin.line}번째 줄`));
       item.append(line);
       return item;
@@ -101,7 +104,7 @@ export function drawIncidents(result: HTMLElement, host: HTMLElement, rows: Inci
     const to = button("rewind", () => o.rewind(car), "작업 당시로 이동", "rewind");
     to.disabled = !car.visit;
     const buttons = node("div", "", "moves");
-    buttons.append(to, ...(o.back ? [button("back", o.back, "접수 시각으로 이동", "back")] : []));
+    buttons.append(to, ...(o.back ? [button("back", o.back, "접수 시각으로 이동", "back")] : []), button("inspect", () => o.inspect(car.unit), "차량 보기", "inspect"));
     parts.push(node("h3", car.rulings.length > 1 ? `${car.name}의 판정이 바뀐 과정` : `${car.name}의 판정`), all,
       ...(car.where ? [list([["접수 때 위치", car.where]])] : []), buttons);
   }

@@ -105,14 +105,15 @@ python -m pytest checker scene replay -q
 | 주소 | 보여 주는 것 | 영상 |
 | --- | --- | --- |
 | [`?scene=write`](https://yggdrasil-iiot.github.io/idavoll/?scene=write) | 막힌 쓰기 명령 두 건과 적용된 명령 한 건, 태그 이력으로 이어지는 링크 | [영상](https://github.com/yggdrasil-iiot/idavoll/releases/download/scene-videos-1/write.mp4) |
-| [`?scene=definition`](https://yggdrasil-iiot.github.io/idavoll/?scene=definition) | 체결 공구 정의 변경의 영향 범위와 토크 상한 비교 | [영상](https://github.com/yggdrasil-iiot/idavoll/releases/download/scene-videos-1/definition.mp4) |
+| [`?scene=history`](https://yggdrasil-iiot.github.io/idavoll/?scene=history) | 태그 이력 | |
 | [`?scene=quality`](https://yggdrasil-iiot.github.io/idavoll/?scene=quality) | 용접 로봇 1 점검 불합격과 의심 구간에 셀에 있던 차량 여섯 대의 판정 | [영상](https://github.com/yggdrasil-iiot/idavoll/releases/download/scene-videos-1/quality.mp4) |
+| [`?scene=verdicts`](https://yggdrasil-iiot.github.io/idavoll/?scene=verdicts) | 기록이 도착하면서 판단 보류, 영향 후보, 조사 범위 내 영향 없음으로 바뀌는 차량 007의 판정 | |
+| [`?scene=definition`](https://yggdrasil-iiot.github.io/idavoll/?scene=definition) | 체결 공구 정의 변경의 영향 범위와 토크 상한 비교 | [영상](https://github.com/yggdrasil-iiot/idavoll/releases/download/scene-videos-1/definition.mp4) |
+| [`?scene=republished`](https://yggdrasil-iiot.github.io/idavoll/?scene=republished) | 정의 변경 없이 재발행한 릴리스와 검사 결과 | |
 | [`?scene=communication`](https://yggdrasil-iiot.github.io/idavoll/?scene=communication) | nutrunner1 제어기로 들어온 요청과 선언 여부 | [영상](https://github.com/yggdrasil-iiot/idavoll/releases/download/scene-videos-1/communication.mp4) |
 | [`?scene=drift`](https://yggdrasil-iiot.github.io/idavoll/?scene=drift) | 도장 차체 보관장 레인 3 막힘과 트윈의 판단 | [영상](https://github.com/yggdrasil-iiot/idavoll/releases/download/scene-videos-1/drift.mp4) |
-| [`?scene=history`](https://yggdrasil-iiot.github.io/idavoll/?scene=history) | 태그 이력 | |
 | [`?scene=plant`](https://yggdrasil-iiot.github.io/idavoll/?scene=plant) | 전 공정 재생 | |
 | [`?scene=store`](https://yggdrasil-iiot.github.io/idavoll/?scene=store) | 도장 차체 보관장 | |
-| [`?scene=republished`](https://yggdrasil-iiot.github.io/idavoll/?scene=republished) | 정의는 그대로 다시 발행한 릴리스의 판정과 품질 문제 되감기 | |
 
 공개 사이트는 main에 머지할 때 CI가 배포합니다. 뷰어 빌드와 검사기 시험을 모두 통과한 빌드만 올라갑니다. 3D 모델 파일도 CI가 만들어 함께 올립니다.
 
@@ -128,6 +129,25 @@ python video/record.py http://localhost:5178 결과.mp4 --scene write
 `--scene`으로 장면을 고릅니다. 자막, 시점, 누를 곳은 `src/scenes.json`의 `video` 항목에 들어 있으며 뷰어도 같은 파일을 읽습니다. 자막 시점은 영상의 초, 기록의 이벤트, 끝 가운데 하나로 적습니다. 영상 길이가 25~35초를 벗어나면 실행을 멈춥니다.
 
 스크립트가 페이지 시계를 한 프레임씩 넘기므로 어떤 컴퓨터에서도 프레임이 빠지지 않습니다. 브라우저 프로세스 4개가 1920x1080, 초당 30프레임, H.264, 무음 형식의 프레임을 나누어 처리합니다. `--frames N ...` 옵션을 주면 지정한 프레임만 이미지로 저장합니다. 만든 MP4 파일은 저장소에 두지 않습니다.
+
+## 화면 구성
+
+- 위쪽 막대에는 지금 보는 묶음과 장면, 앞뒤 장면으로 가는 단추, 기록에 쓴 제품과 커밋이 있습니다. 제품과 커밋은 기록의 매니페스트에서 읽습니다.
+- 왼쪽 메뉴는 장면 열 개를 다섯 묶음(명령과 변경, 품질 조사, 설비 정의, 통신과 현장 상태, 생산 흐름)으로 나눕니다. 창 너비가 1440픽셀보다 좁으면 `장면 10개` 단추로 메뉴를 엽니다.
+- 가운데는 볼 곳을 고르는 줄, 3D 화면, 시간축 순서입니다. 시간축의 분홍 띠는 의심 구간입니다.
+- 늦게 도착한 기록이 있는 장면에는 `사후 분석`과 `당시 관측` 단추가 있습니다. `당시 관측`은 그 시각까지 도착한 기록만 보여 줍니다. 프레스, 차체, 도장의 작업 기록은 작업이 끝난 뒤에 도착합니다.
+
+### 대상 보기
+
+3D 화면의 차량, 설비, 이름표를 누르면 오른쪽 패널에 그 대상이 열립니다.
+
+| 대상 | 보여 주는 것 |
+| --- | --- |
+| 차량 | 코일에서 패널, 차체로 이어지는 부품 이력과 도료, 같은 재료를 쓴 다른 차량, 지나온 곳, 판정 |
+| 설비 | 작성 당시 정의와 현재 정의, 작업 기록, 품질 사건 |
+| 정의 | 버전, SHA-256, 이 정의를 쓰는 설비 |
+
+정보는 한 기록 안에서만 모으며, 다른 실행의 기록과 섞지 않습니다.
 
 ## 오른쪽 패널
 
@@ -157,7 +177,7 @@ python video/record.py http://localhost:5178 결과.mp4 --scene write
 
 ## 품질 문제 되감기
 
-라인 위 차량의 이동과 품질 사건은 `public/replay/line2.jsonl`의 기록을 30배 속도로 재생합니다. Forseti(`yggdrasil-iiot/forseti`)의 합성 시나리오 `stage2`를 실행해 얻은 방문 기록, 사건 개정, 영향 판정을 CloudEvents 1.0 형식의 이벤트 76개로 옮겼습니다.
+라인 위 차량의 이동과 품질 사건은 `public/replay/line2.jsonl`의 기록을 30배 속도로 재생합니다. Forseti(`yggdrasil-iiot/forseti`)의 합성 시나리오 `stage2`를 실행해 얻은 방문 기록, 사건 개정, 영향 판정을 CloudEvents 1.0 형식의 이벤트 76개로 옮겼습니다. 이 기록은 `verdicts` 장면에서 확인합니다. 차량 007의 첫 판정 시각에 맞춰 열립니다.
 
 어떤 차량이 영향 후보인지는 Forseti가 판정하며, 뷰어는 이 판정을 읽어 화면에 보여 줍니다. 차량을 고르고 `작업 당시로 이동`을 누르면 해당 공구를 쓰는 스테이션에 차량이 있던 시각으로 되감습니다.
 
@@ -197,7 +217,7 @@ python -m replay.build
 
 `replay/sources-command`에는 Heimdall 명령 원장, Sindri의 점유·작업 허가·계보 파일, 서명된 명령 세 개가 있습니다. 체결기에서 1초마다 읽은 값, 단계 시각, 사용 버전도 함께 들어 있습니다. `recording.json`에는 각 파일의 SHA-256 해시가 있습니다. 차종은 Sindri 계보 파일에서 읽습니다.
 
-화면에는 스테이션 1 뒤 제어반에서 쓰기 경계 틀을 지나 체결기로 이어지는 경로가 보입니다. 명령은 Heimdall 응답이 올 때까지 쓰기 경계에서 기다립니다. 거절된 명령은 사유와 함께 그 자리에 남고, 적용된 명령은 체결기로 넘어갑니다. 보낸 시각과 응답 시각은 기록이며, 경로의 모양과 구간마다 걸리는 0.8초는 보기용입니다. 뷰어는 원장에 적힌 결과와 사유를 그대로 보여 주며, 한국어 문구가 없는 사유 코드는 원문으로 표시합니다. 패널에는 체결기의 동작 여부, 토크, 선택된 체결 프로그램, 선택 횟수가 나옵니다. 각 명령의 전송 시각, 서명자, 작업지시, 사유, 원장 줄 번호도 확인할 수 있습니다. 재생은 실제 속도로 30초 동안 진행되며, 그 시점까지 도착한 기록만 보여 줍니다. 화면 아래 `쓰기 경계`를 누르면 이 자리로 시점이 옮겨집니다.
+화면에는 스테이션 1 뒤 제어반에서 쓰기 경계 틀을 지나 체결기로 이어지는 경로가 보입니다. 명령은 Heimdall 응답이 올 때까지 쓰기 경계에서 기다립니다. 거절된 명령은 사유와 함께 그 자리에 남고, 적용된 명령은 체결기로 넘어갑니다. 보낸 시각과 응답 시각은 기록이며, 경로의 모양과 구간마다 걸리는 0.8초는 보기용입니다. 뷰어는 원장에 적힌 결과와 사유를 그대로 보여 주며, 한국어 문구가 없는 사유 코드는 원문으로 표시합니다. 패널에는 체결기의 동작 여부, 토크, 선택된 체결 프로그램, 선택 횟수가 나옵니다. 각 명령의 전송 시각, 서명자, 작업지시, 사유, 원장 줄 번호도 확인할 수 있습니다. 재생은 실제 속도로 30초 동안 진행되며, 그 시점까지 도착한 기록만 보여 줍니다. 3D 화면 위의 `쓰기 경계`를 누르면 이 자리로 시점이 옮겨집니다.
 
 재생 파일은 아래 명령으로 다시 만듭니다. 보고서 폴더를 넣으면 통과한 E15 보고서를 `replay/sources-command`에 복사하고 `public/replay/command.jsonl`과 `command.manifest.json`을 생성합니다. 폴더를 생략하면 보관된 파일을 그대로 씁니다. 파일 내용이 `recording.json`과 다르면 실행을 멈춥니다.
 
@@ -251,7 +271,7 @@ python -m replay.store 보고서폴더
 
 재생하는 기록은 yggdrasil-integration의 E20 게이트에서 나왔습니다. Sindri가 프레스와 용접 셀, 도장 부스 작업을 남겼고, resequence-twin-lab이 레인과 리프트의 도착·출발을 남겼습니다. 로봇 신호에서는 각 로봇이 가동 중이라고 보고한 구간을 추렸습니다. 용접 로봇 1의 점검 불합격 사건은 Sindri가, 차량별 영향 판정은 Forseti가 남겼습니다. 이벤트 157건은 `public/replay/plant.jsonl`에, 원본은 `replay/sources-plant`에 들어 있습니다. 폴더를 생략하고 명령을 실행하면 저장해 둔 원본을 그대로 씁니다.
 
-오른쪽 패널의 표는 차량을 행으로, 공정을 열로 둡니다. 각 칸에는 프레스 패널, 차체 로봇, 도료 배치, 보관 레인, 조립 스테이션이 들어가며 진행 전, 진행 중, 완료 상태로 나뉩니다. 차량을 고르면 재생 중에 그 차량이 있는 건물로 화면이 따라 바뀌고, 기록이 없는 건물 사이 이동 시간은 건너뜁니다. 화면 아래의 공정 버튼으로 건물을 직접 바꿀 수도 있습니다.
+오른쪽 패널의 표는 차량을 행으로, 공정을 열로 둡니다. 각 칸에는 프레스 패널, 차체 로봇, 도료 배치, 보관 레인, 조립 스테이션이 들어가며 진행 전, 진행 중, 완료 상태로 나뉩니다. 차량을 고르면 재생 중에 그 차량이 있는 건물로 화면이 따라 바뀌고, 기록이 없는 건물 사이 이동 시간은 건너뜁니다. 3D 화면 위의 공정 버튼으로 건물을 직접 바꿀 수도 있습니다.
 
 용접 셀과 부스에는 작업 기록이 있는 동안에만 차체를 그립니다. 색은 도막이 끝날 때 바뀌므로 첫 도장은 강판 상태에서 시작합니다. 차량 007은 도장을 두 번 거칩니다. 로봇 팔은 움직이지 않고, 가동 보고가 들어온 로봇에만 이름표에 "가동 중"을 띄웁니다. 프레스 이름표에는 코일과 패널 이름을 적고, 오븐은 승인된 설비지만 작업 기록이 없습니다.
 

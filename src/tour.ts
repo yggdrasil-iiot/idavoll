@@ -4,7 +4,7 @@ import { type Object3D, Vector3 } from "three";
 import type { Fleet } from "./cars";
 import { PROCESSES, type Journey, type ProcessId, type RoomId, bodiesIn, carsInHall, doing, drawStrip, journeys, nextStay, roomOf, stayAt } from "./plant";
 import type { Moment, Player } from "./player";
-import { type State, lastPart, shortName } from "./replay";
+import { type Mode, type State, lastPart, shortName } from "./replay";
 import type { Stage } from "./stage";
 import { type Store, spotOf } from "./store";
 
@@ -19,7 +19,8 @@ export interface TourParts {
   looking: (process: ProcessId, ready: boolean) => void;
   failed: (error: unknown) => void;
   /** Called when something about the cars changed. */
-  told: (all: Journey[], time: number) => void;
+  told: (all: Journey[], moment: Moment) => void;
+  inspect: (unit: string) => void;
 }
 
 export function placeOf(root: Object3D, station: string): Vector3 {
@@ -34,6 +35,7 @@ export class Tour {
   private followed: string | null = null;
   private shown: { id: RoomId; room: Room } | null = null;
   private drawn = "";
+  private version = "";
   private turn = 0;
 
   constructor(private parts: TourParts, private state: State, public process: ProcessId, private incident: string | null = null) {
@@ -64,16 +66,17 @@ export class Tour {
     this.player?.refresh();
   }
 
-  /** Looks at a process at the given time. */
-  async at(process: ProcessId, time: number): Promise<void> {
+  /** Looks at a process at the given time. mode: what to know there; as before without it. */
+  async at(process: ProcessId, time: number, mode?: Mode): Promise<void> {
     this.followed = null;
-    this.player!.show(time);
+    this.player!.show(time, mode);
     await this.look(process);
   }
 
-  /** Looks at a process at a time when it was running: now, if it is, or from its first work. */
+  /** Looks at a process at a time when it was running: now, if it is, or from its first work. Without hindsight the clock is left alone: work is known only once it is done. */
   go(process: ProcessId): void {
     this.followed = null;
+    if (this.player!.mode === "observed") return void this.look(process);
     const own = this.all.flatMap((j) => j.stays.filter((s) => s.process === process));
     const [from, to] = [Math.min(...own.map((s) => s.from)), Math.max(...own.map((s) => s.to))];
     const now = this.player!.now;
@@ -87,7 +90,9 @@ export class Tour {
   private see(unit: string, process: ProcessId): void {
     const stay = this.all.find((j) => j.unit === unit)!.stays.find((s) => s.process === process)!;
     this.followed = unit;
-    this.player!.show(stay.from);
+    const looked = this.player!.mode === "observed";
+    this.player!.show(stay.from, "hindsight");
+    if (looked) this.player!.tell(`${shortName(unit)}의 작업 시각으로 옮기고 사후 분석으로 바꿨습니다.`);
     if (process !== this.process) void this.look(process);
   }
 
@@ -96,6 +101,10 @@ export class Tour {
     const journey = this.all.find((j) => j.unit === unit);
     if (!journey) return this.player!.refresh();
     const now = this.player!.now;
+    if (this.player!.mode === "observed") {
+      const last = journey.stays.findLast((s) => s.from <= now)!;
+      return last.process === this.process ? this.player!.refresh() : void this.look(last.process);
+    }
     const stay = stayAt(journey, now) ?? nextStay(journey, now) ?? journey.stays[0]!;
     if (now < stay.from || now >= stay.to) this.player!.show(stay.from);
     else this.player!.refresh();
@@ -116,7 +125,11 @@ export class Tour {
     return true;
   }
 
-  draw = ({ time }: Moment): void => {
+  draw = (moment: Moment): void => {
+    const { time, mode, state, version } = moment;
+    if (version !== this.version) [this.state, this.all, this.version] = [state, journeys(state), version];
+    // A car that is not known at this time any more cannot be followed.
+    if (this.followed && !this.all.some((j) => j.unit === this.followed)) this.followed = null;
     if (this.player && this.keepUp(time)) return;
     const { stage, fleet, host } = this.parts;
     if (this.shown) {
@@ -141,12 +154,12 @@ export class Tour {
       }
       stage.annotate(doing(this.state, time), this.followed);
     }
-    const key = JSON.stringify([this.process, this.followed, this.all.map((j) => j.stays.map((s) => Number(time >= s.from) + Number(time >= s.to)))]);
+    const key = JSON.stringify([mode, this.process, this.followed, this.all.map((j) => j.stays.map((s) => Number(time >= s.from) + Number(time >= s.to)))]);
     if (key === this.drawn) return;
     this.drawn = key;
-    this.parts.told(this.all, time);
+    this.parts.told(this.all, moment);
     drawStrip(host, this.all, time, { process: this.process, followed: this.followed }, {
-      go: (process) => this.go(process), see: (unit, process) => this.see(unit, process), follow: (unit) => this.follow(unit),
+      go: (process) => this.go(process), see: (unit, process) => this.see(unit, process), follow: (unit) => this.follow(unit), inspect: this.parts.inspect,
     });
   };
 }

@@ -67,4 +67,4 @@ def test_a_video_is_short_and_its_steps_are_in_order(scene):
 
 
 def test_five_scenes_have_a_video():
-    assert [name for name, s in SCENES.items() if "video" in s] == ["write", "definition", "quality", "communication", "drift"]
+    assert {name for name, s in SCENES.items() if "video" in s} == {"write", "definition", "quality", "communication", "drift"}

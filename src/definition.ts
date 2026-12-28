@@ -1,5 +1,6 @@
 // What changed between two approved definitions, as replay/definition.py read it from the releases.
 
+import type { Report } from "./report";
 import { type Result, node, redraw } from "./panel";
 
 export interface Change {
@@ -45,6 +46,20 @@ export function definitionResult({ releases, changed }: Change): Result {
       { term: "바뀐 값", value: `${d!.before ?? "없음"} → ${d!.after ?? "없음"} ${d!.unit ?? ""}`, note: `${nameOf(MEMBER, d!.member)} ${nameOf(FIELD, d!.field)}` },
       { term: "옛 정의에 맞춰진 설비", value: changed.map((x) => x.equipment).join(", "), tone: "stop" },
       { term: "비교한 릴리스", value: releases.map((r) => r.version).join(" → "), note: releases.at(-1)!.id },
+    ],
+  };
+}
+
+/** A release that came after the one the scene was made against. null when the check found something, or when it is the same one. */
+export function releaseResult({ authoredAgainst: before, current: now, equipment, exitCode }: Report): Result | null {
+  if (exitCode !== 0 || !before || !now || before.sha256 === now.sha256) return null;
+  const same = equipment.filter((e) => e.status === "match").map((e) => e.equipmentInstanceId);
+  return {
+    subject: `${now.id} ${before.version} → ${now.version}`, by: "Idavoll 검사기", tone: "pass", title: "새 릴리스에서도 정의는 그대로입니다", text: "장면을 다시 맞출 설비가 없습니다.",
+    facts: [
+      { term: "장면 작성 기준", value: before.version, note: before.id },
+      { term: "검사 당시 릴리스", value: now.version, note: now.id },
+      { term: "정의가 같은 설비", value: `${same.length}대`, note: same.length > 3 ? undefined : same.join(", ") },
     ],
   };
 }

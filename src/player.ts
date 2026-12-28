@@ -13,6 +13,7 @@ export class Player {
   mode: Mode;
   private time: number;
   private last = 0;
+  private text = "";
   private playing = false;
   private button = document.createElement("button");
   private slider = document.createElement("input");
@@ -23,6 +24,7 @@ export class Player {
   private modes = document.createElement("div");
   private known = document.createElement("span");
   private next = document.createElement("button");
+  private banded = false;
   private said: { time: number; text: string } | null = null;
 
   constructor(host: HTMLElement, private replay: Replay, private options: PlayerOptions, private onMoment: (moment: Moment) => void) {
@@ -84,11 +86,12 @@ export class Player {
     const between = moment.cars.filter((c) => c.next).map((c) => shortName(c.unit));
     const known = mode === "hindsight" ? "모든 기록이 도착한 뒤의 판정입니다." : "이 시각까지 도착한 기록만 보여 줍니다.";
     const place = between.length ? `스테이션 사이의 위치는 추정입니다(${between.join(", ")}).` : moment.cars.length ? "" : "이 시각에는 스테이션에 있는 차량 기록이 없습니다.";
-    this.note.textContent = `합성 기록 ${this.options.speed === 1 ? "실제 속도" : `${this.options.speed}배속`}. ${this.options.note ?? `${known} ${place}`}`;
+    this.text = `합성 기록 ${this.options.speed === 1 ? "실제 속도" : `${this.options.speed}배속`}. ${this.options.note ?? `${known} ${place}`}`;
     if (this.said?.time !== this.time) this.said = null;
-    if (this.said) this.note.textContent = this.said.text;
     this.next.disabled = this.following() === undefined;
     this.onMoment(moment);
+    // Drawing the moment says whether there is a period to mark.
+    this.note.textContent = this.said?.text ?? `${this.text}${this.banded ? " 분홍 띠는 의심 구간입니다." : ""}`;
   }
 
   get now(): number {
@@ -111,6 +114,7 @@ export class Player {
       mark.toggleAttribute("data-chosen", chosen);
       return mark;
     }));
+    this.banded = Boolean(period);
     if (period) {
       const band = document.createElement("b");
       band.style.left = at(period[0]);
