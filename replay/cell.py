@@ -79,9 +79,9 @@ def ledger_of(recorded: dict) -> str:
     return name
 
 
-def collect(report: Path, out: Path = SOURCES) -> None:
+def collect(report: Path, out: Path = SOURCES, summary: str = "summary.json", versions: str = "versions.json") -> None:
     recording, recorded = report / "recording", load(report / "recording/recording.json")
-    must(load(report / "summary.json")["outcome"] == "PASS", "E25 did not pass on this recording")
+    must(load(report / summary)["outcome"] == "PASS", "E25 did not pass on this recording")
     pins = lines(recording / "lineage.jsonl")[-1]["run"]["facets"]["forseti_pins"]
     head = pins["head"]
     release = f"registry/mappings/releases/{head['releaseId']}/{head['version']}"
@@ -102,7 +102,7 @@ def collect(report: Path, out: Path = SOURCES) -> None:
     (out / "arrivals.json").write_text(json.dumps(arrivals(recording), indent=1) + "\n", encoding="utf-8", newline="\n")
     files = {name: digest(out / name) for name in (*kept, "basis.jsonl", "arrivals.json")}
     (out / "recording.json").write_text(json.dumps(recorded | {"files": files}, indent=2) + "\n", encoding="utf-8", newline="\n")
-    shutil.copyfile(report / "versions.json", out / "stack-lock.json")
+    shutil.copyfile(report / versions, out / "stack-lock.json")
 
 
 # -- what is told ---------------------------------------------------------------------------------------

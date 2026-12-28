@@ -32,8 +32,8 @@ def event(product: str, kind: str, subject: str, time: int, file: str, line: int
     }
 
 
-def commands(sources: Path, names: tuple[str, ...], ledger: str):
-    """The signed commands of the folder commands, and every line of the ledger."""
+def commands(sources: Path, names: tuple[str, ...], ledger: str | None):
+    """The signed commands of the folder commands, and every line of the ledger. Before the first command there is no ledger."""
     steps = json.loads((sources / "steps.json").read_text(encoding="utf-8"))
     for name in names:
         envelope = json.loads((sources / f"commands/{name}.json").read_text(encoding="utf-8"))
@@ -42,7 +42,7 @@ def commands(sources: Path, names: tuple[str, ...], ledger: str):
         data = {"device": p["target"]["device"], "value": p["method"]["joiningProcessId"], "signers": [s["keyid"] for s in envelope["signatures"]],
                 "orderId": permit["orderId"] if permit else None}
         yield event(BIFROST, "command.proposed", p["cmdId"], millis(steps[f"{name}Sent"]), f"commands/{name}.json", 1, data)
-    for n, line in enumerate(lines(sources / ledger), 1):
+    for n, line in enumerate(lines(sources / ledger) if ledger else [], 1):
         e = line["event"]
         data = {"phase": e["phase"], "outcome": e["outcome"], "reason": e.get("reason")}
         yield event(BIFROST, "command.recorded", e["cmdId"], millis(e["at"]), ledger, n, data)

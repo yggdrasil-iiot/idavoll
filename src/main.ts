@@ -9,10 +9,11 @@ import { blockedNow, drawDrift, driftResult, laneNotes } from "./drift";
 import { type HallIndex, checkHall, findExported, openHall } from "./hall";
 import { type ProcessId, type RoomId, journeys, plantResult, whereAt } from "./plant";
 import { type CarRow, drawIncidents, knownBy, rowsOf } from "./incidents";
+import { Link, wordsOf } from "./live";
 import { drawResult, happenings, node, redraw } from "./panel";
 import { type Picked, basisId, drawObject } from "./object";
 import { type Moment, Player, type PlayerOptions } from "./player";
-import { Replay, type State, lastPart, parseEvents, shortName } from "./replay";
+import { type Origins, Replay, type State, lastPart, parseEvents, readEvent, readEvents, shortName } from "./replay";
 import { type Placed, findPrim, openScene, paint } from "./scene";
 import { GROUPS, SCENES, SCENE_IDS, type SceneId, addressOf, sceneIn } from "./scenes";
 import { Stage } from "./stage";
@@ -202,7 +203,7 @@ function sections(used: Partial<Record<Section | "tour" | "release", boolean>>):
 }
 
 function showNothing(title: string, e: unknown): void {
-  player?.pause();
+  player?.close();
   sections({});
   shown = [];
   stage.show(null, []);
@@ -216,16 +217,17 @@ const failed = (title: string, e: unknown) => verdict("unknown", title, e instan
 async function open(load: () => Promise<Loaded>, recorded: boolean): Promise<void> {
   const turn = ++latest;
   tour = null;
-  player?.pause();
+  player?.close();
   try {
     const loaded = await load();
     const prepared = await prepare(loaded, recorded);
     if (turn !== latest) return;
     const { root, hall, change, release } = loaded;
     const all = hall?.replay.all;
-    const tags = Boolean(all?.tags.size);
+    const live = Boolean(hall?.options.live);
+    const tags = live || Boolean(all?.tags.size);
     sections({
-      replay: Boolean(hall), stops: Boolean(hall || change || release), incidents: Boolean(all?.incidents.size), story: tags, tags,
+      replay: Boolean(hall), stops: Boolean(hall || change || release), incidents: live || Boolean(all?.incidents.size), story: tags, tags,
       store: Boolean(hall?.store), traffic: Boolean(all?.traffic.captured), drift: Boolean(all?.twin.expected), definition: Boolean(change), release,
     });
     present(prepared, hall || change || release ? viewNamed(location.hash) : undefined);
@@ -258,9 +260,17 @@ type Bytes = Uint8Array<ArrayBuffer>;
 type Five = [Bytes, Bytes, Bytes, Bytes, Bytes];
 
 let player: Player | null = null;
+let link: Link | null = null;
+function unlink(): void {
+  link?.close();
+  link = null;
+  el("kind").removeAttribute("data-live");
+}
 
 function startReplay(root: Object3D, { fleet, focus, replay, options, store }: Hall): void {
   const place = (path: string) => placeOf(root, path);
+  /** The record tells of the tool, or will. */
+  const ofTool = Boolean(options.live) || replay.all.tags.size > 0;
   let chosen: string | null = focus?.incident ?? null;
   let drawn = "";
   let still: string | null = null;
@@ -309,7 +319,7 @@ function startReplay(root: Object3D, { fleet, focus, replay, options, store }: H
       return {
         unit: car.unit, name: shortName(car.unit), verdict: verdicts?.get(car.unit)?.status ?? null, estimated: car.next !== null || Boolean(store?.floor.lanes.has(lastPart(car.station))),
         // At the tool the name stands on the door, for the names of the tools are over the roof.
-        ...(replay.all.tags.size ? { label: 1.15, side: 1 } : {}),
+        ...(ofTool ? { label: 1.15, side: 1 } : {}),
         x: at.x, z: at.z, lift: spots[i]?.lift, state: inStore ? "painted" : "doors-off", ...state.bodies.get(car.unit),
       };
     }), moved);
@@ -323,7 +333,7 @@ function startReplay(root: Object3D, { fleet, focus, replay, options, store }: H
       drawn = text;
       return;
     }
-    if (replay.all.tags.size) {
+    if (ofTool) {
       const rows = storyRows(state, now);
       if (kept && (mode === "observed" || now < kept.enter || now > (kept.leave ?? replay.to))) kept = null;
       const phase = kept ? "incident" : phaseOf(rows);
@@ -339,15 +349,16 @@ function startReplay(root: Object3D, { fleet, focus, replay, options, store }: H
         // The history of the tool comes first when it is what the result is about.
         if (phase === "change") el("story").before(el("tags"));
         else el("story").after(el("tags"));
-        el("incidents").hidden = phase !== "incident";
         shownPhase = phase;
       }
       const go = (at: number) => { player!.pause(); player!.show(at); };
       const known = rowsOf(state);
+      // Without a verdict there is nothing to say of a car.
+      el("incidents").hidden = phase !== "incident" || !known.some((r) => r.cars.length);
       if (phase === "incident") drawCars(known, moment, true);
       else drawResult(el("result"), tagResult(state));
       if (opened && !rows.some((r) => r.key === opened)) opened = null;
-      redraw(el("story"), ...happenings("일어난 일", rows, opened, toggle, "이 시각까지 도착한 기록이 없습니다.", wholeRecord(replay.all), (row) => go(rows.find((r) => r.key === row.key)?.mark ?? row.at)),
+      redraw(el("story"), ...happenings("일어난 일", rows, opened, toggle, "이 시각까지 도착한 기록이 없습니다.", options.live ? "" : wholeRecord(replay.all), (row) => go(rows.find((r) => r.key === row.key)?.mark ?? row.at)),
         ...(rows.some((r) => r.phase === "incident") ? [] : [node("p", "품질 판정 대기: 이 시각까지 접수된 품질 사건이 없습니다.", "quiet")]));
       drawTags(el("tags"), state, { equipment: TOOL, opened: metric, from: replay.from, to: replay.to, now, go, open: (next) => { metric = metric === next ? null : next; player!.refresh(); } });
       const period = phase === "incident" ? state.incidents.get(chosen ?? "")?.at(-1) : undefined;
@@ -392,7 +403,7 @@ function startReplay(root: Object3D, { fleet, focus, replay, options, store }: H
     player?.mark([...state.incidents].flatMap(([id, all]) => all.map((r) => ({ known: r.known, label: `${id} 개정 ${r.revision} 도착`, chosen: id === chosen }))),
       period && period.status !== "withdrawn" ? [period.suspectFrom, period.suspectTo ?? (mode === "observed" ? now : replay.to)] : null);
   };
-  player?.pause();
+  player?.close();
   player = new Player(el("replay"), replay, options, onMoment);
   drawn = "";
   player.refresh();
@@ -557,42 +568,91 @@ async function addSuv(fleet: Fleet, index: HallIndex): Promise<void> {
   fleet.add("suv", await openHall(glb), index.lineHeights.suv);
 }
 
+/** The hall with the judged layers, and the record that plays in it. room: for how many cars, when the record does not name them yet. */
+async function hallOf({ reports, change, release, store, focus }: Example, recorded: Promise<{ replay: Replay; options: PlayerOptions; room?: number } | null>): Promise<Loaded> {
+  const text = new TextDecoder();
+  const [[line, pbs, hallIndex, glb, car], record, changed, ...judged] = await Promise.all([
+    Promise.all([LAYERS["line2-cell"], LAYERS["pbs-exit"], "hall/hall.json", "hall/hall.glb", "hall/car.glb"].map(fetched)) as Promise<Five>,
+    recorded,
+    change ? fetched(`examples/${change}`) : null,
+    ...Object.entries(reports).map(async ([id, report]) => ({ id: id as keyof typeof LAYERS, report: text.decode(await fetched(`examples/${report}.json`)) })),
+  ]);
+  const layers = { "line2-cell": line, "pbs-exit": pbs };
+  const index = await checkHall(text.decode(hallIndex), layers, glb, car);
+  const { bodies, lineHeights } = index;
+  const [root, model] = await Promise.all([openHall(glb), openHall(car)]);
+  nameEquipment(root, index);
+  const { all } = record?.replay ?? {};
+  const fleet = new Fleet(root.getObjectByName("Skid")!, [...new Set([...(all?.visits.values() ?? [])].map((v) => v.unit))], lineHeights.skid, record?.room);
+  fleet.add("sedan", model, lineHeights.body);
+  const stored = bodies.filter((b) => b.state === "painted");
+  if (store) clearSkids(root, stored);
+  root.add(placeBodies(model, store ? bodies.filter((b) => !stored.includes(b)) : bodies), fleet.group);
+  const hasSuv = Boolean(record?.room) || [...(all?.bodies.values() ?? [])].some((b) => b.model === "suv");
+  return {
+    judged: judged.map(({ id, report }) => ({ scene: layers[id], report })), root, find: findExported,
+    release,
+    change: changed ? JSON.parse(text.decode(changed)) as Change : undefined,
+    hall: record ? { fleet, focus, ...record, store: store ? new Store(root) : null, more: hasSuv ? () => addSuv(fleet, index) : null } : undefined,
+  };
+}
+
 function showScene(id: SceneId): void {
   drawMenu(id);
   drawScene(id);
   drawOrigins(null);
   if (id === "plant") return void openPlant();
   if (id === "quality") return void openPlant("robot1");
-  const { reports, record, change, release, store, focus } = EXAMPLES[id];
-  void open(async () => {
-    const text = new TextDecoder();
-    const [[line, pbs, hallIndex, glb, car], replay, changed, ...judged] = await Promise.all([
-      Promise.all([LAYERS["line2-cell"], LAYERS["pbs-exit"], "hall/hall.json", "hall/hall.glb", "hall/car.glb"].map(fetched)) as Promise<Five>,
-      record ? recordOf(record.manifest) : null,
-      change ? fetched(`examples/${change}`) : null,
-      ...Object.entries(reports).map(async ([id, report]) => ({ id: id as keyof typeof LAYERS, report: text.decode(await fetched(`examples/${report}.json`)) })),
-    ]);
-    const layers = { "line2-cell": line, "pbs-exit": pbs };
-    const index = await checkHall(text.decode(hallIndex), layers, glb, car);
-    const { bodies, lineHeights } = index;
-    const [root, model] = await Promise.all([openHall(glb), openHall(car)]);
-    nameEquipment(root, index);
-    const fleet = new Fleet(root.getObjectByName("Skid")!, [...new Set([...(replay?.all.visits.values() ?? [])].map((v) => v.unit))], lineHeights.skid);
-    fleet.add("sedan", model, lineHeights.body);
-    const stored = bodies.filter((b) => b.state === "painted");
-    if (store) clearSkids(root, stored);
-    root.add(placeBodies(model, store ? bodies.filter((b) => !stored.includes(b)) : bodies), fleet.group);
-    const hasSuv = [...(replay?.all.bodies.values() ?? [])].some((b) => b.model === "suv");
-    return {
-      judged: judged.map(({ id, report }) => ({ scene: layers[id], report })), root, find: findExported,
-      release,
-      change: changed ? JSON.parse(text.decode(changed)) as Change : undefined,
-      hall: replay && record ? { fleet, focus, replay, options: record.player(replay), store: store ? new Store(root) : null, more: hasSuv ? () => addSuv(fleet, index) : null } : undefined,
-    };
-  }, true);
+  const example = EXAMPLES[id];
+  const { record } = example;
+  void open(() => hallOf(example, record ? recordOf(record.manifest).then((replay) => ({ replay, options: record.player(replay) })) : Promise.resolve(null)), true);
+}
+
+/** The line that runs on this computer now. The published page has no server that could tell of one. */
+function openLive(): void {
+  drawMenu(null);
+  el("where").replaceChildren(node("span", "이 컴퓨터 / "), node("b", "지금 도는 라인"));
+  drawOrigins(null, "연결 전");
+  document.title = "지금 도는 라인 · Idavoll";
+  el("scene").hidden = false;
+  el("scene").replaceChildren(node("p", "이 컴퓨터에서 도는 게이트 E25의 기록을 오는 대로 보여 줍니다. 명령, 설비 값, 차량 출입과 품질 사건은 바로 나오고, 품질 판정과 태그 이력 판정은 실행을 마감한 뒤에 나옵니다."));
+  const example: Example = { reports: { "line2-cell": "republished" }, focus: CELL };
+  let replay: Replay;
+  let origin: Origins | null = null;
+  let said = "";
+  const line = () => {
+    const { standing, beat, now } = mine;
+    const words = wordsOf(standing, beat);
+    if (words.title !== said) {
+      drawOrigins(origin, `합성 설비 · ${words.title}`);
+      el("kind").toggleAttribute("data-live", standing === "live");
+      said = words.title;
+    }
+    return { ...words, now: now ?? replay.to, on: standing === "live" };
+  };
+  /** Nothing is known of the cars yet. The line has three stations. */
+  const begin = (from: number) => {
+    const next = (replay = new Replay([], from));
+    const options: PlayerOptions = { start: from, speed: 1, modes: false, events: () => eventsOf(storyRows(next.all, next.to)), live: line };
+    void open(() => hallOf(example, Promise.resolve({ replay: next, options, room: 12 })), true);
+  };
+  const mine = (link = new Link({
+    hello: (h) => { [origin, said] = [h.origin, ""]; begin(Date.parse(h.began)); },
+    record: (e) => replay.add(readEvent(e, replay.events.length + 1)),
+    closed: ({ outcome, events }) => {
+      if (outcome !== "PASS") return;
+      const whole = new Replay(readEvents(events));
+      el("kind").removeAttribute("data-live");
+      drawOrigins(origin, "마감된 합성 기록");
+      void open(() => hallOf(example, Promise.resolve({ replay: whole, options: EXAMPLES.verdicts.record!.player(whole) })), true);
+    },
+    failed: (e) => showNothing("실시간 기록을 읽을 수 없습니다", e),
+  }));
+  begin(Date.now());
 }
 
 function openFiles(files: File[]): void {
+  unlink();
   drawMenu(null);
   drawOrigins(null, "직접 연 파일");
   el("scene").hidden = true;
@@ -632,6 +692,16 @@ function drawMenu(id: SceneId | null): void {
     }));
     return [node("h2", name), list];
   }));
+  // Only the development server passes on what a line on this computer tells, and the published page is built without it.
+  if (import.meta.env.DEV) {
+    const here = node("a", "실시간으로 보기") as HTMLAnchorElement;
+    here.href = "?live#view=boundary";
+    if (link) here.setAttribute("aria-current", "page");
+    const [list, item] = [node("ul"), node("li")];
+    item.append(here);
+    list.append(item);
+    el("groups").append(node("h2", "이 컴퓨터"), list);
+  }
   el("where").replaceChildren(...(id ? [node("span", `${GROUPS[SCENES[id].group]} / `), node("b", SCENES[id].title)] : [node("b", "직접 연 파일")]));
   if (!id) return el("pager").replaceChildren();
   const at = SCENE_IDS.indexOf(id);
@@ -661,11 +731,9 @@ addEventListener("pointerdown", (e) => {
 });
 el("sources").addEventListener("click", () => el<HTMLDialogElement>("about").showModal());
 
-/** Where a record comes from, as its manifest says: the gate that made it, and the commit of each product in it. */
-interface Origins { repository: string; gate?: string; commit?: string; commits?: Record<string, string>; synthetic: boolean }
 const PRODUCT: Record<string, string> = { bifrost: "Bifrost", forseti: "Forseti", huginn: "Huginn", muninn: "Muninn", sindri: "Sindri", "resequence-twin-lab": "트윈(resequence-twin-lab)" };
 function drawOrigins(origin: Origins | null, kind = "검사 결과"): void {
-  el("kind").textContent = `${origin?.synthetic ? "합성 기록" : kind} · 읽기 전용`;
+  el("kind").textContent = `${origin?.synthetic && kind === "검사 결과" ? "합성 기록" : kind} · 읽기 전용`;
   el("products").hidden = !origin;
   if (!origin) return;
   const own = origin.repository.split("/").at(-1)!;
@@ -689,6 +757,7 @@ function goTo(id: SceneId): void {
   history.pushState(null, "", addressOf(id));
   document.querySelector("aside")!.scrollTop = 0;
   address = location.search;
+  unlink();
   showScene(id);
 }
 
@@ -703,6 +772,8 @@ function drawScene(id: SceneId): void {
 
 /** Opens the scene that the address names. The view of the scene is used when the address names none. */
 function openAddress(): void {
+  unlink();
+  if (import.meta.env.DEV && new URLSearchParams(location.search).has("live")) return openLive();
   const id = sceneIn(location.search);
   if (!id) {
     latest++;

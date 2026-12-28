@@ -9,6 +9,7 @@ import { Fleet, placeBodies } from "../src/cars";
 import { type Label, fitting } from "../src/labels";
 import { LEG, commandHappenings, commandResult, flightAt, wholeRecord } from "../src/commands";
 import { definitionResult, releaseResult } from "../src/definition";
+import { type Beat, LATE, standingOf, wordsOf } from "../src/live";
 import { eventsOf, phaseOf, storyRows } from "../src/story";
 import { entriesOf, eventAt, tagResult, tagsOf, valueText } from "../src/tags";
 import { incidentResult, rowsOf } from "../src/incidents";
@@ -1087,5 +1088,67 @@ describe("what a record says of one thing", () => {
   it("says nothing of a car before its record arrives", () => {
     const { state } = replay.at(replay.from, "observed");
     expect([partsOf(state, unit), stopsOf(state, unit)]).toEqual([[], []]);
+  });
+});
+
+describe("the live line", () => {
+  const whole = parseEvents(new TextDecoder().decode(new Uint8Array(readFileSync(new URL("../public/replay/cell.jsonl", import.meta.url)))));
+  const beat = (heard: number | null, phase: Beat["phase"] = "running"): Beat => ({ now: 100_000, heard, phase });
+
+  it("is called live only while it is connected and the plant was heard a moment ago", () => {
+    expect(standingOf(beat(99_000), 500, true)).toBe("live");
+    expect(standingOf(beat(99_000), 500, false)).toBe("lost");
+    expect(standingOf(beat(99_000), LATE + 1, true)).toBe("lost");
+    expect(standingOf(null, 0, false)).toBe("lost");
+    expect(standingOf(beat(90_000), 500, true)).toBe("silent");
+    expect(standingOf(beat(null), 500, true)).toBe("silent");
+    expect(standingOf(beat(99_000, "closing"), 500, true)).toBe("closing");
+    expect(standingOf(beat(99_000, "waiting"), 500, true)).toBe("waiting");
+    // Once it is over the connection is of no matter.
+    expect(standingOf(beat(1_000, "closed"), 60_000, false)).toBe("closed");
+  });
+
+  it("says so in words, and only the live one says that it is live", () => {
+    const all = (["live", "silent", "closing", "waiting", "closed", "lost"] as const).map((s) => wordsOf(s, beat(90_000)).title);
+    expect(new Set(all).size).toBe(all.length);
+    expect(all.filter((t) => t.includes("실시간"))).toEqual(["실시간"]);
+    expect(wordsOf("lost", null).note).toBe("실시간 서버에 연결하는 중입니다.");
+  });
+
+  it("knows at every event what the replay of the whole record knows then", () => {
+    const from = whole.find((e) => e.kind === "visit.arrived")!.at;
+    const grown = new Replay([], from);
+    const replay = new Replay([...whole]);
+    whole.forEach((e, i) => {
+      grown.add(e);
+      if (whole[i + 1]?.known === e.known) return;
+      expect(grown.at(grown.to, "observed")).toEqual({ ...replay.at(e.known, "observed"), cars: grown.at(e.known, "observed").cars });
+      expect(grown.at(e.known, "observed").state).toEqual(replay.at(e.known, "observed").state);
+    });
+    // Going back tells what was known then, and the end stays where it is.
+    const early = whole.find((e) => e.kind === "command.recorded")!.known;
+    expect(grown.at(early, "observed").state).toEqual(replay.at(early, "observed").state);
+    expect(grown.events).toHaveLength(whole.length);
+  });
+
+  it("shows no verdict and waits for one, as long as none has come", () => {
+    const grown = new Replay([], whole[0]!.at);
+    for (const e of whole) if (!["verdict.recorded", "run.completed", "tag.judged"].includes(e.kind)) grown.add(e);
+    const { state } = grown.at(grown.to, "observed");
+    const [incident] = rowsOf(state);
+    expect(incidentResult(incident!)).toMatchObject({ by: "Forseti 판정 전", title: "품질 판정을 기다립니다", tone: "plain" });
+    const rows = storyRows(state, grown.to);
+    expect(rows.find((r) => r.phase === "change")).toMatchObject({ state: "판정 전", tone: "unknown" });
+    expect(rows.some((r) => r.key.startsWith("verdict"))).toBe(false);
+  });
+
+  it("goes on without events, and takes none that is older than the last", () => {
+    const grown = new Replay([], 1000);
+    expect([grown.from, grown.to, grown.at(1000, "observed").cars]).toEqual([1000, 1000, []]);
+    grown.extend(5000);
+    grown.extend(4000);
+    expect(grown.to).toBe(5000);
+    grown.add(whole[1]!);
+    expect(() => grown.add({ ...whole[0]!, known: whole[1]!.known - 1 })).toThrow("순서");
   });
 });

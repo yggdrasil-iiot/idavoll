@@ -52,7 +52,7 @@ export const knownBy = (ruling: Ruling, now: number): boolean => Math.floor(ruli
 export function incidentResult(row: IncidentRow): Result {
   const count = (status: string) => row.cars.filter((c) => c.status === status).length;
   const [found, held] = [count("affected-candidate"), count("insufficient-evidence")];
-  const about = { subject: `${row.id} ${row.title}`, by: "Forseti 판정" };
+  const about = { subject: `${row.id} ${row.title}`, by: row.cars.length ? "Forseti 판정" : "Forseti 판정 전" };
   if (row.withdrawn) return { ...about, tone: "plain", title: "사건이 철회됐습니다" };
   const text = `의심 구간 ${row.period}`;
   if (found) return { ...about, tone: "affected", title: `차량 ${found}대가 영향 후보입니다`, text };

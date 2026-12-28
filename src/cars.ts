@@ -44,7 +44,8 @@ export class Fleet {
   private steel: Material | null = null;
   private parts: { mesh: InstancedMesh; height: number; wears: (car: CarPlace) => boolean }[] = [];
 
-  constructor(private skid: Object3D, private units: string[], skidHeight: number) {
+  /** room: for how many cars at a time. */
+  constructor(private skid: Object3D, private units: string[], skidHeight: number, private room = units.length) {
     this.group.name = "Fleet";
     this.move(skid, skidHeight, () => true);
   }
@@ -64,7 +65,7 @@ export class Fleet {
   private move(root: Object3D, height: number, wears: (car: CarPlace) => boolean, steel?: Material): void {
     for (const { geometry, material: own } of meshesIn(root)) {
       const material = steel ?? own;
-      const mesh = new InstancedMesh(geometry, material, this.units.length);
+      const mesh = new InstancedMesh(geometry, material, this.room);
       mesh.visible = false;
       mesh.receiveShadow = true;
       // The shell has nearly the whole shadow of a car, and each caster costs a draw call.
@@ -75,6 +76,8 @@ export class Fleet {
   }
 
   place(cars: CarPlace[]): void {
+    // A live record names a car when it comes. It keeps the colour of its place in the list.
+    for (const { unit } of cars) if (!this.units.includes(unit)) this.units.push(unit);
     for (const { mesh, height, wears } of this.parts) {
       const here = cars.filter(wears);
       mesh.count = here.length;

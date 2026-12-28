@@ -2,8 +2,10 @@
 
 import { type CarAt, type Mode, type Replay, STEP, type State, shortName } from "./replay";
 
-/** modes: whether the reader chooses what to know. Without that choice it is mode, or only what had arrived. note: said in place of the usual text. events: the moments that the reader can step through. */
-export interface PlayerOptions { start: number; speed: number; modes: boolean; mode?: Mode; note?: string; events?: number[] }
+/** modes: whether the reader chooses what to know. Without that choice it is mode, or only what had arrived. note: said in place of the usual text. events: the moments that the reader can step through. live: the record is still being written; the function says what time it is there, and what the connection is worth. */
+export interface PlayerOptions { start: number; speed: number; modes: boolean; mode?: Mode; note?: string; events?: number[] | (() => number[]); live?: () => Line }
+/** on: the connection is live. */
+export interface Line { now: number; title: string; note: string; on: boolean }
 export const clock = (ms: number): string => new Date(ms).toLocaleTimeString("ko-KR", { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
 export interface Moment { time: number; mode: Mode; state: State; cars: CarAt[]; version: string }
@@ -15,6 +17,11 @@ export class Player {
   private last = 0;
   private text = "";
   private playing = false;
+  private line: Line | null = null;
+  /** Of a live record: whether the reader stays at its end. */
+  private atEnd = false;
+  private over = false;
+  private seen = "";
   private button = document.createElement("button");
   private slider = document.createElement("input");
   private track = document.createElement("div");
@@ -51,22 +58,48 @@ export class Player {
       b.addEventListener("click", () => this.show(this.time, mode as Mode));
       this.modes.append(b);
     }
-    this.button.addEventListener("click", () => (this.playing ? this.pause() : this.play()));
-    this.slider.addEventListener("input", () => this.show(+this.slider.value));
+    this.button.addEventListener("click", () => (this.playing || this.atEnd ? this.pause() : this.play()));
+    this.slider.addEventListener("input", () => { if (options.live) this.pause(); this.show(+this.slider.value); });
     const again = Object.assign(document.createElement("button"), { type: "button", className: "again", textContent: "처음부터 재생" });
     again.addEventListener("click", () => { this.show(this.replay.from); this.play(); });
     Object.assign(this.next, { type: "button", className: "next", textContent: "다음 사건" });
     this.next.addEventListener("click", () => { this.pause(); this.show(this.following()!); });
     const jumps = document.createElement("div");
     jumps.className = "jumps";
-    jumps.append(again, ...(options.events?.length ? [this.next] : []));
+    jumps.append(...(options.live ? [] : [again]), ...(options.live || this.events.length ? [this.next] : []));
     host.replaceChildren(this.button, this.track, this.output, this.modes, this.known, jumps, this.note);
     this.pause();
     this.show(options.start);
+    if (options.live) this.play();
+    if (options.live) this.follow();
+  }
+
+  private get events(): number[] {
+    const { events } = this.options;
+    return typeof events === "function" ? events() : (events ?? []);
+  }
+
+  /** Moves the end of a live record on, and the reader with it unless they went back. */
+  private follow(): void {
+    if (this.over) return;
+    this.line = this.options.live!();
+    this.replay.extend(this.line.now);
+    this.slider.max = String(this.replay.to);
+    const seen = `${this.line.title} ${this.line.note} ${this.replay.events.length} ${Math.floor(this.replay.to / STEP)}`;
+    if (this.atEnd) this.show(this.replay.to);
+    else if (seen !== this.seen) this.refresh();
+    this.seen = seen;
+    requestAnimationFrame(() => this.follow());
+  }
+
+  /** Another scene comes in its place. */
+  close(): void {
+    this.pause();
+    this.over = true;
   }
 
   private following(): number | undefined {
-    return this.options.events?.filter((t) => t > this.time).sort((a, b) => a - b)[0];
+    return this.events.filter((t) => t > this.time).sort((a, b) => a - b)[0];
   }
 
   /** Says something in place of the note for as long as the clock stands still. */
@@ -87,6 +120,11 @@ export class Player {
     const known = mode === "hindsight" ? "모든 기록이 도착한 뒤의 판정입니다." : "이 시각까지 도착한 기록만 보여 줍니다.";
     const place = between.length ? `스테이션 사이의 위치는 추정입니다(${between.join(", ")}).` : moment.cars.length ? "" : "이 시각에는 스테이션에 있는 차량 기록이 없습니다.";
     this.text = `합성 기록 ${this.options.speed === 1 ? "실제 속도" : `${this.options.speed}배속`}. ${this.options.note ?? `${known} ${place}`}`;
+    if (this.line) {
+      this.text = this.atEnd ? this.line.note : `${known} ${this.line.on ? "라인은 계속 돌고 있습니다." : this.line.note}`;
+      this.known.textContent = this.atEnd ? this.line.title : MODES.observed;
+      this.known.toggleAttribute("data-live", this.atEnd && this.line.on);
+    }
     if (this.said?.time !== this.time) this.said = null;
     this.next.disabled = this.following() === undefined;
     this.onMoment(moment);
@@ -124,6 +162,11 @@ export class Player {
   }
 
   play(): void {
+    if (this.options.live) {
+      this.atEnd = true;
+      this.button.textContent = "일시 정지";
+      return;
+    }
     if (this.playing) return;
     if (this.time >= this.replay.to) this.show(this.replay.from);
     this.playing = true;
@@ -140,7 +183,7 @@ export class Player {
   }
 
   pause(): void {
-    this.playing = false;
-    this.button.textContent = "재생";
+    this.playing = this.atEnd = false;
+    this.button.textContent = this.options.live ? "지금으로" : "재생";
   }
 }
