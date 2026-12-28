@@ -62,7 +62,8 @@ export class Route {
     const at = this.at(flight.mark === "denied" ? 0.47 : flight.along, flight.direct);
     this.token.position.copy(at);
     this.token.material.color.set(COLOR[flight.mark]);
-    this.name.position.copy(at).y -= 0.42;
+    // Over the tool, whose own name is at its lower end.
+    this.name.position.copy(at).y += flight.along > 0.75 && !flight.direct ? 0.42 : -0.42;
     this.name.element.dataset.mark = flight.mark;
     this.name.element.textContent = flight.text;
   }

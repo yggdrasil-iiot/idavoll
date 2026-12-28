@@ -46,14 +46,19 @@ export function entriesOf(tag: Tag): Entry[] {
   return entries.sort((a, b) => b.at - a.at);
 }
 
-/** The last change of the chosen program, when it came after the last command and to another value than that one asked for. */
-function changeAfter(state: State): { tag: Tag; change: Tag["changes"][number] } | null {
+type Changed = { tag: Tag; change: Tag["changes"][number] };
+/** The changes of the chosen program that are not the one that the command before them asked for. */
+export function changesAlone(state: State): Changed[] {
+  const commands = [...state.commands.values()];
+  return [...state.tags.values()].filter((t) => t.valueType === "String").flatMap((tag) => tag.changes.map((change) => ({ tag, change })))
+    .filter(({ change }) => change.to !== commands.findLast((c) => c.sent < change.at)?.value);
+}
+
+/** The last of them, when it came after the last command. */
+function changeAfter(state: State): Changed | null {
+  const last = changesAlone(state).at(-1);
   const command = [...state.commands.values()].at(-1);
-  for (const tag of state.tags.values()) {
-    const change = tag.valueType === "String" ? tag.changes.at(-1) : undefined;
-    if (change && (!command || (change.at > command.sent && change.to !== command.value))) return { tag, change };
-  }
-  return null;
+  return last && (!command || last.change.at > command.sent) ? last : null;
 }
 
 /** What to draw at the tool: the last command on its way, or a later change to another value. */

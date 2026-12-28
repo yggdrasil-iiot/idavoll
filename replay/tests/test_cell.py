@@ -1,4 +1,4 @@
-"""The published replay of the three cars at one tool against what E25 recorded, and every link of a verdict."""
+"""The published replay of the run of E25 against what the gate recorded, and every link of a verdict."""
 
 import json
 import shutil
@@ -45,17 +45,19 @@ def test_a_changed_file_is_refused(tmp_path):
     ("registry/mappings/releases/line2-rules/1.1.0/payload/attribution-rules/0.json", b"40000", b"40001", "is not the attribution rule"),
     ("registry/mappings/releases/line2-rules/1.1.0/payload/impact-rules/0.json", b'"1.1.0"', b'"1.1.1"', "is not the impact rule"),
     ("registry/mappings/releases/line2-rules/1.1.0/release.json", b"line2-rules", b"line3-rules", "is not the release"),
-    ("registry/mappings/heads/line2.json", b"1.1.0", b"1.1.1", "is not the head"),
-    ("registry/mappings/head-attestations/line2.dsse.json", b"keyid", b"keyed", "is not the attestation"),
+    ("registry/mappings/heads/line2-quality.json", b"1.1.0", b"1.1.1", "is not the head"),
+    ("registry/mappings/head-attestations/line2-quality.dsse.json", b"keyid", b"keyed", "is not the attestation"),
     (AFFECTED, b"equipment-activity", b"equipment-activitz", "names other verdicts"),
     ("capture/manifest.json", b"batches", b"batchez", "names another capture"),
     (VISITS, b"V1-arrive", b"V9-arrive", "is not what was captured"),
     (INCIDENTS, b"tool-check-failed", b"tool-check-faileD", "is not what was captured"),
     ("basis.jsonl", b'"observedPeriods":25', b'"observedPeriods":24', "does not have the digest it names"),
+    ("history/history.jsonl", b"not-in-ledger", b"explained", "the history that its manifest names"),
+    ("ledger/**/*.jsonl", b'"denied"', b'"applied"', "the ledger that is kept here"),
 ])
 def test_a_broken_link_is_refused(tmp_path, name, old, new, told):
     shutil.copytree(SOURCES, tmp_path / "s")
-    path = tmp_path / "s" / name
+    [path] = (tmp_path / "s").glob(name)
     before = path.read_bytes()
     assert old in before
     path.write_bytes(before.replace(old, new))
@@ -95,7 +97,8 @@ def test_the_first_car_leaves_and_the_third_stays():
 def test_the_run_is_known_only_after_its_verdicts():
     [run] = of("run.completed")
     assert {e["data"]["runId"] for e in of("verdict.recorded")} == {run["subject"]}
-    assert all(e["knownat"] <= run["knownat"] for e in EVENTS)
+    # What Bifrost says of the changes comes last of all.
+    assert all(e["knownat"] <= run["knownat"] for e in EVENTS if not e["type"].endswith(".tag.judged.v1"))
     assert len(run["data"]["definitions"]) == 5
     captured = {k: v for k, v in run["data"]["captured"]["messages"].items()}
     assert captured["mfg.occupancy"] == len(lines(SOURCES / VISITS)) and captured["quality.incidents"] == len(lines(SOURCES / INCIDENTS))

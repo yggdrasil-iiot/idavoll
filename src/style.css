@@ -188,6 +188,9 @@ aside dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-num
 .happenings [aria-expanded="true"], .happenings [data-now] { background: var(--ground); box-shadow: inset 3px 0 var(--ink); }
 .happenings time { color: var(--quiet); font-size: 13px; font-variant-numeric: tabular-nums; }
 .happenings b { font-weight: 600; }
+.happenings .go { grid-column: 2; }
+.happenings .go button { display: inline; width: auto; padding: 0; background: none; }
+#story > p { margin-top: 10px; }
 .happenings small { grid-column: 2 / -1; color: var(--quiet); }
 .happenings dl { grid-template-columns: 58px 1fr; padding: 2px 10px 10px 84px; font-size: 13px; background: var(--ground); box-shadow: inset 3px 0 var(--ink); }
 .moves { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
@@ -254,7 +257,7 @@ aside .trace { grid-column: 2; padding: 0; justify-self: start; margin-top: 4px;
   #scenes { display: block; }
   #menu { position: fixed; left: 0; top: 49px; bottom: 0; z-index: 3000; width: 248px; visibility: hidden; }
   body[data-menu] #menu { visibility: visible; box-shadow: 4px 0 16px rgb(23 35 45 / 0.2); }
-  #products summary { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+  #products summary { display: block; max-width: 340px; overflow: hidden; text-overflow: ellipsis; }
   #products summary::after { display: none; }
 }
 @media (max-width: 1023px) {

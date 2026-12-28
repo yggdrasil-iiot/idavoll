@@ -1,11 +1,12 @@
-"""Writes the replay of three cars at one tool with what every verdict rests on: what yggdrasil-integration recorded in its gate E25.
+"""Writes the replay of one run of the line, from the commands to the verdicts: what yggdrasil-integration recorded in its gate E25.
 
     python -m replay.cell [REPORT]     # REPORT: reports/<run-id> of run-e25.sh; without it, the kept files are used
 
 Forseti names what it judged with by digest. Each digest is followed here to the file or the line that has it, and the build
 stops at the first one that leads nowhere or to other bytes. So every link the viewer shows was written by a product.
-The raw messages are too large to keep: basis.jsonl has the lines of the work records that a verdict cites, and arrivals.json
-the time at which the last message of each cut had arrived.
+The commands and the history of the tool's tags come from Heimdall, Sindri and Bifrost, in the same run. The raw messages are
+too large to keep: basis.jsonl has the lines of the work records that a verdict cites, and arrivals.json the time at which the
+last message of each cut had arrived.
 """
 
 import json
@@ -16,13 +17,16 @@ from pathlib import Path
 
 from .build import OUT, ROOT, stamp
 from .collect import lines
-from .command import millis, verified, write
+from .command import bodies, commands, millis, permits, verified, write
+from .tags import HISTORIES, check, tags
 
 SOURCES = ROOT / "replay" / "sources-cell"
 FORSETI = "https://github.com/yggdrasil-iiot/forseti"
 AFFECTED, RECORDS = "judged/journals/forseti.affected/0.jsonl", "judged/journals/forseti.work-records/0.jsonl"
 VISITS, INCIDENTS = "capture/mfg.occupancy/0.jsonl", "capture/quality.incidents/1.jsonl"
-KEPT = (AFFECTED, VISITS, INCIDENTS, "capture/manifest.json", "judged/run.json", "lineage.jsonl")
+SENT = ("refused", "mismatched", "ordered")
+KEPT = (AFFECTED, VISITS, INCIDENTS, "capture/manifest.json", "judged/run.json", "lineage.jsonl", "steps.json", "sindri/permits.jsonl", "sindri/genealogy.jsonl",
+        *(f"commands/{name}.json" for name in SENT), *(f"{name}/{file}" for name in HISTORIES for file in ("history.jsonl", "manifest.json")))
 
 
 def digest(path: Path) -> str:
@@ -69,6 +73,12 @@ def arrivals(recording: Path) -> dict[str, int]:
     return out
 
 
+def ledger_of(recorded: dict) -> str:
+    """The one segment of Heimdall's ledger."""
+    [name] = [n for n in recorded["files"] if n.startswith("ledger/") and n.endswith(".jsonl")]
+    return name
+
+
 def collect(report: Path, out: Path = SOURCES) -> None:
     recording, recorded = report / "recording", load(report / "recording/recording.json")
     must(load(report / "summary.json")["outcome"] == "PASS", "E25 did not pass on this recording")
@@ -77,7 +87,7 @@ def collect(report: Path, out: Path = SOURCES) -> None:
     release = f"registry/mappings/releases/{head['releaseId']}/{head['version']}"
     recipes = [f"definitions/recipe/{ref}/{version}/{name}" for ref, version in sorted({(d["templateRef"], d["version"]) for d in pins["definitions"].values()})
                for name in ("manifest.json", "recipe-setpoints.yaml")]
-    kept = (*KEPT, *recipes, f"registry/mappings/heads/{head['stream']}.json", f"registry/mappings/head-attestations/{head['stream']}.dsse.json",
+    kept = (*KEPT, ledger_of(recorded), *recipes, f"registry/mappings/heads/{head['stream']}.json", f"registry/mappings/head-attestations/{head['stream']}.dsse.json",
             f"{release}/release.json", f"{release}/payload/attribution-rules/0.json", f"{release}/payload/impact-rules/0.json")
     if out.exists():
         shutil.rmtree(out)
@@ -194,8 +204,11 @@ def judged(sources: Path, run: dict):
 
 def build(sources: Path = SOURCES, out: Path = OUT) -> dict:
     recording, run = verified(sources), load(sources / "judged/run.json")
-    events = [*visits(sources), *incidents(sources), *verdicts(sources, run), *judged(sources, run)]
-    return write(events, "cell", {"gate": recording["id"]}, ("bifrost", "forseti", "muninn"), sources, out)
+    ledger = ledger_of(recording)
+    check(sources, ledger)
+    line = [*commands(sources, SENT, ledger), *bodies(sources, "sindri/genealogy.jsonl"), *permits(sources, "sindri/permits.jsonl"), *tags(sources)]
+    events = [*line, *visits(sources), *incidents(sources), *verdicts(sources, run), *judged(sources, run)]
+    return write(events, "cell", {"gate": recording["id"]}, ("bifrost", "forseti", "muninn", "sindri"), sources, out)
 
 
 if __name__ == "__main__":

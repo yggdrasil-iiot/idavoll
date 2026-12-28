@@ -7,7 +7,7 @@ export interface PlayerOptions { start: number; speed: number; modes: boolean; m
 export const clock = (ms: number): string => new Date(ms).toLocaleTimeString("ko-KR", { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
 export interface Moment { time: number; mode: Mode; state: State; cars: CarAt[]; version: string }
-const MODES: Record<Mode, string> = { hindsight: "사후 분석", observed: "당시 관측" };
+const MODES: Record<Mode, string> = { observed: "당시 관측", hindsight: "사후 분석" };
 
 export class Player {
   mode: Mode;

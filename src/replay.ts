@@ -25,7 +25,6 @@ export interface Proposal { device: string; value: string; signers: string[]; or
 /** A line Heimdall wrote in its ledger. */
 export interface Answer { phase: string; outcome: string; reason: string | null }
 export interface Permit { orderId: string; equipment: string; joiningProcessId: string }
-export interface Reading { running: boolean; torque: number; unitId: string; selected: string; selections: number }
 /** A tag as the release defines it. judged: the release says that a command changes it, so each of its changes is looked for in the ledger. */
 export interface TagDefinition { device: string; metric: string; valueType: string; release: string; judged: boolean }
 /** A value that was read first at that time. */
@@ -75,14 +74,13 @@ export type ReplayEvent = Base & (
   | { kind: "store.expected"; data: Expected }
   | { kind: "store.changed"; data: { name: string; value: boolean | number } }
   | { kind: "store.compared"; data: Compared }
-  | { kind: "record.ended"; data: object }
-  | { kind: "tool.read"; data: Reading });
+  | { kind: "record.ended"; data: object });
 
-export interface Visit { id: string; unit: string; station: string; enter: number; leave: number | null }
+export interface Visit { id: string; unit: string; station: string; enter: number; leave: number | null; origin: Origin; left?: Origin }
 export interface Command extends Proposal { id: string; sent: number; answers: (Answer & { at: number; origin: Origin })[] }
 /** What the record says of one tag, each list in the order in which it became known. */
 export interface Tag extends TagDefinition {
-  readings: (TagReading & { at: number })[]; commands: (TagCommand & { at: number })[]; changes: (TagChange & { at: number })[];
+  readings: (TagReading & { at: number })[]; commands: (TagCommand & { at: number })[]; changes: (TagChange & { at: number; origin: Origin })[];
 }
 export interface State {
   visits: Map<string, Visit>;
@@ -96,7 +94,6 @@ export interface State {
   /** In the order in which they were sent. */
   commands: Map<string, Command>;
   permits: (Permit & { at: number; origin: Origin })[];
-  tool: Reading | null;
   /** By unit. */
   bodies: Map<string, Body>;
   works: Work[];
@@ -111,7 +108,7 @@ export interface State {
 /** fraction is 0 in a visit. Between two visits it runs from 0 to 1, and the place is an estimate, not a record. */
 export interface CarAt { unit: string; station: string; next: string | null; fraction: number }
 
-const TYPE = /^yggdrasil\.(?:forseti\.(visit\.arrived|visit\.departed|incident\.revised|verdict\.recorded|run\.completed)|sindri\.(visit\.arrived|visit\.departed|incident\.revised|work\.recorded|permit\.issued|body\.built|body\.painted)|resequence-twin-lab\.(visit\.arrived|visit\.departed|store\.expected|store\.compared)|bifrost\.(command\.proposed|command\.recorded|tag\.(?:defined|read|commanded|changed|judged))|integration\.(tool\.read|robot\.ran|traffic\.captured|traffic\.seen|store\.changed|record\.ended))\.v1$/;
+const TYPE = /^yggdrasil\.(?:forseti\.(visit\.arrived|visit\.departed|incident\.revised|verdict\.recorded|run\.completed)|sindri\.(visit\.arrived|visit\.departed|incident\.revised|work\.recorded|permit\.issued|body\.built|body\.painted)|resequence-twin-lab\.(visit\.arrived|visit\.departed|store\.expected|store\.compared)|bifrost\.(command\.proposed|command\.recorded|tag\.(?:defined|read|commanded|changed|judged))|integration\.(robot\.ran|traffic\.captured|traffic\.seen|store\.changed|record\.ended))\.v1$/;
 
 export function parseEvents(text: string): ReplayEvent[] {
   const events = text.split("\n").filter(Boolean).map((line, i) => {
@@ -125,18 +122,18 @@ export function parseEvents(text: string): ReplayEvent[] {
   return events;
 }
 
-export const emptyState = (): State => ({ visits: new Map(), incidents: new Map(), verdicts: new Map(), rulings: new Map(), judgings: new Map(), commands: new Map(), permits: [], tool: null, bodies: new Map(), works: [], runs: [], tags: new Map(),
+export const emptyState = (): State => ({ visits: new Map(), incidents: new Map(), verdicts: new Map(), rulings: new Map(), judgings: new Map(), commands: new Map(), permits: [], bodies: new Map(), works: [], runs: [], tags: new Map(),
   traffic: { captured: null, seen: [] }, twin: { expected: null, blocked: new Set(), answers: [] } });
 
 export const rulingKey = (incident: string, unit: string): string => `${incident} ${unit}`;
 
 export function apply(state: State, e: ReplayEvent): void {
   if (e.kind === "visit.arrived") {
-    state.visits.set(e.data.arrivalEventId, { id: e.data.arrivalEventId, unit: e.subject, station: e.data.station, enter: e.at, leave: null });
+    state.visits.set(e.data.arrivalEventId, { id: e.data.arrivalEventId, unit: e.subject, station: e.data.station, enter: e.at, leave: null, origin: e.origin });
   } else if (e.kind === "visit.departed") {
     const visit = state.visits.get(e.data.arrivalEventId);
     if (!visit) throw new Error(`도착 기록이 없는 출발입니다: ${e.data.arrivalEventId}`);
-    state.visits.set(visit.id, { ...visit, leave: e.at });
+    state.visits.set(visit.id, { ...visit, leave: e.at, left: e.origin });
   } else if (e.kind === "incident.revised") {
     state.incidents.set(e.subject, [...(state.incidents.get(e.subject) ?? []), { ...e.data, known: e.known, origin: e.origin }]);
   } else if (e.kind === "run.completed") {
@@ -162,7 +159,7 @@ export function apply(state: State, e: ReplayEvent): void {
     const tag = state.tags.get(e.subject);
     if (!tag) throw new Error(`정의가 없는 태그입니다: ${e.subject}`);
     const list = ({ "tag.read": "readings", "tag.commanded": "commands", "tag.changed": "changes" } as const)[e.kind];
-    state.tags.set(e.subject, { ...tag, [list]: [...tag[list], { ...e.data, at: e.at }] });
+    state.tags.set(e.subject, { ...tag, [list]: [...tag[list], { ...e.data, at: e.at, origin: e.origin }] });
   } else if (e.kind === "tag.judged") {
     const tag = state.tags.get(e.subject);
     if (!tag?.changes.some((c) => c.at === e.at)) throw new Error(`판정한 변경이 기록에 없습니다: ${e.subject}`);
@@ -181,8 +178,6 @@ export function apply(state: State, e: ReplayEvent): void {
     state.twin = { ...state.twin, answers: [...state.twin.answers, { ...e.data, at: e.at, origin: e.origin }] };
   } else if (e.kind === "record.ended") {
     // It only says how long the record goes on.
-  } else if (e.kind === "tool.read") {
-    state.tool = e.data;
   } else {
     state.verdicts.set(e.data.incidentId, new Map(state.verdicts.get(e.data.incidentId)).set(e.subject, { ...e.data, origin: e.origin }));
     const key = rulingKey(e.data.incidentId, e.subject);
@@ -241,11 +236,12 @@ export class Replay {
     this.happened = new Track([...events].sort((a, b) => a.at - b.at), "at");
   }
 
-  /** observed: what had arrived by then. hindsight: everything, with the cars where they were then. Of tags and traffic, hindsight tells what had happened by then, and what was found out about it later. */
+  /** observed: what had arrived by then. hindsight: everything, with the cars where they were then. Of commands, tags and traffic, hindsight tells what had happened by then, and what was found out about it later. */
   at(time: number, mode: Mode): { state: State; cars: CarAt[]; version: string } {
     if (mode === "hindsight" && !this.all.tags.size && !this.all.traffic.captured) return { state: this.all, cars: carsAt(this.all.visits.values(), time, mode), version: mode };
     const track = mode === "hindsight" ? this.happened : this.arrived;
-    const state = track.upTo(time);
+    const { incidents, verdicts, rulings, judgings, visits } = this.all;
+    const state = mode === "hindsight" ? { ...track.upTo(time), incidents, verdicts, rulings, judgings, visits } : track.upTo(time);
     return { state, cars: carsAt(state.visits.values(), time, mode), version: `${mode} ${track.applied}` };
   }
 }
