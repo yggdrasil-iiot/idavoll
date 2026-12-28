@@ -18,6 +18,8 @@ export interface TourParts {
   /** Called when another process is looked at, before its building is there. */
   looking: (process: ProcessId, ready: boolean) => void;
   failed: (error: unknown) => void;
+  /** Called when something about the cars changed. */
+  told: (all: Journey[], time: number) => void;
 }
 
 export function placeOf(root: Object3D, station: string): Vector3 {
@@ -75,8 +77,9 @@ export class Tour {
     const own = this.all.flatMap((j) => j.stays.filter((s) => s.process === process));
     const [from, to] = [Math.min(...own.map((s) => s.from)), Math.max(...own.map((s) => s.to))];
     const now = this.player!.now;
-    if (now < from || now >= to) this.player!.show(from);
-    void this.look(process);
+    const moved = now < from || now >= to;
+    if (moved) this.player!.show(from);
+    void this.look(process).then(() => { if (moved) this.player!.tell(`${PROCESSES.find((p) => p.id === process)!.name} 작업이 시작되는 시각으로 옮겼습니다.`); });
   }
 
   private verdictOf = (unit: string) => (this.incident && this.state.verdicts.get(this.incident)?.get(unit)?.status) || null;
@@ -131,7 +134,7 @@ export class Tour {
           const at = spot ?? placeOf(room.root, car.station);
           if (!spot && car.next) (at as Vector3).lerp(placeOf(room.root, car.next), car.fraction);
           const stored = lastPart(car.station).startsWith("pbs-");
-          return { unit: car.unit, name: shortName(car.unit), verdict: this.verdictOf(car.unit), estimated: car.next !== null, x: at.x, z: at.z, lift: spot?.lift,
+          return { unit: car.unit, name: shortName(car.unit), verdict: this.verdictOf(car.unit), estimated: car.next !== null || lastPart(car.station).startsWith("pbs-lane"), x: at.x, z: at.z, lift: spot?.lift,
             state: stored ? "painted" as const : "doors-off" as const, ...this.state.bodies.get(car.unit) };
         });
         stage.showCars(fleet, cars, store.move(visits.filter((v) => lastPart(v.station).startsWith("pbs-")), cars.flatMap((c) => c.lift === undefined ? [] : [{ x: c.x, z: c.z, lift: c.lift }]), time));
@@ -141,6 +144,7 @@ export class Tour {
     const key = JSON.stringify([this.process, this.followed, this.all.map((j) => j.stays.map((s) => Number(time >= s.from) + Number(time >= s.to)))]);
     if (key === this.drawn) return;
     this.drawn = key;
+    this.parts.told(this.all, time);
     drawStrip(host, this.all, time, { process: this.process, followed: this.followed }, {
       go: (process) => this.go(process), see: (unit, process) => this.see(unit, process), follow: (unit) => this.follow(unit),
     });

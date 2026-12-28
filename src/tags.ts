@@ -1,6 +1,7 @@
 // The history of each tag of a machine: what was read, what was commanded, and what changed. The verdicts are Bifrost's.
 
-import { type Flight, flightAt, reasonText } from "./commands";
+import { type Flight, commandResult, flightAt, reasonText } from "./commands";
+import { type Result, node, redraw } from "./panel";
 import { clock } from "./player";
 import { type State, type Tag, lastPart } from "./replay";
 
@@ -37,7 +38,7 @@ export function entriesOf(tag: Tag): Entry[] {
       c.verdict === "explained" ? ["explained", "명령으로 바뀜", [`명령 ${c.cmdId!.slice(0, 8)}`]]
       : c.verdict === "not-in-ledger" ? ["unrecorded", "원장에 없는 변경", ["Heimdall 원장에 맞는 명령이 없음"]]
       : c.verdict === "undecided" ? ["undecided", "판정 불가", [UNDECIDED[c.reason!] ?? c.reason!]]
-      : ["plain", "", []];
+      : ["plain", tag.judged ? "판정 전" : "", []];
     entries.push({ at: c.at, mark, title: `${text(c.from)} → ${text(c.to)}`, state, facts: tag.judged ? [when, ...facts] : [] });
   }
   const first = tag.readings[0];
@@ -45,11 +46,41 @@ export function entriesOf(tag: Tag): Entry[] {
   return entries.sort((a, b) => b.at - a.at);
 }
 
-/** What to draw at the tool: the last command on its way, or a later change that no command explains. */
+/** The last change of the chosen program, when it came after the last command and to another value than that one asked for. */
+function changeAfter(state: State): { tag: Tag; change: Tag["changes"][number] } | null {
+  const command = [...state.commands.values()].at(-1);
+  for (const tag of state.tags.values()) {
+    const change = tag.valueType === "String" ? tag.changes.at(-1) : undefined;
+    if (change && (!command || (change.at > command.sent && change.to !== command.value))) return { tag, change };
+  }
+  return null;
+}
+
+/** What to draw at the tool: the last command on its way, or a later change to another value. */
 export function eventAt(state: State, time: number): Flight | null {
-  const last = [...state.tags.values()].filter((t) => t.valueType === "String").flatMap((t) => t.changes).filter((c) => c.verdict === "not-in-ledger").at(-1);
-  const sent = [...state.commands.values()].at(-1)?.sent ?? 0;
-  return last && last.at > sent ? { along: 1, mark: "unrecorded", text: `${last.from} → ${last.to}: 원장에 없음` } : flightAt(state, time);
+  const after = changeAfter(state)?.change;
+  if (!after) return flightAt(state, time);
+  const alone = after.verdict === "not-in-ledger";
+  return { along: 1, mark: alone ? "unrecorded" : "sent", text: `${after.from} → ${after.to}${alone ? ": 원장에 없음" : ""}` };
+}
+
+export function tagResult(state: State): Result {
+  const after = changeAfter(state);
+  if (!after) return commandResult(state);
+  const { tag, change } = after;
+  const judged = change.verdict !== undefined;
+  const alone = change.verdict === "not-in-ledger";
+  const applied = [...state.commands.values()].findLast((c) => c.answers.at(-1)?.outcome === "applied");
+  return {
+    subject: `체결기 ${lastPart(tag.device)}`, by: judged ? "Bifrost 판정, 사후 분석" : "당시 관측", tone: alone ? "affected" : "unknown",
+    title: alone ? `원장에 없는 변경: ${change.from} → ${change.to}` : `값이 바뀌었습니다: ${change.from} → ${change.to}`,
+    text: alone ? "Heimdall을 거치지 않고 설비에서 값이 바뀌었습니다." : "명령으로 바뀌었는지는 기록이 끝난 뒤에 판정합니다.",
+    facts: [
+      ...(applied ? [{ term: "마지막 명령", value: applied.value, note: `${clock(applied.sent)} 적용됨` }] : []),
+      { term: "설비에서 읽은 것", value: change.to, note: `${clock(change.at)}에 읽음`, tone: "affected" as const },
+      { term: "바뀐 태그", value: tag.metric },
+    ],
+  };
 }
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -90,21 +121,13 @@ function strip(tag: Tag, from: number, to: number, now: number): SVGElement {
   return svg;
 }
 
-function node(tag: string, text = "", className = ""): HTMLElement {
-  const e = document.createElement(tag);
-  e.textContent = text;
-  e.className = className;
-  return e;
-}
-
 export interface TagsOptions { equipment: string | null; opened: string | null; from: number; to: number; now: number; open(tag: string): void; go(at: number): void }
 
 export function drawTags(host: HTMLElement, state: State, o: TagsOptions): void {
   const own = tagsOf(state, o.equipment);
   const devices = [...new Set([...state.tags.values()].map((t) => lastPart(t.device)))];
-  const focused = (document.activeElement as HTMLElement | null)?.dataset.key;
   if (!own.length) {
-    host.replaceChildren(node("h2", "태그 이력"), node("p", `${o.equipment ? `${o.equipment}의 태그 기록은 없습니다. ` : ""}태그 기록이 있는 설비: ${devices.join(", ")}`, "quiet"));
+    redraw(host, node("h3", "태그 이력"), node("p", `${o.equipment ? `${o.equipment}의 태그 기록은 없습니다. ` : ""}태그 기록이 있는 설비: ${devices.join(", ")}`, "quiet"));
     return;
   }
   const list = node("ul");
@@ -135,7 +158,5 @@ export function drawTags(host: HTMLElement, state: State, o: TagsOptions): void 
     }
     list.append(item);
   }
-  host.replaceChildren(node("h2", `${o.equipment} 태그 이력`), list);
-  // The list is drawn again while the replay runs, and whoever uses the keyboard stays where they were.
-  if (focused) for (const b of host.querySelectorAll<HTMLElement>("button")) if (b.dataset.key === focused) b.focus({ preventScroll: true });
+  redraw(host, node("h3", `${o.equipment} 태그 이력`), list);
 }

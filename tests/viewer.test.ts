@@ -6,11 +6,12 @@ import { describe, expect, it, vi } from "vitest";
 import { type Report, headline, parseReport, sha256, together, viewOf } from "../src/report";
 import { Fleet, placeBodies } from "../src/cars";
 import { type Label, fitting } from "../src/labels";
-import { LEG, flightAt } from "../src/commands";
-import { entriesOf, eventAt, tagsOf, valueText } from "../src/tags";
-import { rowsOf } from "../src/incidents";
-import { blockedNow, laneNotes, lanesOf } from "../src/drift";
-import { peersOf, requestAt } from "../src/traffic";
+import { LEG, commandHappenings, commandResult, flightAt, wholeRecord } from "../src/commands";
+import { definitionResult } from "../src/definition";
+import { entriesOf, eventAt, tagResult, tagsOf, valueText } from "../src/tags";
+import { incidentResult, rowsOf } from "../src/incidents";
+import { blockedNow, driftResult, laneNotes, lanesOf } from "../src/drift";
+import { peersOf, requestAt, trafficResult, undeclared } from "../src/traffic";
 import { SCENES, addressOf, isScene, sceneIn } from "../src/scenes";
 import { type Command, type Mode, Replay, STEP, type State, apply, emptyState, parseEvents } from "../src/replay";
 import { Store, carriageAt, clearSkids, spotOf, storeRows } from "../src/store";
@@ -101,7 +102,7 @@ describe("the headline", () => {
   const good = () => report(undefined, "republished.json");
 
   it("claims a full match only when every judged prim was drawn", () => {
-    expect(headline(good(), view(good()), 0)).toEqual(["match", "모든 설비가 승인된 내용과 일치합니다"]);
+    expect(headline(good(), view(good()), 0)).toEqual(["match", "비교한 설비가 모두 승인된 내용과 일치합니다"]);
     const [mark, title] = headline(good(), view(good()), 1);
     expect(mark).toBe("unknown");
     expect(title).toContain("표시 미완료");
@@ -301,7 +302,7 @@ describe("the replay", () => {
   it("leads every marked car to its line in the record and to a visit", () => {
     for (const { id, cars } of rowsOf(replay.all)) {
       for (const car of cars.filter((c) => c.status === "affected-candidate")) {
-        const line = JSON.parse(read(`replay/sources/${car.origin.file}`).split("\n")[car.origin.line - 1]!) as { key: object; value: { body: { status: string } } };
+        const line = JSON.parse(read(`replay/sources/${car.rulings.at(-1)!.origin.file}`).split("\n")[car.rulings.at(-1)!.origin.line - 1]!) as { key: object; value: { body: { status: string } } };
         expect(line.key).toMatchObject({ incidentId: id, unitId: car.unit });
         expect(line.value.body.status).toBe(car.status);
         expect(car.visit).toMatchObject({ unit: car.unit, station: "synthetic-site:line2:station1" });
@@ -382,6 +383,49 @@ describe("the three commands", () => {
   });
 });
 
+describe("the panel", () => {
+  const read = (name: string) => new Replay(parseEvents(readFileSync(new URL(`../public/replay/${name}.jsonl`, import.meta.url), "utf-8")));
+
+  it("tells two refused commands and an applied one, each with the line it is written in", () => {
+    const { all } = read("command");
+    const rows = commandHappenings(all);
+    expect(wholeRecord(all)).toBe("기록 전체: 막힘 2건, 적용 1건");
+    expect(rows.filter((r) => r.key.length > 20).map((r) => [r.title, r.state, r.tone, r.text])).toEqual([
+      ["TP-17 선택 요청", "적용됨", "pass", ""], ["TP-10 선택 요청", "막힘", "stop", "작업지시와 다른 프로그램"], ["TP-17 선택 요청", "막힘", "stop", "작업지시 없음"]]);
+    for (const row of rows) expect(Object.fromEntries(row.proof)["원본"]).toMatch(/^(commands|permits)\.jsonl \d+번째 줄$/);
+  });
+
+  it("puts what was asked, permitted and read side by side at the second refusal", () => {
+    const replay = read("command");
+    const second = [...replay.all.commands.values()][1]!;
+    const { title, tone, facts } = commandResult(replay.at(second.answers[0]!.at, "observed").state);
+    expect([title, tone]).toEqual(["TP-10 선택이 막혔습니다", "stop"]);
+    expect(facts!.map((f) => [f.term, f.value])).toEqual([["요청한 것", "TP-10"], ["허가받은 것", "TP-17"], ["설비에서 읽은 것", "TP-10"]]);
+  });
+
+  it("counts the cars that may be affected, and keeps every verdict on the way there", () => {
+    const { all } = read("line2");
+    const rows = rowsOf(all);
+    const two = rows.find((r) => r.id === "inc-2")!;
+    expect(incidentResult(two).title).toBe("차량 2대가 영향 후보입니다");
+    expect(two.cars.find((c) => c.unit.endsWith("007"))!.rulings.map((r) => r.status)).toEqual(
+      ["insufficient-evidence", "insufficient-evidence", "affected-candidate", "not-affected-within-scope"]);
+    expect(incidentResult(rowsOf(read("plant").all).find((r) => r.id === "robot1")!).title).toBe("차량 3대가 영향 후보입니다");
+  });
+
+  it("tells the undeclared requests and the lane that differs", () => {
+    expect(trafficResult(read("traffic").all).title).toBe("선언에 없는 요청 3건을 찾았습니다");
+    const drift = read("drift");
+    const found = drift.all.twin.answers.find((a) => a.findings.length)!;
+    expect(driftResult(drift.at(found.at, "observed").state)).toMatchObject({ tone: "stop", title: "pbs-lane3의 상태가 트윈과 다릅니다" });
+    expect(driftResult(drift.all)).toMatchObject({ tone: "pass", title: "보관 레인 4개가 트윈이 아는 상태와 같습니다" });
+  });
+
+  it("names the changed limit and the equipment made for the old one", () => {
+    expect(definitionResult(JSON.parse(text("revised-change.json"))).title).toBe("토크 상한이 바뀌어 설비 1대가 옛 정의에 맞춰져 있습니다");
+  });
+});
+
 describe("the history of a tag", () => {
   const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf-8");
   const events = parseEvents(read("public/replay/history.jsonl"));
@@ -431,9 +475,19 @@ describe("the history of a tag", () => {
   });
 
   it("draws the change at the tool, without a way through the boundary, and goes back to the command before it", () => {
-    expect(eventAt(at(alone.at), alone.at)).toEqual({ along: 1, mark: "unrecorded", text: "TP-17 → TP-10: 원장에 없음" });
+    expect(eventAt(at(alone.at), alone.at)).toEqual({ along: 1, mark: "sent", text: "TP-17 → TP-10" });
+    expect(eventAt(replay.at(alone.at, "hindsight").state, alone.at)).toEqual({ along: 1, mark: "unrecorded", text: "TP-17 → TP-10: 원장에 없음" });
     expect(eventAt(at(alone.at - 1), alone.at - 1)).toMatchObject({ along: 1, mark: "applied" });
     expect(eventAt(at(refused.at), refused.at)!.mark).toBe("denied");
+  });
+
+  it("shows the change when it was read, and what Bifrost made of it only with hindsight", () => {
+    const state = (t: number) => (entriesOf(tag("SelectedJoiningProcessId", t))[0]!);
+    expect(events.filter((e) => e.kind === "tag.judged").every((e) => e.known > alone.at)).toBe(true);
+    expect(state(alone.at)).toMatchObject({ title: "TP-17 → TP-10", state: "판정 전" });
+    expect(tagResult(at(alone.at))).toMatchObject({ by: "당시 관측", tone: "unknown", title: "값이 바뀌었습니다: TP-17 → TP-10" });
+    expect(tagResult(replay.at(alone.at, "hindsight").state)).toMatchObject({ tone: "affected", title: "원장에 없는 변경: TP-17 → TP-10" });
+    expect(tagResult(replay.at(alone.at - 1, "hindsight").state).title).toBe("TP-17 선택이 적용됐습니다");
   });
 
   it("says why a change is not decided", () => {
@@ -721,6 +775,15 @@ describe("requests that nobody declared", () => {
     expect(peersOf(at(13.9)).every((p) => p.declared)).toBe(true);
   });
 
+  it("lets the requests grow with the clock, also with hindsight, and draws the undeclared one of two at once", () => {
+    const seen = replay.all.traffic.seen;
+    const last = seen.findLast((s) => !s.declared)!;
+    const { state } = replay.at(last.at, "hindsight");
+    expect(state.traffic.seen.length).toBeLessThan(seen.length);
+    expect(undeclared(state)).toHaveLength(3);
+    expect(requestAt(state, last.at)!.mark).toBe("unrecorded");
+  });
+
   it("leads only the edge through the write boundary", () => {
     const flight = (seconds: number) => requestAt(at(seconds), replay.from + 1000 * seconds)!;
     expect(requestAt(at(0.5), replay.from + 500)).toBeNull();
@@ -747,7 +810,7 @@ describe("a lane that the twin did not expect to be blocked", () => {
   });
 
   it("does not call a store that cannot be read the same", () => {
-    const state = { ...emptyState(), twin: { ...at(replay.from).twin, answers: [{ available: false, blocked: [], findings: [], at: 0 }] } };
+    const state = { ...emptyState(), twin: { ...at(replay.from).twin, answers: [{ available: false, blocked: [], findings: [], at: 0, origin: { file: "", line: 0 } }] } };
     expect(lanesOf(state).map((l) => l.read)).toEqual(Array(4).fill("읽지 못함"));
   });
 });

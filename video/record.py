@@ -29,7 +29,7 @@ CLOCK = """(() => {
   window.tick = (ms) => { now += ms; const due = queue; queue = new Map(); for (const f of due.values()) f(now); };
 })()"""
 STYLE = """
-aside > :is(header, #open, #scene, #verdict, #equipment, #detail, footer), #stops, #replay { display: none !important; }
+aside > :is(header, #scene, #binding, #about), #stops, #replay { display: none !important; }
 #caption { position: absolute; left: 32px; right: 32px; bottom: 28px; z-index: 2000; padding: 16px 22px; background: #1d2529; color: #fff;
   font-size: 25px; line-height: 1.4; font-weight: 600; word-break: keep-all; }
 #caption small { display: block; margin-top: 4px; font-size: 16px; font-weight: 400; color: #c9d1d5; }
@@ -77,6 +77,8 @@ def frames(url: str, scene: str, folder: Path, wanted: list[int]) -> None:
         page.wait_for_timeout(2000)
         page.add_style_tag(content=STYLE)
         page.evaluate("const c = document.createElement('div'); c.id = 'caption'; document.getElementById('stage').append(c); for (let i = 0; i < 60; i++) tick(33)")
+        # A scene opens at its main event. The video starts from the beginning of the record.
+        page.evaluate("const s = document.querySelector('#replay input'); if (s && !document.getElementById('replay').hidden) { s.value = s.min; s.dispatchEvent(new Event('input')); }")
         waiting = list(steps)
         for n in range(max(wanted) + 1):
             while waiting and waiting[0]["second"] <= n / FPS:

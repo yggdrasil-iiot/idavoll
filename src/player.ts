@@ -2,8 +2,8 @@
 
 import { type CarAt, type Mode, type Replay, STEP, type State, shortName } from "./replay";
 
-/** modes: whether the reader chooses what to know. Without that choice it is mode, or only what had arrived. note: said in place of the usual text. */
-export interface PlayerOptions { start: number; speed: number; modes: boolean; mode?: Mode; note?: string }
+/** modes: whether the reader chooses what to know. Without that choice it is mode, or only what had arrived. note: said in place of the usual text. events: the moments that the reader can step through. */
+export interface PlayerOptions { start: number; speed: number; modes: boolean; mode?: Mode; note?: string; events?: number[] }
 export const clock = (ms: number): string => new Date(ms).toLocaleTimeString("ko-KR", { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
 export interface Moment { time: number; mode: Mode; state: State; cars: CarAt[]; version: string }
@@ -21,11 +21,17 @@ export class Player {
   private output = document.createElement("output");
   private note = document.createElement("p");
   private modes = document.createElement("div");
+  private known = document.createElement("span");
+  private next = document.createElement("button");
+  private said: { time: number; text: string } | null = null;
 
   constructor(host: HTMLElement, private replay: Replay, private options: PlayerOptions, private onMoment: (moment: Moment) => void) {
     this.time = options.start;
     this.mode = options.mode ?? (options.modes ? "hindsight" : "observed");
     this.modes.hidden = !options.modes;
+    this.known.hidden = options.modes;
+    this.known.className = "known";
+    this.known.textContent = MODES[this.mode];
     this.button.type = "button";
     this.button.className = "play";
     Object.assign(this.slider, { type: "range", min: String(replay.from), max: String(replay.to), step: String(STEP) });
@@ -45,9 +51,26 @@ export class Player {
     }
     this.button.addEventListener("click", () => (this.playing ? this.pause() : this.play()));
     this.slider.addEventListener("input", () => this.show(+this.slider.value));
-    host.replaceChildren(this.button, this.track, this.output, this.modes, this.note);
+    const again = Object.assign(document.createElement("button"), { type: "button", className: "again", textContent: "처음부터 재생" });
+    again.addEventListener("click", () => { this.show(this.replay.from); this.play(); });
+    Object.assign(this.next, { type: "button", className: "next", textContent: "다음 사건" });
+    this.next.addEventListener("click", () => { this.pause(); this.show(this.following()!); });
+    const jumps = document.createElement("div");
+    jumps.className = "jumps";
+    jumps.append(again, ...(options.events?.length ? [this.next] : []));
+    host.replaceChildren(this.button, this.track, this.output, this.modes, this.known, jumps, this.note);
     this.pause();
     this.show(options.start);
+  }
+
+  private following(): number | undefined {
+    return this.options.events?.filter((t) => t > this.time).sort((a, b) => a - b)[0];
+  }
+
+  /** Says something in place of the note for as long as the clock stands still. */
+  tell(text: string): void {
+    this.said = { time: this.time, text };
+    this.refresh();
   }
 
   show(time: number, mode = this.mode): void {
@@ -62,6 +85,9 @@ export class Player {
     const known = mode === "hindsight" ? "모든 기록이 도착한 뒤의 판정입니다." : "이 시각까지 도착한 기록만 보여 줍니다.";
     const place = between.length ? `스테이션 사이의 위치는 추정입니다(${between.join(", ")}).` : moment.cars.length ? "" : "이 시각에는 스테이션에 있는 차량 기록이 없습니다.";
     this.note.textContent = `합성 기록 ${this.options.speed === 1 ? "실제 속도" : `${this.options.speed}배속`}. ${this.options.note ?? `${known} ${place}`}`;
+    if (this.said?.time !== this.time) this.said = null;
+    if (this.said) this.note.textContent = this.said.text;
+    this.next.disabled = this.following() === undefined;
     this.onMoment(moment);
   }
 
@@ -94,6 +120,7 @@ export class Player {
   }
 
   play(): void {
+    if (this.playing) return;
     if (this.time >= this.replay.to) this.show(this.replay.from);
     this.playing = true;
     this.last = performance.now();

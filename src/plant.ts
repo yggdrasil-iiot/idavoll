@@ -1,6 +1,7 @@
 // The whole plant: where each car was worked on, from the pressing of its panels to the last station. Everything here is
 // read from the record. Between two processes the record says nothing, so nothing is drawn there.
 
+import { type Result, node } from "./panel";
 import { type Run, type State, type Work, carsAt, lastPart, shortName } from "./replay";
 
 export type RoomId = "press-shop" | "body-shop" | "paint-shop" | "hall";
@@ -104,7 +105,17 @@ export function cellsOf(journey: Journey, time: number): Cell[] {
   });
 }
 
-const node = (tag: string, text = "", className = "") => Object.assign(document.createElement(tag), { textContent: text, className });
+/** What is going on now, in the whole plant. */
+export function plantResult(all: Journey[], time: number): Result {
+  const now = all.flatMap((j) => cellsOf(j, time).filter((c) => c.when === "now").map((c) => c.process));
+  const busy = PROCESSES.flatMap(({ id, name }) => { const n = now.filter((p) => p === id).length; return n ? [`${name} ${n}대`] : []; });
+  const done = all.filter((j) => j.stays.at(-1)!.to <= time).length;
+  return {
+    subject: PROCESSES.map((p) => p.name).join(", "), by: "사후 분석", tone: "plain", title: `차량 ${all.length}대가 공정 다섯 개를 지납니다`,
+    facts: [{ term: "지금 공정 안", value: busy.join(", ") || "없음" }, { term: "조립을 마침", value: `${done}대` }],
+  };
+}
+
 const WHEN: Record<When, string> = { before: "아직", now: "지금", done: "지남" };
 
 export interface StripActions { go: (process: ProcessId) => void; see: (unit: string, process: ProcessId) => void; follow: (unit: string | null) => void }
@@ -152,7 +163,7 @@ export function drawStrip(host: HTMLElement, all: Journey[], time: number, room:
   }));
   // The table is built again when something changed; the button in use keeps the keyboard.
   const focused = (document.activeElement as HTMLElement | null)?.dataset?.key;
-  host.replaceChildren(node("h2", "전 공정"),
+  host.replaceChildren(node("h3", "차량마다 지나온 공정"),
     node("p", "차량을 고르면 재생 중에 그 차량을 따라 구역을 옮깁니다. 구역과 구역 사이의 이동은 기록에 없어 건너뜁니다.", "quiet"), table);
   if (focused) host.querySelector<HTMLElement>(`[data-key="${CSS.escape(focused)}"]`)?.focus();
 }

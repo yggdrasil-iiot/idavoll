@@ -1,6 +1,6 @@
 // What changed between two approved definitions, as replay/definition.py read it from the releases.
 
-const node = (tag: string, text = "", className = "") => Object.assign(document.createElement(tag), { textContent: text, className });
+import { type Result, node, redraw } from "./panel";
 
 export interface Change {
   sceneSha256: string;
@@ -33,11 +33,24 @@ function bars(versions: string[], ranges: { low: string; high: string }[], unit:
   return list;
 }
 
-export function drawDefinition(host: HTMLElement, { releases, changed }: Change): void {
-  host.replaceChildren(node("h2", "바뀐 정의"), ...changed.flatMap((c) => [
-    node("p", `${c.definition} ${c.versions.join(" → ")}`),
-    ...c.changes.map((d) => node("p", `${nameOf(MEMBER, d.member)} ${nameOf(FIELD, d.field)}: ${d.before ?? "없음"} → ${d.after ?? "없음"} ${d.unit ?? ""}`, "finding")),
-    ...Object.entries(c.ranges).map(([member, ranges]) => bars(c.versions, ranges, c.changes.find((d) => d.member === member)?.unit ?? "")),
-    node("p", `이 정의를 쓰는 설비: ${c.equipment}`),
-  ]), node("p", `${releases.map((r) => `${r.id} ${r.version}`).join("과 ")}에서 읽은 값입니다. 측정한 토크가 아니라 정의에 적힌 범위입니다.`, "quiet"));
+const PARTICLE: Record<string, string> = { "range.high": "이", "range.low": "이" };
+
+export function definitionResult({ releases, changed }: Change): Result {
+  const [c] = changed;
+  const [d] = c!.changes;
+  const what = `${nameOf(MEMBER, d!.member)} ${nameOf(FIELD, d!.field)}${PARTICLE[d!.field] ?? " 값이"}`;
+  return {
+    subject: `${c!.definition} ${c!.versions.join(" → ")}`, by: "Bifrost 릴리스", tone: "stop", title: `${what} 바뀌어 설비 ${changed.length}대가 옛 정의에 맞춰져 있습니다`,
+    facts: [
+      { term: "바뀐 값", value: `${d!.before ?? "없음"} → ${d!.after ?? "없음"} ${d!.unit ?? ""}`, note: `${nameOf(MEMBER, d!.member)} ${nameOf(FIELD, d!.field)}` },
+      { term: "옛 정의에 맞춰진 설비", value: changed.map((x) => x.equipment).join(", "), tone: "stop" },
+      { term: "비교한 릴리스", value: releases.map((r) => r.version).join(" → "), note: releases.at(-1)!.id },
+    ],
+  };
+}
+
+export function drawDefinition(host: HTMLElement, { changed }: Change): void {
+  redraw(host, node("h3", "정의에 적힌 범위"), ...changed.flatMap((c) =>
+    Object.entries(c.ranges).map(([member, ranges]) => bars(c.versions, ranges, c.changes.find((d) => d.member === member)?.unit ?? ""))),
+  node("p", "두 릴리스에서 읽은 값입니다. 측정한 토크가 아닙니다.", "quiet"));
 }

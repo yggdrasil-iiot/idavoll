@@ -1,6 +1,6 @@
 // What the twin expects of the body store against what it read. The differences are the ones the twin reported.
 
-import { clock } from "./player";
+import { type Happening, type Result, happenings, node, redraw } from "./panel";
 import { type Difference, type State, lastPart } from "./replay";
 
 const KIND: Record<string, string> = { UNEXPECTED_BLOCK: "예상 못 한 차단", CAPACITY_CHANGED: "용량이 바뀜" };
@@ -28,24 +28,43 @@ export function laneNotes(state: State): Map<string, string> {
   return notes;
 }
 
-const node = (tag: string, text = "", className = "") => Object.assign(document.createElement(tag), { textContent: text, className });
+export function driftResult(state: State): Result {
+  const lanes = lanesOf(state);
+  const last = state.twin.answers.at(-1);
+  const about = { subject: "도장 차체 보관장", by: "resequence-twin-lab 보고" };
+  if (!last) return { ...about, by: "", tone: "plain", title: "트윈이 아직 보관장을 비교하지 않았습니다" };
+  if (!last.available) return { ...about, tone: "unknown", title: "트윈이 제어기를 읽지 못해 비교하지 못했습니다" };
+  const found = lanes.find((l) => l.difference);
+  if (!found) return { ...about, tone: "pass", title: `보관 레인 ${lanes.length}개가 트윈이 아는 상태와 같습니다` };
+  const { kind, action } = found.difference!;
+  return {
+    ...about, tone: "stop", title: `${lastPart(found.id)}의 상태가 트윈과 다릅니다`, text: `${KIND[kind] ?? kind}입니다.`,
+    facts: [
+      { term: "트윈이 아는 상태", value: found.expected, note: "처음 읽은 값" }, { term: "제어기에서 읽은 상태", value: found.read, tone: "stop" },
+      { term: "트윈의 제안", value: ACTION[action] ?? action, note: "판단은 사람" },
+    ],
+  };
+}
 
-export function drawDrift(host: HTMLElement, state: State): void {
-  const rows = lanesOf(state);
+/** The answers in which something changed, the latest first. */
+function answers(state: State): Happening[] {
+  return state.twin.answers.map((a): Happening => ({
+    key: String(a.at), at: a.at, title: a.findings.length ? a.findings.map((f) => `${lastPart(f.equipment)} ${KIND[f.kind] ?? f.kind}`).join(", ") : "다른 점 없음",
+    state: !a.available ? "읽지 못함" : a.findings.length ? "다름" : "같음", tone: !a.available ? "unknown" : a.findings.length ? "stop" : "pass",
+    proof: [["보고", "resequence-twin-lab 트윈"], ["원본", `${a.origin.file} ${a.origin.line}번째 줄`]],
+  })).reverse();
+}
+
+export function drawDrift(host: HTMLElement, state: State, opened: string | null, toggle: (key: string) => void): void {
   const table = node("table");
   const head = node("tr");
   head.append(...["레인", "트윈이 아는 상태", "제어기에서 읽은 상태"].map((t) => node("th", t)));
-  table.append(head, ...rows.map((row) => {
+  table.append(head, ...lanesOf(state).map((row) => {
     const line = node("tr");
     line.toggleAttribute("data-differs", row.difference !== null);
     line.append(node("td", lastPart(row.id)), node("td", row.expected), node("td", row.read));
     return line;
   }));
-  const last = state.twin.answers.at(-1);
-  const found = rows.flatMap(({ id, difference: d }) => d ? [
-    node("p", `${lastPart(id)}: ${KIND[d.kind] ?? d.kind}`, "finding"), node("p", `${clock(last!.at)} 트윈이 보고. ${ACTION[d.action] ?? d.action}`, "quiet"),
-  ] : []);
-  host.replaceChildren(node("h2", "보관 레인"), table, node("h2", "트윈의 보고"),
-    ...(!last?.available ? [node("p", "트윈이 제어기를 읽지 못해 비교하지 못했습니다.", "quiet")] : found.length ? found : [node("p", "다른 점이 없습니다.", "quiet")]),
-    node("p", "트윈이 아는 상태는 처음 읽은 값입니다. 트윈은 제안만 하고 보관장을 바꾸지 않습니다. 보관장 제어기는 합성 서버가 대신했습니다.", "quiet"));
+  redraw(host, node("h3", "보관 레인"), table, ...happenings("트윈의 보고", answers(state), opened, toggle, "이 시각까지 보고가 없습니다."),
+    node("p", "트윈은 제안만 하고 보관장을 바꾸지 않습니다. 보관장 제어기는 합성 서버가 대신했습니다.", "quiet"));
 }
