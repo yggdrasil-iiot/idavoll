@@ -99,6 +99,6 @@ def test_the_run_is_known_only_after_its_verdicts():
     assert {e["data"]["runId"] for e in of("verdict.recorded")} == {run["subject"]}
     # What Bifrost says of the changes comes last of all.
     assert all(e["knownat"] <= run["knownat"] for e in EVENTS if not e["type"].endswith(".tag.judged.v1"))
-    assert len(run["data"]["definitions"]) == 5
+    assert len(run["data"]["definitions"]) == 6
     captured = {k: v for k, v in run["data"]["captured"]["messages"].items()}
     assert captured["mfg.occupancy"] == len(lines(SOURCES / VISITS)) and captured["quality.incidents"] == len(lines(SOURCES / INCIDENTS))

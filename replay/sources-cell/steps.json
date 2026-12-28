@@ -1,17 +1,28 @@
 {
-  "begun": "2026-12-28T04:35:32.968Z",
-  "refusedSent": "2026-12-28T04:35:51.778Z",
-  "refusedCmdId": "5baa738b-3b55-4a4c-9b6d-f0980f043386",
-  "mismatchedSent": "2026-12-28T04:35:57.923Z",
-  "mismatchedCmdId": "9c664d2b-6c4d-45ea-94c1-4eb11876f87c",
-  "orderedSent": "2026-12-28T04:36:03.522Z",
-  "orderedCmdId": "39932110-4e7b-4453-a894-d1efd3c9452f",
+  "begun": "2026-12-28T08:20:25.879Z",
+  "refusedSent": "2026-12-28T08:20:46.481Z",
+  "refusedCmdId": "bdf86b92-14d2-45ae-81f7-8e646da290eb",
+  "mismatchedSent": "2026-12-28T08:20:52.565Z",
+  "mismatchedCmdId": "4de47c60-54cc-467e-ba4d-71ae32feae9e",
+  "orderedSent": "2026-12-28T08:20:59.222Z",
+  "orderedCmdId": "8fea7469-28d5-4078-b5f5-7f5b7f952691",
+  "liveAtFirstDeparture": {
+    "capture/mfg.occupancy/0.jsonl": 2,
+    "history/history.jsonl": 14,
+    "history-torque/history.jsonl": 166,
+    "joining/results.jsonl": 9,
+    "ledger/commands/Bifrost-Line2/joining-edge-cmd/2026-12-28.jsonl": 4,
+    "samples/joining.messages.jsonl": 78,
+    "samples-torque/tool.jsonl": 277,
+    "sindri/genealogy.jsonl": 5,
+    "sindri/permits.jsonl": 1
+  },
   "panel": {
-    "before": "2026-12-28T04:37:11.007818218Z",
-    "after": "2026-12-28T04:37:11.012983840Z",
+    "before": "2026-12-28T08:22:05.600887702Z",
+    "after": "2026-12-28T08:22:05.603983041Z",
     "process": "TP-10"
   },
-  "driven": "2026-12-28T04:38:13.167Z",
-  "captured": "2026-12-28T04:39:04.445Z",
-  "ended": "2026-12-28T04:40:01.288Z"
+  "driven": "2026-12-28T08:23:07.854Z",
+  "captured": "2026-12-28T08:24:03.528Z",
+  "ended": "2026-12-28T08:24:42.020Z"
 }

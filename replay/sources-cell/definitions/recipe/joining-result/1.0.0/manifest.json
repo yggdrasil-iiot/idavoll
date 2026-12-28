@@ -1,0 +1,9 @@
+{
+  "kind" : "recipe-setpoints",
+  "ref" : "joining-result",
+  "version" : "1.0.0",
+  "defRef" : "80819d66495a5d60f550b46ae21f8b776ec3d7c7",
+  "contentSha256" : "4e1f2d037f93b4d5dff29235cc1ad7311f2d78afec826e915655e9d539877062",
+  "sourcePath" : "joining-result.json",
+  "publishedAt" : 1798446007527
+}

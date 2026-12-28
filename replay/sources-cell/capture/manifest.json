@@ -5,7 +5,7 @@
   "source": {
     "scenario": "e25",
     "scenarioSha256": "8239a5916bdffaf3d3181e3a34acd78eb623c069a3c4849d2d7aa062244ddeae",
-    "driveLogSha256": "db9dd15158de9ae69e7820be939d072cefe49ddec1ab1a2561314793014ab06a",
+    "driveLogSha256": "129af74ca02b295df206d21bcda2c1662ff80e0babdace8fd505f89bc83489d9",
     "stream": "line2-quality",
     "muninnPeriodMs": 250,
     "injections": [],
@@ -17,16 +17,16 @@
       "terminalOffsets": {
         "ot.messages": {
           "0": 0,
-          "1": 1701,
-          "2": 849,
+          "1": 1716,
+          "2": 872,
           "3": 0,
-          "4": 856,
-          "5": 851
+          "4": 862,
+          "5": 859
         },
         "ot.sessions": {
           "0": 0,
           "1": 2,
-          "2": 1,
+          "2": 2,
           "3": 0,
           "4": 1,
           "5": 1
@@ -90,30 +90,38 @@
       "templateRef": "station-model",
       "version": "1.0.0",
       "sha256": "4d40df048267814f409ff93e16cb838cb0e5be710fbde83a39001f96c39efbac"
+    },
+    "synthetic-site:line2:station1:nutrunner1-joining": {
+      "templateRef": "joining-result",
+      "version": "1.0.0",
+      "sha256": "4e1f2d037f93b4d5dff29235cc1ad7311f2d78afec826e915655e9d539877062"
     }
   },
-  "T0": 1798432537799,
+  "joiningDefinitions": {
+    "synthetic-site:line2:station1:nutrunner1-joining": "{\"templateRef\": \"joining-result\", \"version\": \"1.0.0\", \"members\": [{\"name\": \"ResultId\", \"type\": \"String\", \"semanticId\": \"urn:bifrost:sem:JoiningResult/ResultId\", \"range\": null}, {\"name\": \"SequenceNumber\", \"type\": \"String\", \"semanticId\": \"urn:bifrost:sem:JoiningResult/SequenceNumber\", \"range\": null}, {\"name\": \"IsPartial\", \"type\": \"Boolean\", \"semanticId\": \"urn:bifrost:sem:JoiningResult/IsPartial\", \"range\": null}, {\"name\": \"IsSimulated\", \"type\": \"Boolean\", \"semanticId\": \"urn:bifrost:sem:JoiningResult/IsSimulated\", \"range\": null}, {\"name\": \"ResultEvaluation\", \"type\": \"Int32\", \"semanticId\": \"urn:bifrost:sem:JoiningResult/ResultEvaluation\", \"range\": null}, {\"name\": \"VehicleId\", \"type\": \"String\", \"semanticId\": \"urn:bifrost:sem:JoiningResult/VehicleId\", \"range\": null}, {\"name\": \"JointId\", \"type\": \"String\", \"semanticId\": \"urn:bifrost:sem:JoiningResult/JointId\", \"range\": null}, {\"name\": \"ProgramId\", \"type\": \"String\", \"semanticId\": \"urn:bifrost:sem:JoiningResult/ProgramId\", \"range\": null}, {\"name\": \"ToolId\", \"type\": \"String\", \"semanticId\": \"urn:bifrost:sem:JoiningResult/ToolId\", \"range\": null}, {\"name\": \"Torque\", \"type\": \"Double\", \"semanticId\": \"urn:bifrost:sem:JoiningResult/Torque\", \"range\": null}, {\"name\": \"TorqueLow\", \"type\": \"Double\", \"semanticId\": \"urn:bifrost:sem:JoiningResult/TorqueLow\", \"range\": null}, {\"name\": \"TorqueHigh\", \"type\": \"Double\", \"semanticId\": \"urn:bifrost:sem:JoiningResult/TorqueHigh\", \"range\": null}], \"params\": [], \"conformsTo\": null}"
+  },
+  "T0": 1798446032461,
   "scanMs": 500,
   "evidenceRange": {
     "synthetic-site:line2:station1": {
-      "from": 1798432530299,
-      "to": 1798432743799
+      "from": 1798446022961,
+      "to": 1798446238462
     },
     "synthetic-site:line2:station1:nutrunner1": {
-      "from": 1798432530801,
-      "to": 1798432743799
+      "from": 1798446023461,
+      "to": 1798446238462
     },
     "synthetic-site:line2:station1:nutrunner2": {
-      "from": 1798432531299,
-      "to": 1798432743799
+      "from": 1798446023961,
+      "to": 1798446238462
     },
     "synthetic-site:line2:station2": {
-      "from": 1798432531799,
-      "to": 1798432743799
+      "from": 1798446024461,
+      "to": 1798446238462
     },
     "synthetic-site:line2:station3": {
-      "from": 1798432532799,
-      "to": 1798432743799
+      "from": 1798446024961,
+      "to": 1798446238462
     }
   },
   "batches": [
@@ -121,14 +129,14 @@
       "cutId": 1,
       "throughOffsets": {
         "ot.messages": {
-          "1": 484,
-          "2": 240,
-          "4": 247,
-          "5": 243
+          "1": 483,
+          "2": 249,
+          "4": 245,
+          "5": 241
         },
         "ot.sessions": {
           "1": 1,
-          "2": 0,
+          "2": 1,
           "4": 0,
           "5": 0
         },
@@ -152,14 +160,14 @@
       "cutId": 2,
       "throughOffsets": {
         "ot.messages": {
-          "1": 892,
-          "2": 445,
-          "4": 451,
-          "5": 447
+          "1": 908,
+          "2": 463,
+          "4": 458,
+          "5": 454
         },
         "ot.sessions": {
           "1": 1,
-          "2": 0,
+          "2": 1,
           "4": 0,
           "5": 0
         },
@@ -183,14 +191,14 @@
       "cutId": 3,
       "throughOffsets": {
         "ot.messages": {
-          "1": 892,
-          "2": 445,
-          "4": 452,
-          "5": 447
+          "1": 909,
+          "2": 463,
+          "4": 458,
+          "5": 454
         },
         "ot.sessions": {
           "1": 1,
-          "2": 0,
+          "2": 1,
           "4": 0,
           "5": 0
         },
@@ -214,14 +222,14 @@
       "cutId": 4,
       "throughOffsets": {
         "ot.messages": {
-          "1": 964,
-          "2": 480,
-          "4": 487,
-          "5": 483
+          "1": 963,
+          "2": 491,
+          "4": 485,
+          "5": 481
         },
         "ot.sessions": {
           "1": 1,
-          "2": 0,
+          "2": 1,
           "4": 0,
           "5": 0
         },
@@ -245,14 +253,14 @@
       "cutId": 5,
       "throughOffsets": {
         "ot.messages": {
-          "1": 1132,
-          "2": 565,
-          "4": 571,
-          "5": 567
+          "1": 1148,
+          "2": 586,
+          "4": 578,
+          "5": 574
         },
         "ot.sessions": {
           "1": 1,
-          "2": 0,
+          "2": 1,
           "4": 0,
           "5": 0
         },
@@ -276,14 +284,14 @@
       "cutId": 6,
       "throughOffsets": {
         "ot.messages": {
-          "1": 1132,
-          "2": 565,
-          "4": 572,
-          "5": 567
+          "1": 1149,
+          "2": 586,
+          "4": 578,
+          "5": 574
         },
         "ot.sessions": {
           "1": 1,
-          "2": 0,
+          "2": 1,
           "4": 0,
           "5": 0
         },
@@ -307,14 +315,14 @@
       "cutId": 7,
       "throughOffsets": {
         "ot.messages": {
-          "1": 1412,
-          "2": 705,
-          "4": 711,
-          "5": 707
+          "1": 1428,
+          "2": 727,
+          "4": 718,
+          "5": 714
         },
         "ot.sessions": {
           "1": 1,
-          "2": 0,
+          "2": 1,
           "4": 0,
           "5": 0
         },
@@ -338,14 +346,14 @@
       "cutId": 8,
       "throughOffsets": {
         "ot.messages": {
-          "1": 1412,
-          "2": 705,
-          "4": 712,
-          "5": 707
+          "1": 1429,
+          "2": 727,
+          "4": 718,
+          "5": 714
         },
         "ot.sessions": {
           "1": 1,
-          "2": 0,
+          "2": 1,
           "4": 0,
           "5": 0
         },
@@ -369,14 +377,14 @@
       "cutId": 9,
       "throughOffsets": {
         "ot.messages": {
-          "1": 1444,
-          "2": 720,
-          "4": 727,
-          "5": 723
+          "1": 1443,
+          "2": 734,
+          "4": 725,
+          "5": 721
         },
         "ot.sessions": {
           "1": 1,
-          "2": 0,
+          "2": 1,
           "4": 0,
           "5": 0
         },
@@ -400,14 +408,14 @@
       "cutId": 10,
       "throughOffsets": {
         "ot.messages": {
-          "1": 1452,
-          "2": 725,
-          "4": 731,
-          "5": 727
+          "1": 1468,
+          "2": 747,
+          "4": 738,
+          "5": 734
         },
         "ot.sessions": {
           "1": 1,
-          "2": 0,
+          "2": 1,
           "4": 0,
           "5": 0
         },
@@ -431,14 +439,14 @@
       "cutId": 11,
       "throughOffsets": {
         "ot.messages": {
-          "1": 1452,
-          "2": 725,
-          "4": 732,
-          "5": 727
+          "1": 1469,
+          "2": 747,
+          "4": 738,
+          "5": 734
         },
         "ot.sessions": {
           "1": 1,
-          "2": 0,
+          "2": 1,
           "4": 0,
           "5": 0
         },
@@ -462,14 +470,14 @@
       "cutId": 12,
       "throughOffsets": {
         "ot.messages": {
-          "1": 1700,
-          "2": 848,
-          "4": 855,
-          "5": 850
+          "1": 1715,
+          "2": 871,
+          "4": 861,
+          "5": 858
         },
         "ot.sessions": {
           "1": 1,
-          "2": 0,
+          "2": 1,
           "4": 0,
           "5": 0
         },
@@ -494,50 +502,50 @@
     {
       "kind": "visit-settlement",
       "ref": "V1",
-      "at": 1798432637799,
+      "at": 1798446132464,
       "cutA": 2,
       "cutB": 3
     },
     {
       "kind": "visit-settlement",
       "ref": "V2",
-      "at": 1798432667799,
+      "at": 1798446162461,
       "cutA": 5,
       "cutB": 6
     },
     {
       "kind": "visit-settlement",
       "ref": "V3",
-      "at": 1798432702799,
+      "at": 1798446197462,
       "cutA": 7,
       "cutB": 8
     },
     {
       "kind": "incident-settlement",
       "ref": "inc-tool-check",
-      "at": 1798432707799,
+      "at": 1798446202463,
       "cutA": 10,
       "cutB": 11
     }
   ],
-  "settleTargetW": 1798432707799,
+  "settleTargetW": 1798446202463,
   "tailMs": 46000,
   "digests": {
-    "expected-samples/0000.json": "b6f298b648b1a76e7b6d21760c18e72b6b588009df3978f7922f16099343d812",
-    "expected.json": "8a1081563700f3649983a33127e0bbaa05e512794f7451228f719349e715a4a7",
-    "mfg.occupancy/0.jsonl": "7d4ef16bc4085d4e14583845b28213a29aa01311bcb76a96b6f34d494e8f077b",
+    "expected-samples/0000.json": "6d7358a041223b836866673f08f2f87a65680264024c89b904a63950a6ada28c",
+    "expected.json": "5e2aadaa73601c634eb558a2b45f77f46c5767f35a489cd5f4c889d33f6c13ff",
+    "mfg.occupancy/0.jsonl": "7bbe8bcb3a3f0d4d6537a655ff90ecf9c8b77575fbe0ce39e6d16845f0169b2b",
     "mfg.occupancy/1.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "mfg.occupancy/2.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "ot.messages/1.jsonl": "525d27bb91fc1a6e0d0f93ee0f2928083caf087cf536379e5a952c20bda25014",
-    "ot.messages/2.jsonl": "fce4c03d063e0c409977e1c3cf47f90324cfd0a955e8e7ebe1d19b57055b3619",
-    "ot.messages/4.jsonl": "9ac4f9221316617f7313ce9e09d214a55f64ca7ef90aab19731159a5db0edafc",
-    "ot.messages/5.jsonl": "d34e4e865a767d5f44c5e2b637d74938a9fb25bce38c09e0e17a424a2e40feac",
-    "ot.sessions/1.jsonl": "29461d0be273699c7f59ca577c19d1674eaa23be606fb9304af0ebd06b22cac8",
-    "ot.sessions/2.jsonl": "ebc92f711c7d01de7736cb94a1e962a1f2712bf0c63a865df9c76b3e2bd5912f",
-    "ot.sessions/4.jsonl": "837049a7343a86c2fe60958bd825a370aff254ce59acb1d2b4a894d7cd0cb028",
-    "ot.sessions/5.jsonl": "10e608f650a1f0290378d41f27a44f0f84d6c45601adff7ebe77c67649c51944",
+    "ot.messages/1.jsonl": "5625ff282fab939b70927af9be7ee61c1802cc4b5e03e67f2f1723dcb821a757",
+    "ot.messages/2.jsonl": "584c490bf2e940e474c5452169bcbf80190a0249b473acbee75450bbe60d2c18",
+    "ot.messages/4.jsonl": "f9972e9d3bd20f892881778b3598a89d8ca86f33179fbeb993a736f161426647",
+    "ot.messages/5.jsonl": "17bd5d72a0e7d444fa16a301dd88d30bc64a77a22954a28210639d6e79a37522",
+    "ot.sessions/1.jsonl": "6e0f1b3eb83275e161cc45b122eef7d61b8c7b8c1f8b06ef056477b7c294387e",
+    "ot.sessions/2.jsonl": "2bde3e46bc6e6f498d25648c05eea87f5b688643b45117ee27dfd5adb0b777d9",
+    "ot.sessions/4.jsonl": "c1c53c42d955516d1c59eda3543d49e53154f88ce347719039d55b98b2a4b6cd",
+    "ot.sessions/5.jsonl": "1fa8b6f59edf3987d00b27d0522e0bec5f878be709e7bce1045a07c2830e948b",
     "quality.incidents/0.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "quality.incidents/1.jsonl": "a2903787aed0d1c965f02fb644584911ead51d476672d6e6ac44e578eba4af73",
+    "quality.incidents/1.jsonl": "83ad561fe27db307721af91215679930f1be20d809f67d3740f0e5a2e0a4b1ba",
     "quality.incidents/2.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "quality.incidents/3.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "quality.incidents/4.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",

@@ -9,6 +9,7 @@ import { blockedNow, drawDrift, driftResult, laneNotes } from "./drift";
 import { type HallIndex, checkHall, findExported, openHall } from "./hall";
 import { type ProcessId, type RoomId, journeys, plantResult, whereAt } from "./plant";
 import { type CarRow, drawIncidents, knownBy, rowsOf } from "./incidents";
+import { drawJoints, noteAt } from "./joints";
 import { Link, wordsOf } from "./live";
 import { drawResult, happenings, node, redraw } from "./panel";
 import { type Picked, basisId, drawObject } from "./object";
@@ -193,9 +194,9 @@ function present({ root, painted, rows }: Prepared, view?: ViewPoint): void {
 
 /** Which parts of the page an example uses. */
 /** tour: the stops are the processes of the whole plant. */
-type Section = "replay" | "stops" | "incidents" | "story" | "store" | "plant" | "tags" | "traffic" | "drift" | "definition";
+type Section = "replay" | "stops" | "incidents" | "story" | "joints" | "store" | "plant" | "tags" | "traffic" | "drift" | "definition";
 function sections(used: Partial<Record<Section | "tour" | "release", boolean>>): void {
-  for (const id of ["replay", "stops", "incidents", "story", "store", "plant", "tags", "traffic", "drift", "definition"] as const) el(id).hidden = !used[id];
+  for (const id of ["replay", "stops", "incidents", "story", "joints", "store", "plant", "tags", "traffic", "drift", "definition"] as const) el(id).hidden = !used[id];
   inspect(null);
   shownMoment = null;
   el("result").hidden = !Object.keys(used).some((id) => id !== "replay" && id !== "stops" && Boolean(used[id as Section]));
@@ -227,7 +228,7 @@ async function open(load: () => Promise<Loaded>, recorded: boolean): Promise<voi
     const live = Boolean(hall?.options.live);
     const tags = live || Boolean(all?.tags.size);
     sections({
-      replay: Boolean(hall), stops: Boolean(hall || change || release), incidents: live || Boolean(all?.incidents.size), story: tags, tags,
+      replay: Boolean(hall), stops: Boolean(hall || change || release), incidents: live || Boolean(all?.incidents.size), story: tags, tags, joints: live || Boolean(all?.tightenings.length),
       store: Boolean(hall?.store), traffic: Boolean(all?.traffic.captured), drift: Boolean(all?.twin.expected), definition: Boolean(change), release,
     });
     present(prepared, hall || change || release ? viewNamed(location.hash) : undefined);
@@ -276,6 +277,8 @@ function startReplay(root: Object3D, { fleet, focus, replay, options, store }: H
   let still: string | null = null;
   let opened: string | null = null;
   let metric: string | null = "SelectedJoiningProcessId";
+  /** The tightening whose proof is shown, and whether all of them are listed. */
+  let [joint, allJoints]: [string | null, boolean] = [null, false];
   let shownPhase: Phase | null = null;
   /** The visit that the reader went back to from a verdict. While the clock stands in it the panel keeps the verdict. */
   let kept: CarRow["visit"] = null;
@@ -341,8 +344,10 @@ function startReplay(root: Object3D, { fleet, focus, replay, options, store }: H
       const picture = JSON.stringify(flight);
       if (picture !== still) stage.showCommand(TOOL, flight);
       still = picture;
+      const told = noteAt(state, TOOL, now);
+      stage.annotate(new Map(told ? [[TOOL, told]] : []), null);
       // The strips follow the clock, a quarter of a second at a time.
-      const looked = `${version} ${phase} ${opened} ${metric} ${chosen} ${car} ${Math.floor(now / 250)}`;
+      const looked = `${version} ${phase} ${opened} ${metric} ${joint} ${allJoints} ${chosen} ${car} ${Math.floor(now / 250)}`;
       if (drawn === looked) return;
       drawn = looked;
       if (phase !== shownPhase) {
@@ -361,6 +366,10 @@ function startReplay(root: Object3D, { fleet, focus, replay, options, store }: H
       redraw(el("story"), ...happenings("일어난 일", rows, opened, toggle, "이 시각까지 도착한 기록이 없습니다.", options.live ? "" : wholeRecord(replay.all), (row) => go(rows.find((r) => r.key === row.key)?.mark ?? row.at)),
         ...(rows.some((r) => r.phase === "incident") ? [] : [node("p", "품질 판정 대기: 이 시각까지 접수된 품질 사건이 없습니다.", "quiet")]));
       drawTags(el("tags"), state, { equipment: TOOL, opened: metric, from: replay.from, to: replay.to, now, go, open: (next) => { metric = metric === next ? null : next; player!.refresh(); } });
+      drawJoints(el("joints"), state, {
+        tool: TOOL, from: replay.from, to: replay.to, now, opened: joint, whole: allJoints, go,
+        toggle: (key) => { joint = key; player!.refresh(); }, more: () => { allJoints = !allJoints; player!.refresh(); },
+      });
       const period = phase === "incident" ? state.incidents.get(chosen ?? "")?.at(-1) : undefined;
       player?.mark(storyRows(mode === "hindsight" ? replay.all : state, replay.to).flatMap((r) => (r.mark === undefined ? [] : [{ known: r.mark, label: `${r.title} ${r.state}`, chosen: r.tone === "stop" || r.tone === "affected" }])),
         period ? [period.suspectFrom, period.suspectTo ?? replay.to] : null);

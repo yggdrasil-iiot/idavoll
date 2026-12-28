@@ -1,10 +1,10 @@
 {
-  "runId": "25303c4a-757e-4e2e-9d2b-5881f0681e20",
+  "runId": "89f00c34-6534-4b6c-a0fb-b2c00a89f2c8",
   "engine": "core-harness",
   "engineVersion": "0.1.0",
-  "artifactSha256": "9ec02eefd2ce97da00c8e06ac479c2e4ed7f4edca0191f3275bc0f2ce1785025",
+  "artifactSha256": "f03b4d9e1555f98c72f53be468837bc1b2985f7c91abfc9a81ada48b8d948e48",
   "generation": 1,
-  "registeredRowSha256": "da9f68dd43ab58e3cef2262802bf08bc14250bc1beacec617f5f7c971d8dfb68",
+  "registeredRowSha256": "87900560ed841804dc0b8fed4fb0dc845beb18dde3060a6123113983c617c763",
   "scope": "line2-quality",
   "seed": 20261109,
   "shuffle": false,
@@ -15,7 +15,7 @@
       "attribution": {
         "id": "line2-attribution",
         "version": "1.1.0",
-        "sha256": "15f08273ebf8a61738fa5cfa05ff990684fd1ae19af9c44a5ad5bfa02a10c820"
+        "sha256": "e83697755c1922da930b07b83c838d8ec1dc8ddce0d80c794b9fe5b58f35a9e9"
       },
       "impact": {
         "id": "line2-impact",
@@ -25,8 +25,8 @@
     },
     "hierarchy": {
       "id": "line2-plant",
-      "version": "1.0.0",
-      "sha256": "9af45e44663389030cdae7cb1d5d7ac63e472eac075063645861cb7057f7dd02"
+      "version": "1.1.0",
+      "sha256": "41870a98042b7ecddbef75d281deb960a5e12435ebe59ca686fa9e842a06a6e2"
     },
     "bindings": {
       "occupancy": {
@@ -51,6 +51,11 @@
         "version": "1.0.0",
         "sha256": "276bf45c3f834818d359442395c40f2932af7436c81a4b72d20a8ff218c9a4dc"
       },
+      "synthetic-site:line2:station1:nutrunner1-joining": {
+        "templateRef": "joining-result",
+        "version": "1.0.0",
+        "sha256": "4e1f2d037f93b4d5dff29235cc1ad7311f2d78afec826e915655e9d539877062"
+      },
       "synthetic-site:line2:station1:nutrunner2": {
         "templateRef": "tool-model",
         "version": "1.0.0",
@@ -70,39 +75,39 @@
     "job": {
       "engine": "core-harness",
       "engineVersion": "0.1.0",
-      "artifactSha256": "9ec02eefd2ce97da00c8e06ac479c2e4ed7f4edca0191f3275bc0f2ce1785025",
-      "runId": "25303c4a-757e-4e2e-9d2b-5881f0681e20",
+      "artifactSha256": "f03b4d9e1555f98c72f53be468837bc1b2985f7c91abfc9a81ada48b8d948e48",
+      "runId": "89f00c34-6534-4b6c-a0fb-b2c00a89f2c8",
       "timestampSource": "payload",
       "idleness": "off",
       "routingDigest": "6e9ea0970eac8a1762834d63133b0de77fd7f11315667977afd14ef4a352f952"
     }
   },
   "fixtureDigests": {
-    "recordingManifestSha256": "9c9278c944f42631211da86932669ba360e6ada28400e7e1cd6b3a3805c92a4e",
+    "recordingManifestSha256": "f47f253f946c2cd63cd0468f45b68bc9386338710f7dd492dfa06180ead4a495",
     "recordingFiles": {
-      "expected-samples/0000.json": "b6f298b648b1a76e7b6d21760c18e72b6b588009df3978f7922f16099343d812",
-      "expected.json": "8a1081563700f3649983a33127e0bbaa05e512794f7451228f719349e715a4a7",
-      "mfg.occupancy/0.jsonl": "7d4ef16bc4085d4e14583845b28213a29aa01311bcb76a96b6f34d494e8f077b",
+      "expected-samples/0000.json": "6d7358a041223b836866673f08f2f87a65680264024c89b904a63950a6ada28c",
+      "expected.json": "5e2aadaa73601c634eb558a2b45f77f46c5767f35a489cd5f4c889d33f6c13ff",
+      "mfg.occupancy/0.jsonl": "7bbe8bcb3a3f0d4d6537a655ff90ecf9c8b77575fbe0ce39e6d16845f0169b2b",
       "mfg.occupancy/1.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "mfg.occupancy/2.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "ot.messages/1.jsonl": "525d27bb91fc1a6e0d0f93ee0f2928083caf087cf536379e5a952c20bda25014",
-      "ot.messages/2.jsonl": "fce4c03d063e0c409977e1c3cf47f90324cfd0a955e8e7ebe1d19b57055b3619",
-      "ot.messages/4.jsonl": "9ac4f9221316617f7313ce9e09d214a55f64ca7ef90aab19731159a5db0edafc",
-      "ot.messages/5.jsonl": "d34e4e865a767d5f44c5e2b637d74938a9fb25bce38c09e0e17a424a2e40feac",
-      "ot.sessions/1.jsonl": "29461d0be273699c7f59ca577c19d1674eaa23be606fb9304af0ebd06b22cac8",
-      "ot.sessions/2.jsonl": "ebc92f711c7d01de7736cb94a1e962a1f2712bf0c63a865df9c76b3e2bd5912f",
-      "ot.sessions/4.jsonl": "837049a7343a86c2fe60958bd825a370aff254ce59acb1d2b4a894d7cd0cb028",
-      "ot.sessions/5.jsonl": "10e608f650a1f0290378d41f27a44f0f84d6c45601adff7ebe77c67649c51944",
+      "ot.messages/1.jsonl": "5625ff282fab939b70927af9be7ee61c1802cc4b5e03e67f2f1723dcb821a757",
+      "ot.messages/2.jsonl": "584c490bf2e940e474c5452169bcbf80190a0249b473acbee75450bbe60d2c18",
+      "ot.messages/4.jsonl": "f9972e9d3bd20f892881778b3598a89d8ca86f33179fbeb993a736f161426647",
+      "ot.messages/5.jsonl": "17bd5d72a0e7d444fa16a301dd88d30bc64a77a22954a28210639d6e79a37522",
+      "ot.sessions/1.jsonl": "6e0f1b3eb83275e161cc45b122eef7d61b8c7b8c1f8b06ef056477b7c294387e",
+      "ot.sessions/2.jsonl": "2bde3e46bc6e6f498d25648c05eea87f5b688643b45117ee27dfd5adb0b777d9",
+      "ot.sessions/4.jsonl": "c1c53c42d955516d1c59eda3543d49e53154f88ce347719039d55b98b2a4b6cd",
+      "ot.sessions/5.jsonl": "1fa8b6f59edf3987d00b27d0522e0bec5f878be709e7bce1045a07c2830e948b",
       "quality.incidents/0.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "quality.incidents/1.jsonl": "a2903787aed0d1c965f02fb644584911ead51d476672d6e6ac44e578eba4af73",
+      "quality.incidents/1.jsonl": "83ad561fe27db307721af91215679930f1be20d809f67d3740f0e5a2e0a4b1ba",
       "quality.incidents/2.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "quality.incidents/3.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "quality.incidents/4.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "quality.incidents/5.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "routing.json": "561aa7a314089d9081258481f7d6012bad9d543d6841d7d9fa7e37a69e439938"
     },
-    "releaseSha256": "873504abdd2ef440ef199a5d2f2eb9c6ec55211b88b62e1ff738447a9c68a7e7",
-    "rulesDigest": "33965fdbdba473131e8367220faf2a2e408745cf3abacb09f9bf44760a3b6e5a"
+    "releaseSha256": "5c3e2e474f0d3ad1d31d277d8510ddbee0fe5cfec8fa3127995b326e81ef00f5",
+    "rulesDigest": "c59e84361121673ef704bffa6f583422e083bfd96c084a68c5751f808660a481"
   },
   "jcs": {
     "java": "io.github.erdtman:java-json-canonicalization:1.1"
@@ -152,19 +157,19 @@
     "ot.messages": {
       "1": [
         0,
-        1701
+        1716
       ],
       "2": [
         0,
-        849
+        872
       ],
       "4": [
         0,
-        856
+        862
       ],
       "5": [
         0,
-        851
+        859
       ]
     },
     "ot.sessions": {
@@ -174,7 +179,7 @@
       ],
       "2": [
         0,
-        1
+        2
       ],
       "4": [
         0,

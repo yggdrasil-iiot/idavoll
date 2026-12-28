@@ -5,7 +5,7 @@
 Forseti names what it judged with by digest. Each digest is followed here to the file or the line that has it, and the build
 stops at the first one that leads nowhere or to other bytes. So every link the viewer shows was written by a product.
 The commands and the history of the tool's tags come from Heimdall, Sindri and Bifrost, in the same run. The raw messages are
-too large to keep: basis.jsonl has the lines of the work records that a verdict cites, and arrivals.json the time at which the
+too large to keep: basis.jsonl has the lines of the work records that a verdict cites, joining/ the tightening results, and arrivals.json the time at which the
 last message of each cut had arrived.
 """
 
@@ -17,6 +17,7 @@ from pathlib import Path
 
 from .build import OUT, ROOT, stamp
 from .collect import lines
+from . import joining
 from .command import bodies, commands, millis, permits, verified, write
 from .tags import HISTORIES, check, tags
 
@@ -25,7 +26,7 @@ FORSETI = "https://github.com/yggdrasil-iiot/forseti"
 AFFECTED, RECORDS = "judged/journals/forseti.affected/0.jsonl", "judged/journals/forseti.work-records/0.jsonl"
 VISITS, INCIDENTS = "capture/mfg.occupancy/0.jsonl", "capture/quality.incidents/1.jsonl"
 SENT = ("refused", "mismatched", "ordered")
-KEPT = (AFFECTED, VISITS, INCIDENTS, "capture/manifest.json", "judged/run.json", "lineage.jsonl", "steps.json", "sindri/permits.jsonl", "sindri/genealogy.jsonl",
+KEPT = (AFFECTED, VISITS, INCIDENTS, "capture/manifest.json", joining.GIVEN, "joining-intake.json", "judged/run.json", "lineage.jsonl", "steps.json", "sindri/permits.jsonl", "sindri/genealogy.jsonl",
         *(f"commands/{name}.json" for name in SENT), *(f"{name}/{file}" for name in HISTORIES for file in ("history.jsonl", "manifest.json")))
 
 
@@ -100,7 +101,8 @@ def collect(report: Path, out: Path = SOURCES, summary: str = "summary.json", ve
     rows = [{"line": n, "row": line} for n, line in enumerate(lines(recording / RECORDS), 1) if line["key"] and line["value"].get("bodyDigest") in cited]
     (out / "basis.jsonl").write_text("".join(json.dumps(r, separators=(",", ":")) + "\n" for r in rows), encoding="utf-8", newline="\n")
     (out / "arrivals.json").write_text(json.dumps(arrivals(recording), indent=1) + "\n", encoding="utf-8", newline="\n")
-    files = {name: digest(out / name) for name in (*kept, "basis.jsonl", "arrivals.json")}
+    joining.collect(recording, out)
+    files = {name: digest(out / name) for name in (*kept, "basis.jsonl", "arrivals.json", joining.RESULTS)}
     (out / "recording.json").write_text(json.dumps(recorded | {"files": files}, indent=2) + "\n", encoding="utf-8", newline="\n")
     shutil.copyfile(report / versions, out / "stack-lock.json")
 
@@ -206,7 +208,8 @@ def build(sources: Path = SOURCES, out: Path = OUT) -> dict:
     recording, run = verified(sources), load(sources / "judged/run.json")
     ledger = ledger_of(recording)
     check(sources, ledger)
-    line = [*commands(sources, SENT, ledger), *bodies(sources, "sindri/genealogy.jsonl"), *permits(sources, "sindri/permits.jsonl"), *tags(sources)]
+    joining.check(sources)
+    line = [*commands(sources, SENT, ledger), *bodies(sources, "sindri/genealogy.jsonl"), *permits(sources, "sindri/permits.jsonl"), *tags(sources), *joining.results(sources), *joining.given(sources)]
     events = [*line, *visits(sources), *incidents(sources), *verdicts(sources, run), *judged(sources, run)]
     return write(events, "cell", {"gate": recording["id"]}, ("bifrost", "forseti", "muninn", "sindri"), sources, out)
 
