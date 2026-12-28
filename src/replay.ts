@@ -48,6 +48,8 @@ export interface Expected { capacity: Record<string, number>; blocked: string[] 
 export interface Difference { equipment: string; kind: string; expected: string; observed: string; action: string }
 /** available: whether the twin could read the store. Without that, no difference means nothing. */
 export interface Compared { available: boolean; blocked: string[]; findings: Difference[] }
+/** Where a record comes from, as its manifest says: the gate that made it, and the commit of each product in it. */
+export interface Origins { repository: string; gate?: string; commit?: string; commits?: Record<string, string>; synthetic: boolean }
 /** Where an event comes from in the record. */
 export interface Origin { file: string; line: number }
 interface Base { subject: string; at: number; known: number; origin: Origin }
@@ -110,14 +112,19 @@ export interface CarAt { unit: string; station: string; next: string | null; fra
 
 const TYPE = /^yggdrasil\.(?:forseti\.(visit\.arrived|visit\.departed|incident\.revised|verdict\.recorded|run\.completed)|sindri\.(visit\.arrived|visit\.departed|incident\.revised|work\.recorded|permit\.issued|body\.built|body\.painted)|resequence-twin-lab\.(visit\.arrived|visit\.departed|store\.expected|store\.compared)|bifrost\.(command\.proposed|command\.recorded|tag\.(?:defined|read|commanded|changed|judged))|integration\.(robot\.ran|traffic\.captured|traffic\.seen|store\.changed|record\.ended))\.v1$/;
 
-export function parseEvents(text: string): ReplayEvent[] {
-  const events = text.split("\n").filter(Boolean).map((line, i) => {
-    const e = JSON.parse(line) as Record<string, string> & { sourceline: number; data: never };
-    const kind = TYPE.exec(e.type!)?.slice(1).find(Boolean);
-    const [at, known] = [Date.parse(e.time!), Date.parse(e.knownat!)];
-    if (e.specversion !== "1.0" || !kind || !(at <= known)) throw new Error(`재생 기록 ${i + 1}번째 줄을 읽을 수 없습니다.`);
-    return { kind, subject: e.subject, at, known, origin: { file: e.sourcefile, line: e.sourceline }, data: e.data } as ReplayEvent;
-  });
+/** The event numbered n, from 1. */
+export function readEvent(record: object, n: number): ReplayEvent {
+  const e = record as Record<string, string> & { sourceline: number; data: never };
+  const kind = TYPE.exec(e.type!)?.slice(1).find(Boolean);
+  const [at, known] = [Date.parse(e.time!), Date.parse(e.knownat!)];
+  if (e.specversion !== "1.0" || !kind || !(at <= known)) throw new Error(`재생 기록 ${n}번째 줄을 읽을 수 없습니다.`);
+  return { kind, subject: e.subject, at, known, origin: { file: e.sourcefile, line: e.sourceline }, data: e.data } as ReplayEvent;
+}
+
+export const parseEvents = (text: string): ReplayEvent[] => readEvents(text.split("\n").filter(Boolean).map((line) => JSON.parse(line) as object));
+
+export function readEvents(records: object[]): ReplayEvent[] {
+  const events = records.map((e, i) => readEvent(e, i + 1));
   if (!events.length || events.some((e, i) => i && e.known < events[i - 1]!.known)) throw new Error("재생 기록의 순서가 맞지 않습니다.");
   return events;
 }
@@ -217,23 +224,36 @@ class Track {
   }
 }
 
-/** The replay at a moment. */
+/** The replay at a moment. A record that is still being written grows: its events are added as they come, and its end moves on. */
 export class Replay {
   readonly from: number;
-  readonly to: number;
+  to: number;
   readonly all = emptyState();
   private arrived: Track;
   private happened: Track;
 
-  constructor(readonly events: ReplayEvent[]) {
+  /** from: when the record begins, if its first event does not say so. */
+  constructor(readonly events: ReplayEvent[], from?: number) {
     // Bodies are built and painted, and tags defined and read, long before the first body is seen in the hall.
     const first = events.find((e) => !/^(body|tag)\./.test(e.kind)) ?? events[0]!;
-    this.from = first.kind === "work.recorded" ? Date.parse(first.data.startedAt) : first.at;
+    this.from = from ?? (first.kind === "work.recorded" ? Date.parse(first.data.startedAt) : first.at);
     // A whole number of slider steps, so that the slider reaches the last event.
-    this.to = this.from + Math.ceil((events.at(-1)!.known - this.from) / STEP) * STEP;
+    this.to = this.from + Math.ceil(Math.max(0, (events.at(-1)?.known ?? this.from) - this.from) / STEP) * STEP;
     for (const e of events) apply(this.all, e);
     this.arrived = new Track(events, "known");
     this.happened = new Track([...events].sort((a, b) => a.at - b.at), "at");
+  }
+
+  add(e: ReplayEvent): void {
+    if (e.known < (this.events.at(-1)?.known ?? 0)) throw new Error("재생 기록의 순서가 맞지 않습니다.");
+    apply(this.all, e);
+    this.events.push(e);
+    this.happened = new Track([...this.events].sort((a, b) => a.at - b.at), "at");
+    this.extend(e.known);
+  }
+
+  extend(to: number): void {
+    this.to = Math.max(this.to, to);
   }
 
   /** observed: what had arrived by then. hindsight: everything, with the cars where they were then. Of commands, tags and traffic, hindsight tells what had happened by then, and what was found out about it later. */

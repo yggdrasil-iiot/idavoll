@@ -132,7 +132,7 @@ export function drawTags(host: HTMLElement, state: State, o: TagsOptions): void 
   const own = tagsOf(state, o.equipment);
   const devices = [...new Set([...state.tags.values()].map((t) => lastPart(t.device)))];
   if (!own.length) {
-    redraw(host, node("h3", "태그 이력"), node("p", `${o.equipment ? `${o.equipment}의 태그 기록은 없습니다. ` : ""}태그 기록이 있는 설비: ${devices.join(", ")}`, "quiet"));
+    redraw(host, node("h3", "태그 이력"), node("p", devices.length ? `${o.equipment ? `${o.equipment}의 태그 기록은 없습니다. ` : ""}태그 기록이 있는 설비: ${devices.join(", ")}` : "아직 읽은 태그가 없습니다.", "quiet"));
     return;
   }
   const list = node("ul");

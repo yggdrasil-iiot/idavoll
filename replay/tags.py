@@ -29,21 +29,24 @@ def digest(path: Path) -> str:
 
 
 def tags(sources: Path):
-    """Every entry of the histories. A command counts from its answer on, a change from the reading that showed it, a verdict from the end."""
-    ended = millis(json.loads((sources / "steps.json").read_text(encoding="utf-8"))["ended"])
+    """Every entry of the histories. A command counts from its answer on, a change from the reading that showed it, a verdict from the end.
+
+    A run that goes on has no verdicts yet, and perhaps not every history."""
     for name in HISTORIES:
-        judged = {t["tag"] for t in json.loads((sources / f"{name}/manifest.json").read_text(encoding="utf-8"))["tags"] if "changes" in t}
+        if not (sources / f"{name}/history.jsonl").exists():
+            continue
         for n, e in enumerate(lines(sources / f"{name}/history.jsonl"), 1):
             kind, kept = TOLD[e["type"].rsplit(".", 1)[1]]
             data = {k: e["data"][k] for k in kept if e["data"].get(k) is not None}
             if kind == "defined":
-                data |= {"judged": e["subject"] in judged, "release": f"{data['release']['id']} {data['release']['version']}"}
+                data |= {"judged": bool(e["data"]["changedBy"]), "release": f"{data['release']['id']} {data['release']['version']}"}
             for side in ("before", "after"):
                 if kind == "commanded" and side in data:
                     data[side] = data[side].get("value")
             yield event(BIFROST, f"tag.{kind}", e["subject"], millis(e["time"]), f"{name}/history.jsonl", n, data, millis(e["data"].get("doneAt", e["time"])))
             if kind == "changed" and "verdict" in e["data"]:
                 verdict = {k: e["data"][k] for k in JUDGED if e["data"].get(k) is not None}
+                ended = millis(json.loads((sources / "steps.json").read_text(encoding="utf-8"))["ended"])
                 yield event(BIFROST, "tag.judged", e["subject"], millis(e["time"]), f"{name}/history.jsonl", n, verdict, ended) | {"id": f"{name}/history.jsonl:{n}:verdict"}
 
 
