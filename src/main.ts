@@ -22,7 +22,7 @@ import { drawTraffic, requestAt, trafficResult, undeclared } from "./traffic";
 import { SHOP_STOPS, SHOP_VIEWS, STOPS, VIEWS, nameIn, viewNamed } from "./views";
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const SIGN: Record<Mark, string> = { match: "✓", problem: "!", unknown: "?", none: "" };
+const SIGN: Record<Mark, string> = { match: "✓", problem: "⊘", unknown: "?", none: "" };
 const stage = newStage();
 let shown: Row[] = [];
 let latest = 0;
