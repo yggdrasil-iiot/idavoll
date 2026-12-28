@@ -1,0 +1,16 @@
+// What a reader calls a machine. The id of the record stays in the panel.
+
+const NAMES: [RegExp, string][] = [
+  [/^nutrunner(\d+)$/, "체결기"], [/^station(\d+)$/, "스테이션"], [/^weld-robot(\d+)$/, "용접 로봇"], [/^press(\d+)$/, "프레스"],
+  [/^pbs-lane(\d+)$/, "레인"], [/^pbs-lift(\d+)$/, "리프트"],
+  [/^weld-cell$/, "용접 셀"], [/^press-cell$/, "프레스 셀"], [/^paint-booth$/, "도장 부스"], [/^paint-oven$/, "건조로"], [/^pbs$/, "도장 차체 보관장"],
+];
+
+/** A machine without a name here keeps its id. */
+export function nameOf(id: string): string {
+  for (const [form, name] of NAMES) {
+    const found = form.exec(id);
+    if (found) return [name, found[1]].filter(Boolean).join(" ");
+  }
+  return id;
+}

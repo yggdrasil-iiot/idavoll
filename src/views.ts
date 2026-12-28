@@ -17,11 +17,13 @@ export const VIEWS: Record<string, View> = {
   storage: { from: [-9.4, 4.5, 8.6], to: [-23.5, 0.7, -2.8] },
 };
 
-/** Views in the buildings before the hall. Only the example of the whole plant has them. */
+/** Views of the whole plant. Storage and assembly are closer here than in the other examples. */
 export const SHOP_VIEWS: Record<string, View> = {
   press: { from: [-8.6, 5.2, 13.2], to: [0.2, 2.5, 0] },
   weld: { from: [-6.4, 4.3, 7.6], to: [0.4, 1.1, -0.4] },
   paint: { from: [-15.6, 4.7, 10.2], to: [-5.0, 1.9, 0] },
+  storage: { from: [-16.2, 5.2, 7.4], to: [-24.6, 0.6, -2.2] },
+  line: { from: [-11.4, 4.7, 9.4], to: [-2.0, 0.9, -0.4] },
 };
 export const SHOP_STOPS: Record<string, string> = { press: "프레스", weld: "차체", paint: "도장", storage: "보관", line: "조립" };
 

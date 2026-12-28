@@ -108,9 +108,21 @@ export function cellsOf(journey: Journey, time: number): Cell[] {
     if (!own.length) return [];
     const all = journey.stays.filter((s) => s.process === id);
     const [from, to] = [all[0]!.from, Math.max(...all.map((s) => s.to))];
-    const now = all.some((s) => s.from <= time && time < s.to);
+    // Between two places of one building the car is still in the process.
+    const now = roomOf(id) === "hall" ? from <= time && time < to : all.some((s) => s.from <= time && time < s.to);
     return [{ process: id, text: [...new Set(own.flatMap((s) => s.text.split("·")))].join("·"), from, when: now ? "now" : time < from ? "before" : time >= to ? "done" : "before" } as Cell];
   });
+}
+
+/** Writes the numbers of cars into the links to the processes. A process without a known car has none: without hindsight a shop is known only once its work is done. */
+export function drawSteps(host: HTMLElement, steps: Step[]): void {
+  for (const { process: { id, name }, count, followed } of steps) {
+    const link = [...host.querySelectorAll("a")].find((a) => a.hash === `#view=${id}`);
+    if (!link) continue;
+    link.replaceChildren(name, ...(count ? [node("b", String(count))] : []));
+    link.setAttribute("aria-label", [name, ...(count ? [`지금 차량 ${count}대`] : []), ...(followed ? ["따라가는 차량이 있음"] : [])].join(", "));
+    link.toggleAttribute("data-followed", followed);
+  }
 }
 
 /** What is going on now, in the whole plant. */
@@ -125,6 +137,24 @@ export function plantResult(all: Journey[], time: number, mode: Mode = "hindsigh
     text: observed ? "프레스, 차체, 도장의 작업 기록은 작업이 끝난 뒤에 도착합니다." : undefined,
     facts: [{ term: "지금 공정 안", value: busy.join(", ") || "없음" }, { term: "조립을 마침", value: `${done}대` }],
   };
+}
+
+/** A process of the whole plant, how many cars are in it now, and whether the followed car is one of them. */
+export interface Step { process: Process; count: number; followed: boolean }
+export function stepsOf(all: Journey[], time: number, followed: string | null): Step[] {
+  return PROCESSES.map((process) => {
+    const here = all.filter((j) => cellsOf(j, time).some((c) => c.process === process.id && c.when === "now"));
+    return { process, count: here.length, followed: here.some((j) => j.unit === followed) };
+  });
+}
+
+/** The next time at which a car, or the one that is followed, comes to a place where it is worked on or kept, and the cars that do. */
+export function nextWork(all: Journey[], time: number, followed: string | null): { units: string[]; stay: Stay } | null {
+  const stays = all.filter((j) => !followed || j.unit === followed)
+    .flatMap((j) => j.stays.filter((s) => s.from > time && lastPart(s.station) !== "pbs-lift1").map((stay) => ({ unit: j.unit, stay })))
+    .sort((a, b) => a.stay.from - b.stay.from);
+  const first = stays[0];
+  return first ? { stay: first.stay, units: stays.filter((s) => s.stay.from === first.stay.from && s.stay.station === first.stay.station).map((s) => s.unit) } : null;
 }
 
 const WHEN: Record<When, string> = { before: "아직", now: "지금", done: "지남" };

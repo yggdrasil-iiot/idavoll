@@ -3,7 +3,9 @@
 import { type CarAt, type Mode, type Replay, STEP, type State, shortName } from "./replay";
 
 /** modes: whether the reader chooses what to know. Without that choice it is mode, or only what had arrived. note: said in place of the usual text. events: the moments that the reader can step through. live: the record is still being written; the function says what time it is there, and what the connection is worth. */
-export interface PlayerOptions { start: number; speed: number; modes: boolean; mode?: Mode; note?: string; events?: number[] | (() => number[]); live?: () => Line }
+export interface PlayerOptions { start: number; speed: number; modes: boolean; mode?: Mode; note?: string; events?: number[] | (() => number[]); jump?: Jump; live?: () => Line }
+/** A button of the scene's own in place of the one for the next event. after: whether there is anything to go to. */
+export interface Jump { text: string; after: (time: number, mode: Mode) => boolean; go: () => void }
 /** on: the connection is live. */
 export interface Line { now: number; title: string; note: string; on: boolean }
 export const clock = (ms: number): string => new Date(ms).toLocaleTimeString("ko-KR", { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
@@ -62,11 +64,11 @@ export class Player {
     this.slider.addEventListener("input", () => { if (options.live) this.pause(); this.show(+this.slider.value); });
     const again = Object.assign(document.createElement("button"), { type: "button", className: "again", textContent: "처음부터 재생" });
     again.addEventListener("click", () => { this.show(this.replay.from); this.play(); });
-    Object.assign(this.next, { type: "button", className: "next", textContent: "다음 사건" });
-    this.next.addEventListener("click", () => { this.pause(); this.show(this.following()!); });
+    Object.assign(this.next, { type: "button", className: "next", textContent: options.jump?.text ?? "다음 사건" });
+    this.next.addEventListener("click", () => { this.pause(); if (options.jump) options.jump.go(); else this.show(this.following()!); });
     const jumps = document.createElement("div");
     jumps.className = "jumps";
-    jumps.append(...(options.live ? [] : [again]), ...(options.live || this.events.length ? [this.next] : []));
+    jumps.append(...(options.live ? [] : [again]), ...(options.live || options.jump || this.events.length ? [this.next] : []));
     host.replaceChildren(this.button, this.track, this.output, this.modes, this.known, jumps, this.note);
     this.pause();
     this.show(options.start);
@@ -126,7 +128,7 @@ export class Player {
       this.known.toggleAttribute("data-live", this.atEnd && this.line.on);
     }
     if (this.said?.time !== this.time) this.said = null;
-    this.next.disabled = this.following() === undefined;
+    this.next.disabled = this.options.jump ? !this.options.jump.after(this.time, mode) : this.following() === undefined;
     this.onMoment(moment);
     // Drawing the moment says whether there is a period to mark.
     this.note.textContent = this.said?.text ?? `${this.text}${this.banded ? " 분홍 띠는 의심 구간입니다." : ""}`;

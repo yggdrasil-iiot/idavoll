@@ -3,6 +3,7 @@
 
 import { STATUS, VERDICT_TONE, reasonOf, titleOf, verdictText } from "./incidents";
 import { jointRows, jointsOf, summaryOf } from "./joints";
+import { nameOf } from "./names";
 import { type Tone, button, list, node, redraw, signed } from "./panel";
 import { COLOUR, MODEL, processAt } from "./plant";
 import { clock } from "./player";
@@ -232,7 +233,7 @@ function basisParts(id: string, { state, now }: ObjectParts): Node[] {
   ];
 }
 
-const TITLE = (p: Picked) => (p.kind === "basis" ? `${shortName(p.id.split(" ")[1]!)}의 판정 근거` : p.kind === "car" ? shortName(p.id) : p.kind === "equipment" ? p.id : p.id.split(" ").slice(0, 2).join(" "));
+const TITLE = (p: Picked) => (p.kind === "basis" ? `${shortName(p.id.split(" ")[1]!)}의 판정 근거` : p.kind === "car" ? shortName(p.id) : p.kind === "equipment" ? (nameOf(p.id) === p.id ? p.id : `${nameOf(p.id)} (${p.id})`) : p.id.split(" ").slice(0, 2).join(" "));
 const DRAW = { car: carParts, equipment: equipmentParts, definition: definitionParts, basis: basisParts };
 
 export function drawObject(host: HTMLElement, picked: Picked, parts: ObjectParts): void {

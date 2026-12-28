@@ -19,7 +19,8 @@ import { peersOf, requestAt, trafficResult, undeclared } from "../src/traffic";
 import { GROUPS, SCENES, SCENE_IDS, addressOf, isScene, sceneIn } from "../src/scenes";
 import { type Command, type Mode, Replay, STEP, type State, apply, emptyState, parseEvents, rulingKey } from "../src/replay";
 import { Store, carriageAt, clearSkids, spotOf, storeRows } from "../src/store";
-import { PROCESSES, bodiesIn, carsInHall, cellsOf, doing, journeys, plantResult, processAt, stayAt, whereAt } from "../src/plant";
+import { nameOf } from "../src/names";
+import { PROCESSES, bodiesIn, carsInHall, cellsOf, doing, journeys, plantResult, processAt, stayAt, whereAt, nextWork, stepsOf } from "../src/plant";
 import { jointRows, jointsOf, noteAt, summaryOf } from "../src/joints";
 import { SILENT, holesOf, runsOf, signalHappenings, signalNote, signalResult } from "../src/signal";
 import { partsOf, stopsOf, workAt } from "../src/object";
@@ -762,6 +763,39 @@ describe("the whole plant", async () => {
   it("names the panels, the robots, the paint and the lane of a car", () => {
     expect(cellsOf(all[1]!, at("00:12:30")).map((c) => `${c.process} ${c.text} ${c.when}`)).toEqual(
       ["press A2·B1 done", "weld 1·3 now", "paint W1 before", "storage 2 before", "line 1·2·3 before"]);
+  });
+
+  it("counts the cars in each process, also one between two stations", () => {
+    for (let t = replay.from; t < replay.to; t += 5000) {
+      const steps = stepsOf(all, t, all[1]!.unit);
+      const count = (id: string) => steps.find((s) => s.process.id === id)!.count;
+      expect(count("weld")).toBe(bodiesIn("body-shop", state, t).length);
+      expect(count("paint")).toBe(bodiesIn("paint-shop", state, t).length);
+      // One on its way from the lift to the first station is in neither.
+      const hall = carsInHall(state, t).filter((c) => !c.next || processAt(c.next) === processAt(c.station));
+      expect(count("storage") + count("line")).toBe(hall.length);
+      expect(steps.filter((s) => s.followed && s.process.id !== "press").length).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it("steps through the recorded work, of all cars or of one", () => {
+    const walk = (followed: string | null) => {
+      const found = [];
+      for (let next = nextWork(all, 0, followed); next; next = nextWork(all, next.stay.from, followed)) found.push(next);
+      return found;
+    };
+    const starts = (cars: typeof all) => new Set(cars.flatMap((j) => j.stays.filter((s) => !s.station.endsWith("pbs-lift1")).map((s) => s.from))).size;
+    expect(walk(null)).toHaveLength(starts(all));
+    expect(walk(null)[0]!.units.map((u) => +u.slice(-3))).toEqual([1, 2, 5, 7]);
+    const second = walk(all[1]!.unit);
+    expect(second).toHaveLength(starts([all[1]!]));
+    expect(second.every((n) => n.units.join() === all[1]!.unit)).toBe(true);
+  });
+
+  it("has a name for every machine that is judged", () => {
+    for (const id of ["line2-cell", "pbs-exit", ...Object.keys(SHOPS)]) for (const e of report(undefined, `plant-${id}.json`).equipment) expect(nameOf(e.equipmentInstanceId)).toMatch(/^[가-힣]/);
+    expect(nameOf("weld-robot1")).toBe("용접 로봇 1");
+    expect(nameOf("agv-7")).toBe("agv-7");
   });
 
   it("shows a body in a shop only while work on it is recorded", () => {

@@ -2,7 +2,8 @@
 
 import { type Object3D, Vector3 } from "three";
 import type { Fleet } from "./cars";
-import { PROCESSES, type Journey, type ProcessId, type RoomId, bodiesIn, carsInHall, doing, drawStrip, journeys, nextStay, roomOf, stayAt } from "./plant";
+import { PROCESSES, type Journey, type ProcessId, type RoomId, bodiesIn, carsInHall, doing, drawStrip, journeys, nextStay, nextWork, roomOf, stayAt } from "./plant";
+import { nameOf } from "./names";
 import type { Moment, Player } from "./player";
 import { type Mode, type State, lastPart, shortName } from "./replay";
 import type { Stage } from "./stage";
@@ -19,7 +20,7 @@ export interface TourParts {
   looking: (process: ProcessId, ready: boolean) => void;
   failed: (error: unknown) => void;
   /** Called when something about the cars changed. */
-  told: (all: Journey[], moment: Moment) => void;
+  told: (all: Journey[], moment: Moment, followed: string | null) => void;
   inspect: (unit: string) => void;
 }
 
@@ -32,6 +33,8 @@ export function placeOf(root: Object3D, station: string): Vector3 {
 export class Tour {
   player: Player | null = null;
   private all: Journey[];
+  /** With hindsight. */
+  private whole: Journey[];
   private followed: string | null = null;
   private shown: { id: RoomId; room: Room } | null = null;
   private drawn = "";
@@ -39,7 +42,7 @@ export class Tour {
   private turn = 0;
 
   constructor(private parts: TourParts, private state: State, public process: ProcessId, private incident: string | null = null) {
-    this.all = journeys(state);
+    this.all = this.whole = journeys(state);
   }
 
   /** Looks at a process. The clock is left alone. */
@@ -94,6 +97,22 @@ export class Tour {
     this.player!.show(stay.from, "hindsight");
     if (looked) this.player!.tell(`${shortName(unit)}의 작업 시각으로 옮기고 사후 분석으로 바꿨습니다.`);
     if (process !== this.process) void this.look(process);
+  }
+
+  hasNext = (time: number): boolean => nextWork(this.whole, time, this.followed) !== null;
+
+  /** Goes to where the next work begins, of the followed car if there is one. When a work began is known only once it is done, so this is hindsight. */
+  next(): void {
+    const found = nextWork(this.whole, this.player!.now, this.followed);
+    if (!found) return;
+    const { stay, units } = found;
+    const looked = this.player!.mode === "observed";
+    this.player!.show(stay.from, "hindsight");
+    const [first, ...others] = units.map(shortName);
+    const place = nameOf(lastPart(stay.station));
+    const text = `${place}, ${[first, ...others.map((u) => u.slice(-3))].join(", ")}의 기록이 시작되는 시각입니다.${looked ? " 사후 분석으로 바꿨습니다." : ""}`;
+    if (stay.process === this.process) this.player!.tell(text);
+    else void this.look(stay.process).then(() => { if (this.player!.now === stay.from) this.player!.tell(text); });
   }
 
   private follow(unit: string | null): void {
@@ -157,7 +176,7 @@ export class Tour {
     const key = JSON.stringify([mode, this.process, this.followed, this.all.map((j) => j.stays.map((s) => Number(time >= s.from) + Number(time >= s.to)))]);
     if (key === this.drawn) return;
     this.drawn = key;
-    this.parts.told(this.all, moment);
+    this.parts.told(this.all, moment, this.followed);
     drawStrip(host, this.all, time, { process: this.process, followed: this.followed }, {
       go: (process) => this.go(process), see: (unit, process) => this.see(unit, process), follow: (unit) => this.follow(unit), inspect: this.parts.inspect,
     });

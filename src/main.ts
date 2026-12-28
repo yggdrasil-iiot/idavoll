@@ -8,7 +8,8 @@ import { type Change, definitionResult, drawDefinition, releaseResult } from "./
 import { blockedNow, drawDrift, driftResult, laneNotes } from "./drift";
 import { Guide, LEAD, stopsIn } from "./guide";
 import { type HallIndex, checkHall, findExported, openHall } from "./hall";
-import { type ProcessId, type RoomId, journeys, plantResult, whereAt } from "./plant";
+import { nameOf } from "./names";
+import { type ProcessId, type RoomId, drawSteps, journeys, plantResult, stepsOf, whereAt } from "./plant";
 import { type CarRow, drawIncidents, knownBy, rowsOf } from "./incidents";
 import { drawJoints, noteAt } from "./joints";
 import { Link, wordsOf } from "./live";
@@ -167,7 +168,7 @@ function list(rows: Row[]): void {
     const button = node("button");
     button.dataset.id = row.equipment.equipmentInstanceId;
     button.dataset.mark = row.mark;
-    button.append(node("span", "", "dot"), node("span", row.equipment.equipmentInstanceId), node("span", stateOf(row), "state"));
+    button.append(node("span", "", "dot"), node("span", nameOf(row.equipment.equipmentInstanceId)), node("span", row.equipment.equipmentInstanceId, "id"), node("span", stateOf(row), "state"));
     button.addEventListener("click", () => inspect({ kind: "equipment", id: row.equipment.equipmentInstanceId }));
     const item = node("li");
     item.append(button);
@@ -207,6 +208,7 @@ function sections(used: Partial<Record<Section | "tour" | "release", boolean>>):
   shownMoment = null;
   el("result").hidden = !Object.keys(used).some((id) => id !== "replay" && id !== "stops" && Boolean(used[id as Section]));
   drawStops(used.tour ? SHOP_STOPS : STOPS);
+  el("stops").toggleAttribute("data-flow", Boolean(used.tour));
 }
 
 function showNothing(title: string, e: unknown): void {
@@ -586,7 +588,10 @@ async function openPlant(incident: string | null = null): Promise<void> {
         el("stage").toggleAttribute("data-loading", !ready);
       },
       failed: (e) => { if (turn === latest) { el("stage").removeAttribute("data-loading"); failed("이 구역을 열 수 없습니다", e); } },
-      told: (all, { time, mode }) => { if (!incident) drawResult(el("result"), plantResult(all, time, mode)); },
+      told: (all, { time, mode }, followed) => {
+        drawSteps(el("stops"), stepsOf(all, time, followed));
+        if (!incident) drawResult(el("result"), plantResult(all, time, mode));
+      },
       inspect: (id) => inspect({ kind: "car", id }),
     }, replay.all, begin, incident);
     player?.pause();
@@ -594,7 +599,7 @@ async function openPlant(incident: string | null = null): Promise<void> {
     // The verdicts arrive a moment after the report.
     const judgedAt = Math.max(...[...replay.all.rulings.values()].flat().filter((r) => r.incidentId === incident).map((r) => r.known));
     const start = (reported && judgedAt) ?? (begin === FIRST.process ? replay.from + FIRST.after : replay.from);
-    player = new Player(el("replay"), replay, { ...PLANT, start, events: reported ? [judgedAt] : undefined }, (moment) => {
+    player = new Player(el("replay"), replay, { ...PLANT, start, events: reported ? [judgedAt] : undefined, jump: reported ? undefined : { text: "다음 작업", after: (time) => current.hasNext(time), go: () => current.next() } }, (moment) => {
       shownMoment = moment;
       current.draw(moment);
       drawPicked();
