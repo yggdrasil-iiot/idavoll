@@ -104,14 +104,14 @@ python -m pytest checker scene replay -q
 
 | 주소 | 보여 주는 것 | 영상 |
 | --- | --- | --- |
-| [`?scene=write`](https://yggdrasil-iiot.github.io/idavoll/?scene=write) | 막힌 쓰기 명령 두 건과 적용된 명령 한 건, 차량 판정까지 이어지는 기록 | [영상](https://github.com/yggdrasil-iiot/idavoll/releases/download/scene-videos-1/write.mp4) |
+| [`?scene=write`](https://yggdrasil-iiot.github.io/idavoll/?scene=write) | 막힌 쓰기 명령 두 건과 적용된 명령 한 건, 차량 판정까지 이어지는 기록 | [영상](https://github.com/yggdrasil-iiot/idavoll/releases/download/scene-videos-2/write.mp4) |
 | [`?scene=history`](https://yggdrasil-iiot.github.io/idavoll/?scene=history) | 원장에 없는 변경과 태그 이력 | |
-| [`?scene=quality`](https://yggdrasil-iiot.github.io/idavoll/?scene=quality) | 용접 로봇 1 점검 불합격과 의심 구간에 셀에 있던 차량 여섯 대의 판정 | [영상](https://github.com/yggdrasil-iiot/idavoll/releases/download/scene-videos-1/quality.mp4) |
+| [`?scene=quality`](https://yggdrasil-iiot.github.io/idavoll/?scene=quality) | 용접 로봇 1 점검 불합격과 의심 구간에 셀에 있던 차량 여섯 대의 판정 | [영상](https://github.com/yggdrasil-iiot/idavoll/releases/download/scene-videos-2/quality.mp4) |
 | [`?scene=verdicts`](https://yggdrasil-iiot.github.io/idavoll/?scene=verdicts) | 의심 구간이 좁아지며 영향 후보에서 빠지는 차량 001과 판정별 근거 | |
-| [`?scene=definition`](https://yggdrasil-iiot.github.io/idavoll/?scene=definition) | 체결 공구 정의 변경의 영향 범위와 토크 상한 비교 | [영상](https://github.com/yggdrasil-iiot/idavoll/releases/download/scene-videos-1/definition.mp4) |
+| [`?scene=definition`](https://yggdrasil-iiot.github.io/idavoll/?scene=definition) | 체결 공구 정의 변경의 영향 범위와 토크 상한 비교 | [영상](https://github.com/yggdrasil-iiot/idavoll/releases/download/scene-videos-2/definition.mp4) |
 | [`?scene=republished`](https://yggdrasil-iiot.github.io/idavoll/?scene=republished) | 정의 변경 없이 재발행한 릴리스와 검사 결과 | |
-| [`?scene=communication`](https://yggdrasil-iiot.github.io/idavoll/?scene=communication) | nutrunner1 제어기로 들어온 요청과 선언 여부 | [영상](https://github.com/yggdrasil-iiot/idavoll/releases/download/scene-videos-1/communication.mp4) |
-| [`?scene=drift`](https://yggdrasil-iiot.github.io/idavoll/?scene=drift) | 도장 차체 보관장 레인 3 막힘과 트윈의 판단 | [영상](https://github.com/yggdrasil-iiot/idavoll/releases/download/scene-videos-1/drift.mp4) |
+| [`?scene=communication`](https://yggdrasil-iiot.github.io/idavoll/?scene=communication) | nutrunner1 제어기로 들어온 요청과 선언 여부 | [영상](https://github.com/yggdrasil-iiot/idavoll/releases/download/scene-videos-2/communication.mp4) |
+| [`?scene=drift`](https://yggdrasil-iiot.github.io/idavoll/?scene=drift) | 도장 차체 보관장 레인 3 막힘과 트윈의 판단 | [영상](https://github.com/yggdrasil-iiot/idavoll/releases/download/scene-videos-2/drift.mp4) |
 | [`?scene=plant`](https://yggdrasil-iiot.github.io/idavoll/?scene=plant) | 전 공정 재생 | |
 | [`?scene=store`](https://yggdrasil-iiot.github.io/idavoll/?scene=store) | 도장 차체 보관장 | |
 
