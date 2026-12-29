@@ -1108,7 +1108,7 @@ function drawScene(id: SceneId): void {
   el("scene").hidden = false;
   el("scene").replaceChildren(node("p", text));
   if (!next) return;
-  el("scene").append(linkTo(next, `이어서 보기: ${SCENES[next].title} (같은 기록)`));
+  el("scene").append(linkTo(next, `이어서 보기: ${SCENES[next].title}`));
 }
 
 /** Opens the scene that the address names. The view of the scene is used when the address names none. */
