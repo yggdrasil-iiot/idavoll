@@ -30,7 +30,7 @@ CLOCK = """(() => {
   window.tick = (ms) => { now += ms; const due = queue; queue = new Map(); for (const f of due.values()) f(now); };
 })()"""
 STYLE = """
-#top, #menu, #stops, #replay, aside > :is(#scene, #binding) { display: none !important; }
+#top, #menu, #stops, #flow, #replay, aside > :is(#scene, #binding) { display: none !important; }
 #caption { position: absolute; left: 32px; right: 32px; bottom: 28px; z-index: 2000; padding: 16px 22px; background: #1d2529; color: #fff;
   font-size: 25px; line-height: 1.4; font-weight: 600; word-break: keep-all; }
 #caption small { display: block; margin-top: 4px; font-size: 16px; font-weight: 400; color: #c9d1d5; }

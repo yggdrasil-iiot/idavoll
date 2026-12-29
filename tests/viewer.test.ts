@@ -8,6 +8,7 @@ import { type Report, headline, parseReport, sha256, together, viewOf } from "..
 import { STORY, answerAt, assemblyResult, between, doingAt, doorRows, doorsAt, partsAt, piecesOf, recordOf, standingOf as standingIn, tripsOf, workAt as workAtStop } from "../src/assembly";
 import { Fleet, Pieces, placeBodies } from "../src/cars";
 import { type Label, fitting } from "../src/labels";
+import { type Flow, STAY as LIT, flowAt } from "../src/flow";
 import { LEAD, STAY, stopsIn } from "../src/guide";
 import { LEG, commandHappenings, commandResult, flightAt, wholeRecord } from "../src/commands";
 import { definitionResult, releaseResult } from "../src/definition";
@@ -1516,5 +1517,62 @@ describe("the assembly line on which the doors leave their car", () => {
     const placed = new Matrix4();
     door.getMatrixAt(0, placed);
     expect(new Vector3().setFromMatrixPosition(placed).toArray().map((v) => +v.toFixed(3))).toEqual([7, 1.3, -7]);
+  });
+});
+
+describe("the way of the data under the scene", () => {
+  const replay = new Replay(parseEvents(readFileSync(new URL("../public/replay/cell.jsonl", import.meta.url), "utf-8")));
+  const at = (time: string) => Date.parse(`2026-12-28T${time}Z`);
+  const flow = (time: string, mode: Mode = "observed"): Flow => flowAt(replay.at(at(time), mode).state, "nutrunner1", at(time));
+  const lit = (f: Flow) => [...f.lit].filter(([way]) => way !== "collect");
+
+  it("says nothing before anything was sent", () => {
+    const f = flow("08:20:43.000");
+    expect([f.stops.controller, f.stops.heimdall, f.stops.ledger, f.stops.verdict].map((s) => s.text)).toEqual(["보낸 명령 없음", "받은 명령 없음", "기록 없음", "아직 없음"]);
+    expect(f.stops.tool.text).toBe("TP-10 선택됨");
+    expect(lit(f)).toEqual([["report", "plain"]]);
+  });
+
+  it("lights the way to Heimdall until it answered, and none to the tool when it refused", () => {
+    const [sent, denied] = [flow("08:20:47.500"), flow("08:20:48.098")];
+    expect([sent.stops.heimdall.text, sent.blocked, sent.lit.get("ask"), sent.lit.has("note")]).toEqual(["확인 중", false, "plain", false]);
+    expect([denied.stops.heimdall, denied.blocked, denied.lit.get("ask"), denied.lit.get("note")]).toEqual([{ text: "⊘ 작업지시 없음", tone: "stop" }, true, "stop", "stop"]);
+    for (let time = replay.from; time < at("08:20:59.222"); time += 250) expect(flowAt(replay.at(time, "observed").state, "nutrunner1", time).lit.has("write")).toBe(false);
+  });
+
+  it("goes on to the tool with the command that the work order allows", () => {
+    const [passed, applied] = [flow("08:21:00.100"), flow("08:21:01.200")];
+    expect([passed.stops.heimdall.text, passed.lit.get("write"), passed.blocked]).toEqual(["통과, 쓰는 중", "plain", false]);
+    expect([applied.stops.heimdall.text, applied.stops.tool.text, applied.stops.ledger.text, applied.lit.get("write")]).toEqual(["✓ 작업지시와 같음", "TP-17 선택됨", "막힘 2 · 적용 1", "pass"]);
+  });
+
+  it("shows a change without a command at the tool alone", () => {
+    const [then, later] = [flow("08:22:06.100"), flow("08:22:06.100", "hindsight")];
+    for (const f of [then, later]) expect([f.lit.has("ask"), f.lit.has("write"), f.lit.has("collect")]).toEqual([false, false, true]);
+    expect([then.stops.tool.tone, then.stops.history.text]).toEqual(["unknown", "실행 뒤에 판정"]);
+    expect([later.stops.tool, later.stops.history]).toEqual([{ text: "TP-10 · 원장에 없는 변경", tone: "affected" }, { text: "원장에 없음 1건", tone: "affected" }]);
+  });
+
+  it("tells a verdict only once it came, also with hindsight", () => {
+    for (const mode of ["observed", "hindsight"] as const) {
+      const [received, first, narrowed, second] = ["08:22:43.000", "08:22:47.970", "08:23:08.000", "08:23:22.970"].map((time) => flow(time, mode)) as [Flow, Flow, Flow, Flow];
+      expect([received.stops.site.text, received.stops.forseti.text, received.stops.verdict.text, received.lit.has("report"), received.lit.has("judge")]).toEqual(["점검 불합격 접수", "자료를 기다리는 중", "아직 없음", true, false]);
+      expect([first.stops.verdict, first.stops.forseti.text, first.lit.get("judge"), first.lit.get("cite")]).toEqual([{ text: "영향 후보 001", tone: "affected" }, "개정 1 판정함", "affected", "affected"]);
+      expect([received, first, narrowed, second].map((f) => f.basis?.split(" ")[1]?.slice(-3))).toEqual([undefined, "001", "001", "003"]);
+      expect(narrowed.stops.forseti.text).toBe("자료를 기다리는 중");
+      expect([second.stops.verdict.text, second.stops.forseti.text]).toEqual(["영향 후보 003", "개정 2 판정함"]);
+    }
+  });
+
+  it("counts a tightening from the moment the tool gave it, and lights the way to Kafka", () => {
+    const { at: first } = replay.at(replay.to, "observed").state.tightenings[0]!;
+    const count = (time: number) => flowAt(replay.at(time, "hindsight").state, "nutrunner1", time);
+    expect([count(first - 1).stops.kafka.text, count(first).stops.kafka.text]).toEqual(["체결 0 · 출입 1", "체결 1 · 출입 1"]);
+    expect(count(first).lit.get("collect")).toBe("plain");
+  });
+
+  it("goes dark when nothing comes any more", () => {
+    const f = flowAt(replay.at(at("08:23:22.968") + LIT + 1, "observed").state, "nutrunner1", at("08:23:22.968") + LIT + 1);
+    expect(lit(f)).toEqual([]);
   });
 });
