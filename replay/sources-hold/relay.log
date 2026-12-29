@@ -1,0 +1,16 @@
+1798505480671 CONN 1
+1798505481065 RESULT c6088f97-08bf-44a3-a924-5325f3da69bc bifrost/Bifrost:Line1/RESULT/recipe-edge-cmd
+1798505481108 ARMED bb9acf68-6395-47a6-aedc-8b9042f9bee7
+1798505481108 NCMD bb9acf68-6395-47a6-aedc-8b9042f9bee7 spBv1.0/Bifrost:Line1/NCMD/recipe-edge-cmd
+1798505481155 HOLD bb9acf68-6395-47a6-aedc-8b9042f9bee7 bifrost/Bifrost:Line1/RESULT/recipe-edge-cmd
+1798505500275 CLOSE 1 c2b client-eof
+1798505500275 CLOSE 1 b2c upstream-eof
+1798505526584 CONN 2
+1798505530187 RESULT-LATE bb9acf68-6395-47a6-aedc-8b9042f9bee7 bifrost/Bifrost:Line1/RESULT/recipe-edge-cmd
+1798505557059 RESULT 22f7670e-f8cf-45bd-b9e6-307314f76145 bifrost/Bifrost:Line1/RESULT/recipe-edge-cmd
+1798505557101 NCMD 3c3afa3a-37d9-413f-aa92-0dc4337a6248 spBv1.0/Bifrost:Line1/NCMD/recipe-edge-cmd
+1798505557146 RESULT 3c3afa3a-37d9-413f-aa92-0dc4337a6248 bifrost/Bifrost:Line1/RESULT/recipe-edge-cmd
+1798505561268 NCMD 18b80419-7db7-4f46-b82d-f908ef840182 spBv1.0/Bifrost:Line1/NCMD/recipe-edge-cmd
+1798505561316 RESULT 18b80419-7db7-4f46-b82d-f908ef840182 bifrost/Bifrost:Line1/RESULT/recipe-edge-cmd
+1798505561356 NCMD b9275cf9-e48d-4408-937b-ed74331c3ceb spBv1.0/Bifrost:Line1/NCMD/recipe-edge-cmd
+1798505561403 RESULT b9275cf9-e48d-4408-937b-ed74331c3ceb bifrost/Bifrost:Line1/RESULT/recipe-edge-cmd

@@ -1,0 +1,29 @@
+{
+  "runId": "e27-recipe-1",
+  "prepared": [
+    {
+      "node": "ns=2;s=Recipe/Rpm",
+      "value": 1400.0,
+      "cmdId": "cdd2d206-903e-404a-bdd7-979f79076f83"
+    },
+    {
+      "node": "ns=2;s=Recipe/Temp",
+      "value": 190.0,
+      "cmdId": "a78121dc-f75a-4f8c-b9ad-1e8b1086d1e4"
+    }
+  ],
+  "at": {
+    "asked": "2026-12-29T00:51:19.662Z",
+    "held": "2026-12-29T00:51:36.256Z",
+    "workerStopped": "2026-12-29T00:51:40.257Z",
+    "workerStarted": "2026-12-29T00:51:45.150Z",
+    "heldAfterRestart": "2026-12-29T00:52:07.144Z",
+    "answerReleased": "2026-12-29T00:52:10.144Z",
+    "resolved": "2026-12-29T00:52:13.280Z",
+    "awaitingApproval": "2026-12-29T00:52:37.234Z",
+    "rejected": "2026-12-29T00:52:41.234Z",
+    "compensated": "2026-12-29T00:52:41.546Z",
+    "end": "2026-12-29T00:52:45.622Z"
+  },
+  "heldCmdId": "bb9acf68-6395-47a6-aedc-8b9042f9bee7"
+}

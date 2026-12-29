@@ -1,0 +1,29 @@
+{
+  "replayVersion": 1,
+  "events": {
+    "file": "hold.jsonl",
+    "sha256": "3155643c8db7575020ef1d20e0b0c8c0a692655caae34a80e02c1c5cbb28a7e7",
+    "count": 34
+  },
+  "origin": {
+    "repository": "https://github.com/yggdrasil-iiot/yggdrasil-integration",
+    "gate": "E27",
+    "commits": {
+      "bifrost": "40d4e6f38e9a7fb0f99aa2bf4244085eb830bed7",
+      "hermod": "41b7cb11d3b10e632d2be5d6f508ca3b7074c5d3"
+    },
+    "synthetic": true
+  },
+  "sources": {
+    "device.jsonl": "7b917cb236c61c3c57bf0dc7691157f609d55a544354946655e0521fe8f23076",
+    "hermod.json": "f7912d19058312e3303e65420a1e988afc636a2e8e440dfea6772e35fa8c4a8f",
+    "ledger/commands/Bifrost-Line1/recipe-edge-cmd/2026-12-29.jsonl": "074585cb2dcebcbcca9dbdf6953007e8c3f058ced11f1cfe8ef7cd607b615fc9",
+    "nodes.jsonl": "11041172cc478fd6835fbd947652154cd54006753dfc08e1c854cd83f112cdb1",
+    "recording.json": "2f350fb8b60925b129f1535bed3a23fa51a7a3436a4983d3dd553b31a47a6855",
+    "relay.log": "2d4378f0039b79dc65b33f77041cc57f55059456c3eebc0b8180a2abd928a678",
+    "run.json": "97e539fe1a0f7db502000c8098385f29997873aa995fc5f7e9379190d3f34a87",
+    "stack-lock.json": "bc59007ff8940d5c7323e9732e17544d47b8b33021070ee96d575ceadb577774",
+    "steps.json": "40ebe9db7fc08575c2019d8bf89d184609dd8a3608cfd67e1e23448319150641",
+    "workflow.json": "7b169448bc9b9059d4072b7be93c091519607d42258a988ae9edf0a33cba6da1"
+  }
+}

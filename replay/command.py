@@ -15,7 +15,7 @@ from .build import stamp
 from .collect import lines
 
 BIFROST, SINDRI, GATE = (f"https://github.com/yggdrasil-iiot/{n}" for n in ("bifrost", "sindri", "yggdrasil-integration"))
-ORDER = ("work.recorded", "robot.ran", "body.built", "body.painted", "visit.departed", "visit.arrived", "incident.revised", "verdict.recorded", "run.completed", "permit.issued", "command.proposed", "command.recorded", "tag.defined", "tag.commanded", "tag.read", "tag.changed", "tag.judged", "tightening.recorded", "tightening.attributed", "signal.received", "reader.changed", "traffic.captured", "traffic.seen", "store.expected", "store.changed", "store.compared", "record.ended")
+ORDER = ("work.recorded", "robot.ran", "body.built", "body.painted", "visit.departed", "visit.arrived", "incident.revised", "verdict.recorded", "run.completed", "permit.issued", "command.proposed", "command.recorded", "tag.defined", "tag.commanded", "tag.read", "tag.changed", "tag.judged", "tightening.recorded", "tightening.attributed", "signal.received", "reader.changed", "traffic.captured", "traffic.seen", "store.expected", "store.changed", "store.compared", "mixer.read", "gate.did", "attempt.sent", "setpoint.recorded", "attempt.closed", "attempt.late", "attempt.resolved", "setpoint.restored", "step.compensated", "saga.read", "record.ended")
 
 
 def millis(text: str) -> int:
@@ -85,6 +85,7 @@ def collect(report: Path, out: Path, gate: str, kept: tuple[str, ...]) -> None:
     for name in kept:
         if sha256((recording / name).read_bytes()).hexdigest() != recorded["files"][name]:
             raise SystemExit(f"{name} is not the file that {gate} recorded")
+        (out / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(recording / name, out / name)
     text = json.dumps(recorded | {"files": {name: recorded["files"][name] for name in kept}}, indent=2) + "\n"
     (out / "recording.json").write_text(text, encoding="utf-8", newline="\n")

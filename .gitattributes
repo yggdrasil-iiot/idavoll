@@ -13,5 +13,6 @@ replay/sources-plant/** -text
 replay/sources-traffic/** -text
 replay/sources-drift/** -text
 replay/sources-outage/** -text
+replay/sources-hold/** -text
 # The indexes of the shops name their GLBs in the same way.
 public/shops/** -text

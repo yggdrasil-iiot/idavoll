@@ -15,6 +15,7 @@ import { eventsOf, phaseOf, spans, storyRows } from "../src/story";
 import { entriesOf, eventAt, tagResult, tagsOf, valueText } from "../src/tags";
 import { incidentResult, rowsOf } from "../src/incidents";
 import { blockedNow, driftResult, laneNotes, lanesOf } from "../src/drift";
+import { type Attempt, dotsOf, holdHappenings, holdResult, isBack, openAttempt, sentSince, spansOf } from "../src/hold";
 import { peersOf, requestAt, trafficResult, undeclared } from "../src/traffic";
 import { GROUPS, SCENES, SCENE_IDS, addressOf, isScene, sceneIn } from "../src/scenes";
 import { type Command, type Mode, Replay, STEP, type State, apply, emptyState, parseEvents, rulingKey } from "../src/replay";
@@ -915,6 +916,50 @@ describe("requests that nobody declared", () => {
   });
 });
 
+describe("a command without an answer", () => {
+  const replay = new Replay(parseEvents(readFileSync(new URL("../public/replay/hold.jsonl", import.meta.url), "utf-8")));
+  const { attempts, did, restored, reads } = replay.all.hold;
+  const [rpm, temp] = attempts as [Attempt, Attempt];
+  const at = (time: number) => replay.at(time, "observed").state;
+  const title = (time: number) => holdResult(at(time)).title;
+  const when = (what: string) => did.find((d) => d.what === what)!.at;
+
+  it("is held although the mixer already runs at the new value, and nothing is sent again", () => {
+    const held = at(rpm.closed!.at);
+    expect(holdResult(held)).toMatchObject({ tone: "unknown", title: "명령의 결과를 확인하지 못해 보류합니다" });
+    expect(held.hold.reads.at(-1)!.rpm).toBe(rpm.value);
+    expect(sentSince(at(rpm.resolved!.at - 1), rpm)).toBe(0);
+  });
+
+  it("stays held after the restart and after the late answer, until somebody says what became of it", () => {
+    expect([title(when("workerStarted")), title(rpm.late!.at), title(rpm.resolved!.at)]).toEqual(
+      ["워커를 다시 켜도 보류 중입니다", "늦은 답이 왔지만 보류는 그대로입니다", "명령이 적용된 것으로 확정했습니다"]);
+    expect(openAttempt(at(rpm.resolved!.at - 1))).toBeDefined();
+    expect(openAttempt(at(rpm.resolved!.at))).toBeUndefined();
+    expect(temp.at).toBeGreaterThan(rpm.resolved!.at);
+  });
+
+  it("calls the values put back only once the mixer reads them", () => {
+    expect(title(when("rejected"))).toBe("활성화 승인이 거부됐습니다");
+    expect(isBack(at(restored.at(-1)!.at))).toBe(false);
+    expect(holdResult(replay.all)).toMatchObject({ tone: "pass", title: "설정값이 쓰기 전으로 돌아왔습니다" });
+    const failed = { ...replay.all, hold: { ...replay.all.hold, restored: restored.map((r) => ({ ...r, outcome: "FAILED" })) } };
+    expect(isBack(failed)).toBe(false);
+    const other = { ...replay.all, hold: { ...replay.all.hold, reads: [...reads.slice(0, -1), { ...reads.at(-1)!, rpm: 1500 }] } };
+    expect(isBack(other)).toBe(false);
+  });
+
+  it("does not join a value that was put back to a command, for Hermod names none", () => {
+    for (const row of holdHappenings(replay.all).filter((r) => r.key.startsWith("restored"))) expect(row.proof.map(([term]) => term)).toEqual(["기록", "원본"]);
+  });
+
+  it("draws nothing that is still to come", () => {
+    const state = at(rpm.closed!.at);
+    expect(dotsOf(state).sent.map((d) => d.text)).toEqual(["회전수 1500 보냄", "답 없음"]);
+    expect(spansOf(state, "activateRecipe", rpm.closed!.at).map((s) => s.state)).toEqual(["PENDING"]);
+  });
+});
+
 describe("a lane that the twin did not expect to be blocked", () => {
   const events = parseEvents(readFileSync(new URL("../public/replay/drift.jsonl", import.meta.url), "utf-8"));
   const replay = new Replay(events);
@@ -1056,7 +1101,7 @@ describe("the menu", () => {
     const groups = SCENE_IDS.map((id) => SCENES[id].group);
     expect(groups.filter((g, i) => g !== groups[i - 1])).toEqual(Object.keys(GROUPS));
     expect(new Set(SCENE_IDS.map((id) => SCENES[id].title)).size).toBe(SCENE_IDS.length);
-    expect(SCENE_IDS).toHaveLength(11);
+    expect(SCENE_IDS).toHaveLength(12);
   });
 });
 

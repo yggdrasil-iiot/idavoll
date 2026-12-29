@@ -1,5 +1,7 @@
 // Plays recorded events back. Verdicts are read from the record: nothing here decides which car is affected.
 
+import type { Hold, Put, Read, Step, Target } from "./hold";
+
 export type Mode = "observed" | "hindsight";
 
 export interface Revision {
@@ -90,6 +92,16 @@ export type ReplayEvent = Base & (
   | { kind: "store.expected"; data: Expected }
   | { kind: "store.changed"; data: { name: string; value: boolean | number } }
   | { kind: "store.compared"; data: Compared }
+  | { kind: "mixer.read"; data: Read }
+  | { kind: "gate.did"; data: { what: string } }
+  | { kind: "saga.read"; data: { steps: Step[] } }
+  | { kind: "attempt.sent"; data: { target: Target; value: number; prior: number; attempt: number } }
+  | { kind: "attempt.closed"; data: { state: string } }
+  | { kind: "attempt.late"; data: { ok: boolean } }
+  | { kind: "attempt.resolved"; data: { outcome: string; evidence: string } }
+  | { kind: "setpoint.recorded"; data: Put }
+  | { kind: "setpoint.restored"; data: Put }
+  | { kind: "step.compensated"; data: { outcome: string } }
   | { kind: "record.ended"; data: object });
 
 export interface Visit { id: string; unit: string; station: string; enter: number; leave: number | null; origin: Origin; left?: Origin }
@@ -123,12 +135,13 @@ export interface State {
   traffic: { captured: Captured | null; seen: (Seen & { at: number; origin: Origin })[] };
   /** blocked: the lanes that are blocked, which the twin knows only once it read them. */
   twin: { expected: Expected | null; blocked: Set<string>; answers: (Compared & { at: number; origin: Origin })[] };
+  hold: Hold;
 }
 
 /** fraction is 0 in a visit. Between two visits it runs from 0 to 1, and the place is an estimate, not a record. */
 export interface CarAt { unit: string; station: string; next: string | null; fraction: number }
 
-const TYPE = /^yggdrasil\.(?:forseti\.(visit\.arrived|visit\.departed|incident\.revised|verdict\.recorded|run\.completed|tightening\.attributed)|muninn\.(tightening\.recorded|signal\.received)|sindri\.(visit\.arrived|visit\.departed|incident\.revised|work\.recorded|permit\.issued|body\.built|body\.painted)|resequence-twin-lab\.(visit\.arrived|visit\.departed|store\.expected|store\.compared)|bifrost\.(command\.proposed|command\.recorded|tag\.(?:defined|read|commanded|changed|judged))|integration\.(robot\.ran|reader\.changed|traffic\.captured|traffic\.seen|store\.changed|record\.ended))\.v1$/;
+const TYPE = /^yggdrasil\.(?:forseti\.(visit\.arrived|visit\.departed|incident\.revised|verdict\.recorded|run\.completed|tightening\.attributed)|muninn\.(tightening\.recorded|signal\.received)|sindri\.(visit\.arrived|visit\.departed|incident\.revised|work\.recorded|permit\.issued|body\.built|body\.painted)|resequence-twin-lab\.(visit\.arrived|visit\.departed|store\.expected|store\.compared)|hermod\.(attempt\.(?:sent|closed|late|resolved)|setpoint\.restored|step\.compensated)|bifrost\.(command\.proposed|command\.recorded|setpoint\.recorded|tag\.(?:defined|read|commanded|changed|judged))|integration\.(mixer\.read|gate\.did|saga\.read|robot\.ran|reader\.changed|traffic\.captured|traffic\.seen|store\.changed|record\.ended))\.v1$/;
 
 /** The event numbered n, from 1. */
 export function readEvent(record: object, n: number): ReplayEvent {
@@ -148,7 +161,8 @@ export function readEvents(records: object[]): ReplayEvent[] {
 }
 
 export const emptyState = (): State => ({ visits: new Map(), incidents: new Map(), verdicts: new Map(), rulings: new Map(), judgings: new Map(), commands: new Map(), permits: [], bodies: new Map(), works: [], runs: [], tags: new Map(), tightenings: [],
-  signal: { readings: [], changes: [] }, traffic: { captured: null, seen: [] }, twin: { expected: null, blocked: new Set(), answers: [] } });
+  signal: { readings: [], changes: [] }, traffic: { captured: null, seen: [] }, twin: { expected: null, blocked: new Set(), answers: [] },
+  hold: { reads: [], steps: [], did: [], attempts: [], recorded: [], restored: [], compensated: [] } });
 
 export const rulingKey = (incident: string, unit: string): string => `${incident} ${unit}`;
 
@@ -210,6 +224,13 @@ export function apply(state: State, e: ReplayEvent): void {
     state.twin = { ...state.twin, blocked: new Set(e.data.value ? [...others, e.subject] : others) };
   } else if (e.kind === "store.compared") {
     state.twin = { ...state.twin, answers: [...state.twin.answers, { ...e.data, at: e.at, origin: e.origin }] };
+  } else if (e.kind === "mixer.read" || e.kind === "gate.did" || e.kind === "saga.read" || e.kind === "setpoint.recorded" || e.kind === "setpoint.restored" || e.kind === "step.compensated" || e.kind === "attempt.sent") {
+    const list = ({ "mixer.read": "reads", "gate.did": "did", "saga.read": "steps", "setpoint.recorded": "recorded", "setpoint.restored": "restored", "step.compensated": "compensated", "attempt.sent": "attempts" } as const)[e.kind];
+    state.hold = { ...state.hold, [list]: [...state.hold[list], { ...e.data, ...(e.kind === "step.compensated" ? { step: e.subject } : { id: e.subject }), at: e.at, origin: e.origin }] };
+  } else if (e.kind === "attempt.closed" || e.kind === "attempt.late" || e.kind === "attempt.resolved") {
+    if (!state.hold.attempts.some((a) => a.id === e.subject)) throw new Error(`보낸 기록이 없는 명령입니다: ${e.subject}`);
+    const part = e.kind.slice("attempt.".length);
+    state.hold = { ...state.hold, attempts: state.hold.attempts.map((a) => (a.id === e.subject ? { ...a, [part]: { ...e.data, at: e.at, origin: e.origin } } : a)) };
   } else if (e.kind === "record.ended") {
     // It only says how long the record goes on.
   } else {

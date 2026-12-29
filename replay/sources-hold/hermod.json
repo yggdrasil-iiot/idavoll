@@ -1,0 +1,138 @@
+{
+  "command_attempt": [
+    {
+      "execution_instance_id": "f2245dcb-c134-4099-8343-7948f8f9e53d",
+      "step_id": "stageRecipe",
+      "business_request_id": "recipe.rpmSetpoint",
+      "attempt_no": 1,
+      "cmd_id": "bb9acf68-6395-47a6-aedc-8b9042f9bee7",
+      "op": "write",
+      "target": "ns=2;s=Recipe/Rpm",
+      "value": "1500.0",
+      "has_prior": true,
+      "prior": "1400.0",
+      "state": "UNCONFIRMED",
+      "detail": "no answer within 15000 ms",
+      "created_at_ms": 1798505481081,
+      "answered_at_ms": 1798505496113
+    },
+    {
+      "execution_instance_id": "f2245dcb-c134-4099-8343-7948f8f9e53d",
+      "step_id": "stageRecipe",
+      "business_request_id": "recipe.tempSetpoint",
+      "attempt_no": 1,
+      "cmd_id": "3c3afa3a-37d9-413f-aa92-0dc4337a6248",
+      "op": "write",
+      "target": "ns=2;s=Recipe/Temp",
+      "value": "200.0",
+      "has_prior": true,
+      "prior": "190.0",
+      "state": "APPLIED",
+      "detail": "written+confirmed 200.0 to ns=2;s=Recipe/Temp (read-back: 200.0)",
+      "created_at_ms": 1798505557074,
+      "answered_at_ms": 1798505557147
+    }
+  ],
+  "command_resolution": [
+    {
+      "cmd_id": "bb9acf68-6395-47a6-aedc-8b9042f9bee7",
+      "resolved_by": "line1-operator",
+      "resolved_at_ms": 1798505533293,
+      "outcome": "APPLIED",
+      "evidence": "mixer Recipe/Rpm reads 1500.0; command ledger: applied; late answer ok: true",
+      "note": ""
+    }
+  ],
+  "command_late_response": [
+    {
+      "id": 1,
+      "cmd_id": "bb9acf68-6395-47a6-aedc-8b9042f9bee7",
+      "ok": true,
+      "detail": "written+confirmed 1500.0 to ns=2;s=Recipe/Rpm (read-back: 1500.0)",
+      "arrived_at_ms": 1798505530207,
+      "after_resolution": false
+    }
+  ],
+  "command_audit": [
+    {
+      "run_id": "e27-recipe-1",
+      "node": "opcua.write",
+      "logical_node": "recipe.rpmSetpoint",
+      "opcua_node": "ns=2;s=Recipe/Rpm",
+      "value": "1500.0",
+      "allowed": true,
+      "rule_id": "rpm-ok",
+      "outcome": "UNCONFIRMED",
+      "at_millis": 1798505496122,
+      "cmd_id": "bb9acf68-6395-47a6-aedc-8b9042f9bee7"
+    },
+    {
+      "run_id": "e27-recipe-1",
+      "node": "opcua.write",
+      "logical_node": "recipe.rpmSetpoint",
+      "opcua_node": "ns=2;s=Recipe/Rpm",
+      "value": "1500.0",
+      "allowed": true,
+      "rule_id": "rpm-ok",
+      "outcome": "UNCONFIRMED",
+      "at_millis": 1798505526929,
+      "cmd_id": "bb9acf68-6395-47a6-aedc-8b9042f9bee7"
+    },
+    {
+      "run_id": "e27-recipe-1",
+      "node": "opcua.write",
+      "logical_node": "recipe.rpmSetpoint",
+      "opcua_node": "ns=2;s=Recipe/Rpm",
+      "value": "1500.0",
+      "allowed": true,
+      "rule_id": "rpm-ok",
+      "outcome": "WRITTEN",
+      "at_millis": 1798505556995,
+      "cmd_id": "bb9acf68-6395-47a6-aedc-8b9042f9bee7"
+    },
+    {
+      "run_id": "e27-recipe-1",
+      "node": "opcua.write",
+      "logical_node": "recipe.tempSetpoint",
+      "opcua_node": "ns=2;s=Recipe/Temp",
+      "value": "200.0",
+      "allowed": true,
+      "rule_id": "temp-ok",
+      "outcome": "WRITTEN",
+      "at_millis": 1798505557155,
+      "cmd_id": "3c3afa3a-37d9-413f-aa92-0dc4337a6248"
+    },
+    {
+      "run_id": "e27-recipe-1",
+      "node": "opcua.write",
+      "logical_node": "recipe.rpmSetpoint",
+      "opcua_node": "ns=2;s=Recipe/Rpm",
+      "value": "1400.0",
+      "allowed": true,
+      "rule_id": null,
+      "outcome": "RESTORED",
+      "at_millis": 1798505561316,
+      "cmd_id": null
+    },
+    {
+      "run_id": "e27-recipe-1",
+      "node": "opcua.write",
+      "logical_node": "recipe.tempSetpoint",
+      "opcua_node": "ns=2;s=Recipe/Temp",
+      "value": "190.0",
+      "allowed": true,
+      "rule_id": null,
+      "outcome": "RESTORED",
+      "at_millis": 1798505561404,
+      "cmd_id": null
+    }
+  ],
+  "reconciliation_provenance": [
+    {
+      "run_id": "e27-recipe-1",
+      "def_ref": "c97928b09d07a6c70188319a220b9e7543ae8dbc",
+      "content_sha256": "5fcbfe35390c35cb8a8e37b70ea5712df43c3e921f620e0b4d55461824dea1ce",
+      "at_millis": 1798505480169
+    }
+  ]
+}

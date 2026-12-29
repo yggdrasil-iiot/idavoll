@@ -1,0 +1,8 @@
+{"at": "2026-12-29T00:51:20.451Z", "nodes": {"sensorRead": "RUNNING", "recordPlan": "PENDING", "interlockAck": "PENDING", "preflight": "PENDING", "stageRecipe": "PENDING", "activateRecipe": "PENDING"}}
+{"at": "2026-12-29T00:51:20.679Z", "nodes": {"sensorRead": "DONE", "recordPlan": "DONE", "interlockAck": "DONE", "preflight": "DONE", "stageRecipe": "RUNNING", "activateRecipe": "PENDING"}}
+{"at": "2026-12-29T00:51:36.256Z", "nodes": {"sensorRead": "DONE", "recordPlan": "DONE", "interlockAck": "DONE", "preflight": "DONE", "stageRecipe": "HELD", "activateRecipe": "PENDING"}}
+{"at": "2026-12-29T00:52:37.025Z", "nodes": {"sensorRead": "DONE", "recordPlan": "DONE", "interlockAck": "DONE", "preflight": "DONE", "stageRecipe": "RUNNING", "activateRecipe": "PENDING"}}
+{"at": "2026-12-29T00:52:37.234Z", "nodes": {"sensorRead": "DONE", "recordPlan": "DONE", "interlockAck": "DONE", "preflight": "DONE", "stageRecipe": "DONE", "activateRecipe": "AWAITING_APPROVAL"}}
+{"at": "2026-12-29T00:52:41.263Z", "nodes": {"sensorRead": "DONE", "recordPlan": "DONE", "interlockAck": "DONE", "preflight": "DONE", "stageRecipe": "DONE", "activateRecipe": "FAILED"}}
+{"at": "2026-12-29T00:52:41.471Z", "nodes": {"sensorRead": "DONE", "recordPlan": "DONE", "interlockAck": "COMPENSATED", "preflight": "DONE", "stageRecipe": "COMPENSATED", "activateRecipe": "FAILED"}}
+{"at": "2026-12-29T00:52:41.546Z", "nodes": {"sensorRead": "DONE", "recordPlan": "COMPENSATED", "interlockAck": "COMPENSATED", "preflight": "DONE", "stageRecipe": "COMPENSATED", "activateRecipe": "FAILED"}}

@@ -121,6 +121,19 @@ dialog button { font: inherit; padding: 6px 16px; border: 1px solid var(--ink); 
 #tags [data-mark="unrecorded"] .state { color: var(--affected); }
 #tags [data-mark="undecided"] .state { color: var(--unknown); }
 .strip { display: block; width: 100%; }
+#board { grid-area: stage; min-height: 0; overflow: auto; display: grid; place-items: center; padding: 16px 24px; background: var(--paper); }
+#board .title { font-size: 16px; font-weight: 600; }
+#board .name { font-size: 14px; font-weight: 600; }
+#board .soft { fill: var(--quiet); }
+#board .number { font-size: 14px; font-weight: 600; }
+#board .value { stroke-width: 2.5; }
+#board .held { fill: var(--unknown); opacity: 0.08; }
+#board .state { fill: var(--ground); stroke: var(--line); }
+#board .state[data-state="HELD"] { fill: var(--unknown); stroke: var(--unknown); }
+#board .state[data-state="FAILED"] { fill: var(--problem); stroke: var(--problem); }
+#board .off { fill: var(--paper); stroke: var(--unknown); stroke-dasharray: 3 3; }
+#board .in:is([data-state="HELD"], [data-state="FAILED"]) { fill: #fff; font-weight: 600; }
+#board circle[data-mark="plain"] { fill: var(--ink); }
 .strip .axis { stroke: var(--line); }
 .strip .now { stroke: var(--ink); }
 .strip .value { fill: none; stroke: var(--ink); stroke-width: 1.5; }

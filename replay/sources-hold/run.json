@@ -1,0 +1,37 @@
+{
+  "result": {
+    "completed": false,
+    "compensatedInReverseOrder": [
+      "opcua.write",
+      "notify.email",
+      "db.upsert"
+    ]
+  },
+  "status": "WORKFLOW_EXECUTION_STATUS_COMPLETED",
+  "compensation": [
+    {
+      "index": 0,
+      "nodeId": "stageRecipe",
+      "blockId": "opcua.write",
+      "version": "1.0.0",
+      "outcome": "COMPENSATED",
+      "atMillis": 1798505561422
+    },
+    {
+      "index": 1,
+      "nodeId": "interlockAck",
+      "blockId": "notify.email",
+      "version": "1.0.0",
+      "outcome": "COMPENSATED",
+      "atMillis": 1798505561444
+    },
+    {
+      "index": 2,
+      "nodeId": "recordPlan",
+      "blockId": "db.upsert",
+      "version": "1.2.0",
+      "outcome": "COMPENSATED",
+      "atMillis": 1798505561486
+    }
+  ]
+}

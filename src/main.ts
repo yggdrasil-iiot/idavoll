@@ -7,6 +7,7 @@ import { wholeRecord } from "./commands";
 import { type Change, definitionResult, drawDefinition, releaseResult } from "./definition";
 import { blockedNow, drawDrift, driftResult, laneNotes } from "./drift";
 import { Guide, LEAD, stopsIn } from "./guide";
+import { drawBoard, drawHold, holdHappenings, holdResult } from "./hold";
 import { type HallIndex, checkHall, findExported, openHall } from "./hall";
 import { nameOf } from "./names";
 import { type ProcessId, type RoomId, drawSteps, journeys, plantResult, stepsOf, whereAt } from "./plant";
@@ -55,7 +56,7 @@ const cell = (start: (all: State) => number, mode: PlayerOptions["mode"]): Examp
   record: { manifest: "cell.manifest.json", player: ({ all, to }) => ({ start: start(all), speed: 1, modes: true, mode, events: eventsOf(storyRows(all, to)) }) },
 });
 const BOTH = { "line2-cell": "store-line2-cell", "pbs-exit": "store-pbs-exit" };
-const EXAMPLES: Record<Exclude<SceneId, "plant" | "quality">, Example> = {
+const EXAMPLES: Record<Exclude<SceneId, "plant" | "quality" | "hold">, Example> = {
   // The second command is the one for the program of another car model.
   write: cell((all) => [...all.commands.values()][1]!.answers.at(-1)!.at, "observed"),
   // It opens when the readings of the tool have stopped, with a car under it.
@@ -201,9 +202,11 @@ function present({ root, painted, rows }: Prepared, view?: ViewPoint): void {
 
 /** Which parts of the page an example uses. */
 /** tour: the stops are the processes of the whole plant. */
-type Section = "replay" | "stops" | "incidents" | "story" | "joints" | "signal" | "store" | "plant" | "tags" | "traffic" | "drift" | "definition";
+type Section = "replay" | "stops" | "hold" | "incidents" | "story" | "joints" | "signal" | "store" | "plant" | "tags" | "traffic" | "drift" | "definition";
 function sections(used: Partial<Record<Section | "tour" | "release", boolean>>): void {
-  for (const id of ["replay", "stops", "incidents", "story", "joints", "signal", "store", "plant", "tags", "traffic", "drift", "definition"] as const) el(id).hidden = !used[id];
+  for (const id of ["replay", "stops", "hold", "incidents", "story", "joints", "signal", "store", "plant", "tags", "traffic", "drift", "definition"] as const) el(id).hidden = !used[id];
+  el("board").hidden = !used.hold;
+  el("stage").hidden = el("binding").hidden = Boolean(used.hold);
   inspect(null);
   shownMoment = null;
   el("result").hidden = !Object.keys(used).some((id) => id !== "replay" && id !== "stops" && Boolean(used[id as Section]));
@@ -649,6 +652,38 @@ async function openPlant(incident: string | null = null): Promise<void> {
   }
 }
 
+/** A record without a place in the hall. A board of its times stands where the scene would be. */
+async function openHold(): Promise<void> {
+  const turn = ++latest;
+  tour = null;
+  player?.close();
+  try {
+    const replay = await recordOf("hold.manifest.json");
+    if (turn !== latest) return;
+    shown = [];
+    stage.show(null, []);
+    sections({ replay: true, hold: true });
+    const marks = holdHappenings(replay.all).filter((r) => r.mark !== undefined).reverse();
+    let [opened, drawn, moment]: [string | null, string, Moment | null] = [null, "", null];
+    const board = () => moment && drawBoard(el("board"), moment.state, { from: replay.from, to: replay.to, now: moment.time });
+    const own = (player = new Player(el("replay"), replay, { start: marks[0]!.mark!, speed: 2, modes: false, events: marks.map((r) => r.mark!), note: "이 시각까지 남은 기록만 보여 줍니다. 단계의 상태는 게이트가 읽은 시각에 바뀝니다." }, (next) => {
+      moment = next;
+      board();
+      if (drawn === `${next.version} ${opened}`) return;
+      if (opened && !holdHappenings(next.state).some((r) => r.key === opened)) opened = null;
+      drawn = `${next.version} ${opened}`;
+      drawResult(el("result"), holdResult(next.state));
+      drawHold(el("hold"), next.state, opened, (key) => { opened = key; own.refresh(); }, (row) => { own.pause(); own.show(row.at); });
+    }));
+    own.mark(marks.map((r) => ({ known: r.mark!, label: `${r.title} ${r.state}`, chosen: r.tone === "unknown" || r.tone === "stop" })), null);
+    redrawBoard = board;
+  } catch (e) {
+    if (turn === latest) showNothing("기록을 열 수 없습니다", e);
+  }
+}
+let redrawBoard: () => unknown = () => {};
+new ResizeObserver(() => { if (!el("board").hidden) redrawBoard(); }).observe(el("board"));
+
 /** A second car model is large and most records do without it, so it comes after the first picture. */
 async function addSuv(fleet: Fleet, index: HallIndex): Promise<void> {
   const glb = await fetched("hall/suv.glb");
@@ -693,6 +728,7 @@ function showScene(id: SceneId, withGuide = false): void {
   drawOrigins(null);
   if (id === "plant") return void openPlant();
   if (id === "quality") return void openPlant("robot1");
+  if (id === "hold") return void openHold();
   const example = EXAMPLES[id];
   const { record } = example;
   void open(() => hallOf(example, record ? recordOf(record.manifest).then((replay) => ({ replay, options: record.player(replay) })) : Promise.resolve(null)), true);
@@ -823,7 +859,7 @@ addEventListener("pointerdown", (e) => {
 });
 el("sources").addEventListener("click", () => el<HTMLDialogElement>("about").showModal());
 
-const PRODUCT: Record<string, string> = { bifrost: "Bifrost", forseti: "Forseti", huginn: "Huginn", muninn: "Muninn", sindri: "Sindri", "resequence-twin-lab": "트윈(resequence-twin-lab)" };
+const PRODUCT: Record<string, string> = { bifrost: "Bifrost", forseti: "Forseti", hermod: "Hermod", huginn: "Huginn", muninn: "Muninn", sindri: "Sindri", "resequence-twin-lab": "트윈(resequence-twin-lab)" };
 function drawOrigins(origin: Origins | null, kind = "검사 결과"): void {
   el("kind").textContent = `${origin?.synthetic && kind === "검사 결과" ? "합성 기록" : kind} · 읽기 전용`;
   el("products").hidden = !origin;

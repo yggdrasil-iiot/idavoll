@@ -106,6 +106,7 @@ python -m pytest checker scene replay -q
 | --- | --- | --- |
 | [`?scene=write`](https://yggdrasil-iiot.github.io/idavoll/?scene=write) | 막힌 쓰기 명령 두 건과 적용된 명령 한 건, 차량 판정까지 이어지는 기록 | [영상](https://github.com/yggdrasil-iiot/idavoll/releases/download/scene-videos-2/write.mp4) |
 | [`?scene=history`](https://yggdrasil-iiot.github.io/idavoll/?scene=history) | 원장에 없는 변경과 태그 이력 | |
+| [`?scene=hold`](https://yggdrasil-iiot.github.io/idavoll/?scene=hold) | 답이 없는 명령의 보류와 설정값 되돌리기 | |
 | [`?scene=quality`](https://yggdrasil-iiot.github.io/idavoll/?scene=quality) | 용접 로봇 1 점검 불합격과 의심 구간에 셀에 있던 차량 여섯 대의 판정 | [영상](https://github.com/yggdrasil-iiot/idavoll/releases/download/scene-videos-2/quality.mp4) |
 | [`?scene=verdicts`](https://yggdrasil-iiot.github.io/idavoll/?scene=verdicts) | 의심 구간이 좁아지며 영향 후보에서 빠지는 차량 001과 판정별 근거 | |
 | [`?scene=outage`](https://yggdrasil-iiot.github.io/idavoll/?scene=outage) | 값이 끊긴 동안 작업한 차량의 판정이 재전송된 값으로 바뀌는 과정 | |
@@ -134,7 +135,7 @@ python video/record.py http://localhost:5178 결과.mp4 --scene write
 ## 화면 구성
 
 - 위쪽 막대에는 지금 보는 묶음과 장면, 앞뒤 장면으로 가는 단추, 기록에 쓴 제품과 커밋이 있습니다. 제품과 커밋은 기록의 매니페스트에서 읽습니다.
-- 왼쪽 메뉴는 장면 열한 개를 다섯 묶음(명령과 변경, 품질 조사, 설비 정의, 통신과 현장 상태, 생산 흐름)으로 나눕니다. 창 너비가 1440픽셀보다 좁으면 `장면 11개` 단추로 메뉴를 엽니다.
+- 왼쪽 메뉴는 장면 열두 개를 다섯 묶음(명령과 변경, 품질 조사, 설비 정의, 통신과 현장 상태, 생산 흐름)으로 나눕니다. 창 너비가 1440픽셀보다 좁으면 `장면 12개` 단추로 메뉴를 엽니다.
 - 가운데는 볼 곳을 고르는 줄, 3D 화면, 시간축 순서입니다. 시간축의 분홍 띠는 의심 구간입니다.
 - 늦게 도착한 기록이 있는 장면에는 `사후 분석`과 `당시 관측` 단추가 있습니다. `당시 관측`은 그 시각까지 도착한 기록만 보여 줍니다. 프레스, 차체, 도장의 작업 기록은 작업이 끝난 뒤에 도착합니다.
 
@@ -274,6 +275,18 @@ python -m replay.build
 ```bash
 python -m replay.cell 보고서폴더
 ```
+
+## 답이 없는 명령과 되돌리기
+
+`hold` 장면은 yggdrasil-integration의 게이트 E27 기록을 재생합니다. Hermod가 믹서의 회전수를 1500으로 바꾸는 명령을 보냈지만 답이 오지 않은 시점에서 시작합니다. `다음 사건`으로 워커 재시작, 늦은 답, 결과 확정, 활성화 거부, 복구를 차례로 지납니다.
+
+이 믹서는 3D 공장에 없는 설비입니다. 그래서 가운데에 3D 화면 대신 시간판을 놓습니다. 시간판은 믹서에서 읽은 두 값, Hermod의 두 단계, Hermod의 명령, Heimdall 명령 원장을 한 시간축에 나란히 보여 줍니다. 보고 있는 시각보다 뒤의 일은 그리지 않습니다.
+
+답이 오지 않아도 믹서는 이미 새 값으로 돕니다. 설정값이 활성화 승인 전에 믹서에 반영되기 때문입니다.
+
+되돌리기는 세 가지를 따로 적습니다. 단계의 되돌리기 처리, 복구 쓰기의 결과, 그 뒤 믹서에서 읽은 값입니다. 셋이 모두 맞을 때만 "설정값이 쓰기 전으로 돌아왔습니다"라고 표시합니다. Hermod의 감사 기록에는 복구 쓰기의 명령 번호가 없으므로 뷰어는 원장의 줄과 잇지 않습니다.
+
+단계의 상태는 게이트가 읽은 시각에 바뀝니다. 재생 파일은 `python -m replay.hold`로 만듭니다(`replay/hold.py`).
 
 ## 값이 끊긴 동안의 작업
 

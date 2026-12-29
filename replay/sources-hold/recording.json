@@ -1,0 +1,13 @@
+{
+  "id": "E27",
+  "files": {
+    "device.jsonl": "7b917cb236c61c3c57bf0dc7691157f609d55a544354946655e0521fe8f23076",
+    "hermod.json": "f7912d19058312e3303e65420a1e988afc636a2e8e440dfea6772e35fa8c4a8f",
+    "nodes.jsonl": "11041172cc478fd6835fbd947652154cd54006753dfc08e1c854cd83f112cdb1",
+    "relay.log": "2d4378f0039b79dc65b33f77041cc57f55059456c3eebc0b8180a2abd928a678",
+    "run.json": "97e539fe1a0f7db502000c8098385f29997873aa995fc5f7e9379190d3f34a87",
+    "steps.json": "40ebe9db7fc08575c2019d8bf89d184609dd8a3608cfd67e1e23448319150641",
+    "workflow.json": "7b169448bc9b9059d4072b7be93c091519607d42258a988ae9edf0a33cba6da1",
+    "ledger/commands/Bifrost-Line1/recipe-edge-cmd/2026-12-29.jsonl": "074585cb2dcebcbcca9dbdf6953007e8c3f058ced11f1cfe8ef7cd607b615fc9"
+  }
+}
