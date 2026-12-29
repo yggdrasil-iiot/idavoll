@@ -1,0 +1,124 @@
+{
+  "kind": "usd-binding-report",
+  "ruleVersion": "2.1.0",
+  "sceneSha256": "e7c2f604ab928904ae4b458065a6336d0abb5aeaf5c0ae582d2e62ee8640a193",
+  "streamId": "line2",
+  "sceneId": "paint-line",
+  "scopeRoot": "paint-line",
+  "approvedTable": {
+    "id": "paint-line",
+    "version": "1.0.0",
+    "sha256": "3ffe49a03637273091bc88a961c57d616076338ba6f494a31819c7249a155c8e"
+  },
+  "authoredAgainst": {
+    "id": "line2-release",
+    "version": "1.7.0",
+    "sha256": "a219ee39df2eabd16530eae84a6170295f4b8f1eb754ba70051a4a1af3dd3681"
+  },
+  "current": {
+    "id": "line2-release",
+    "version": "1.7.0",
+    "sha256": "a219ee39df2eabd16530eae84a6170295f4b8f1eb754ba70051a4a1af3dd3681"
+  },
+  "head": {
+    "headVersion": 7,
+    "signedAt": "2026-12-29T18:45:27Z",
+    "expires": "2027-03-29T18:45:27Z",
+    "publishedBy": "proposer",
+    "approvedBy": "approver",
+    "previouslyTrustedVersion": null,
+    "checkedAt": "2026-12-29T06:30:00Z"
+  },
+  "exitCode": 0,
+  "findings": [],
+  "equipment": [
+    {
+      "equipmentInstanceId": "clear-booth",
+      "primPaths": [
+        "/PaintLine/Clear"
+      ],
+      "status": "no-definition",
+      "approvedPrimPath": "/PaintLine/Clear",
+      "primStatus": "match",
+      "authoredDefinitions": [],
+      "currentDefinitions": []
+    },
+    {
+      "equipmentInstanceId": "ed-oven",
+      "primPaths": [
+        "/PaintLine/DipOven"
+      ],
+      "status": "no-definition",
+      "approvedPrimPath": "/PaintLine/DipOven",
+      "primStatus": "match",
+      "authoredDefinitions": [],
+      "currentDefinitions": []
+    },
+    {
+      "equipmentInstanceId": "paint-booth",
+      "primPaths": [
+        "/PaintLine/Booth"
+      ],
+      "status": "no-definition",
+      "approvedPrimPath": "/PaintLine/Booth",
+      "primStatus": "match",
+      "authoredDefinitions": [],
+      "currentDefinitions": []
+    },
+    {
+      "equipmentInstanceId": "paint-inspect",
+      "primPaths": [
+        "/PaintLine/Inspect"
+      ],
+      "status": "no-definition",
+      "approvedPrimPath": "/PaintLine/Inspect",
+      "primStatus": "match",
+      "authoredDefinitions": [],
+      "currentDefinitions": []
+    },
+    {
+      "equipmentInstanceId": "paint-oven",
+      "primPaths": [
+        "/PaintLine/Oven"
+      ],
+      "status": "no-definition",
+      "approvedPrimPath": "/PaintLine/Oven",
+      "primStatus": "match",
+      "authoredDefinitions": [],
+      "currentDefinitions": []
+    },
+    {
+      "equipmentInstanceId": "primer-booth",
+      "primPaths": [
+        "/PaintLine/Primer"
+      ],
+      "status": "no-definition",
+      "approvedPrimPath": "/PaintLine/Primer",
+      "primStatus": "match",
+      "authoredDefinitions": [],
+      "currentDefinitions": []
+    },
+    {
+      "equipmentInstanceId": "pt-ed-cell",
+      "primPaths": [
+        "/PaintLine/Dip"
+      ],
+      "status": "no-definition",
+      "approvedPrimPath": "/PaintLine/Dip",
+      "primStatus": "match",
+      "authoredDefinitions": [],
+      "currentDefinitions": []
+    },
+    {
+      "equipmentInstanceId": "sealer-cell",
+      "primPaths": [
+        "/PaintLine/Sealer"
+      ],
+      "status": "no-definition",
+      "approvedPrimPath": "/PaintLine/Sealer",
+      "primStatus": "match",
+      "authoredDefinitions": [],
+      "currentDefinitions": []
+    }
+  ]
+}

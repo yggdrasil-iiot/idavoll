@@ -22,6 +22,15 @@ export const VIEWS: Record<string, View> = {
   marriage: { from: [2.2, 4.9, 7.6], to: [7.2, 1.4, -0.5] },
   wheels: { from: [8.8, 3.1, 6.4], to: [14.4, 0.9, -0.2] },
   "doors-on": { from: [22.4, 4.4, 7.6], to: [28.2, 1.3, -1.8] },
+  coating: { from: [-35.0, 9.0, 15.2], to: [-6.0, -0.4, -2.4] },
+  dip: { from: [-31.4, 5.2, 12.0], to: [-21.4, 2.0, 3.6] },
+  "dip-oven": { from: [-9.6, 4.4, 12.4], to: [1.4, 1.4, 3.6] },
+  sealer: { from: [11.6, 3.4, 11.2], to: [17.8, 1.2, 3.8] },
+  primer: { from: [28.4, 3.4, -1.4], to: [21.6, 1.3, -8.2] },
+  base: { from: [18.6, 3.2, -1.6], to: [12.6, 1.3, -8.2] },
+  clear: { from: [9.6, 3.2, -1.6], to: [3.6, 1.3, -8.2] },
+  bake: { from: [-1.4, 3.8, -0.8], to: [-11.0, 1.2, -8.4] },
+  check: { from: [-21.2, 3.0, -2.4], to: [-27.8, 1.2, -8.2] },
   ending: { from: [-25.5, 6.5, 12.6], to: [2.0, -0.6, -5.6] },
   align: { from: [-20.2, 3.6, 5.6], to: [-13.6, 0.8, -0.3] },
   roll: { from: [-9.6, 3.1, 5.6], to: [-3.6, 0.6, -0.3] },
@@ -42,6 +51,9 @@ export const SHOP_STOPS: Record<string, string> = { press: "프레스", weld: "�
 
 /** The stops of the longer assembly line, in the order of the work. */
 export const ASSEMBLY_STOPS: Record<string, string> = { assembly: "라인 전체", "doors-off": "문 떼기", "door-line": "문 라인", glass: "앞유리", marriage: "구동계 결합", wheels: "바퀴", "doors-on": "문 달기" };
+
+/** The stops of the paint line, in the order of the layers. */
+export const PAINT_STOPS: Record<string, string> = { coating: "라인 전체", dip: "전처리·전착", "dip-oven": "전착 건조로", sealer: "실러", primer: "중도", base: "베이스", clear: "클리어", bake: "건조로", check: "도장 검사" };
 
 /** The stops at the end of the line, in the order in which a car comes to them. */
 export const ENDING_STOPS: Record<string, string> = { ending: "라인 전체", align: "휠 얼라인먼트", roll: "롤·제동 시험", final: "최종 검사", rework: "재작업", yard: "출하 대기" };

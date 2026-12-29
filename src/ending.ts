@@ -7,10 +7,12 @@ import { type Happening, type Result, type Tone, happenings, node, redraw, signe
 import { clock } from "./player";
 import { type Check, type Finding, type HoldAnswer, type ReleaseAnswer, type State, type Visit, lastPart, shortName } from "./replay";
 
-const CHARACTERISTICS: Record<string, string> = { "front-toe": "앞바퀴 토", "brake-force": "제동력", "water-leak": "누수", lamps: "등화" };
-const nameOfCharacteristic = (id: string) => CHARACTERISTICS[id] ?? id;
+const CHARACTERISTICS: Record<string, string> = { "front-toe": "앞바퀴 토", "brake-force": "제동력", "water-leak": "누수", lamps: "등화", "film-build": "도막 두께", surface: "외관" };
+/** The ones at the end of the line, in the order in which a car comes to them. */
+const HERE = ["front-toe", "brake-force", "water-leak", "lamps"];
+export const characteristicName = (id: string): string => CHARACTERISTICS[id] ?? id;
 /** UN/CEFACT Recommendation 20. */
-const UNITS: Record<string, string> = { DD: "°", NEW: " N" };
+const UNITS: Record<string, string> = { DD: "°", NEW: " N", "4H": " µm" };
 const unitOf = (uom = "") => UNITS[uom] ?? ` ${uom}`;
 
 /** The car that the scene opens with. */
@@ -23,7 +25,7 @@ export const releaseAt = (state: State, unit: string, time: number): ReleaseAnsw
 
 /** Sindri's reason, in the words of the panel. */
 export function reasonOf(state: State, { why, of = "" }: ReleaseAnswer): string {
-  const what = nameOfCharacteristic(of);
+  const what = characteristicName(of);
   switch (why) {
     case "has left": return "출하됨";
     case "order": return "작업지시가 아직 끝나지 않음";
@@ -64,17 +66,18 @@ export function latestOf(state: State, unit: string, time: number): Map<string, 
   return found;
 }
 
-function resultTable(state: State, unit: string, now: number): Node[] {
+/** ids: the characteristics, a row for each. */
+export function resultTable(state: State, unit: string, now: number, ids = HERE): Node[] {
   const latest = latestOf(state, unit, now);
   const table = node("table", "", "fitted");
-  for (const [id, name] of Object.entries(CHARACTERISTICS)) {
+  for (const id of ids) {
     const { check, finding } = latest.get(id) ?? {};
     const row = node("tr");
     const value = node("td", finding ? shown(finding) : check ? "수리함" : "검사 전", check ? "" : "quiet");
     if (finding && limits(finding)) value.append(node("small", limits(finding)));
     const verdict = node("td");
     if (finding) verdict.append(signed(finding.conforms ? "합격" : "불합격", finding.conforms ? "pass" : "stop"));
-    row.append(node("th", name), value, verdict, node("td", check ? clock(check.at) : "", "quiet"));
+    row.append(node("th", characteristicName(id)), value, verdict, node("td", check ? clock(check.at) : "", "quiet"));
     table.append(row);
   }
   return [node("h3", `${shortName(unit)}의 검사 항목`), table];
@@ -82,17 +85,19 @@ function resultTable(state: State, unit: string, now: number): Node[] {
 
 const here = (station: string) => lastPart(station).startsWith("eol-");
 
+const line = (key: string, c: { station: string; from: number; at: number; origin: { file: string; line: number } }, word: string, tone: Tone, text: string): Happening => ({
+  key: `${key} ${c.origin.line}`, at: c.at, title: nameOf(lastPart(c.station)), state: word, tone, text,
+  proof: [["스테이션", nameOf(lastPart(c.station))], ["작업", `${clock(c.from)}~${clock(c.at)}`], ["원본", `${c.origin.file} ${c.origin.line}번째 줄`]],
+});
+export function checkRow(c: Check): Happening {
+  if (c.repaired) return line("check", c, "수리", "plain", c.repaired.map(characteristicName).join("·"));
+  const good = c.results!.every((r) => r.conforms);
+  return line("check", c, good ? "합격" : "불합격", good ? "pass" : "stop", c.results!.map((r) => `${characteristicName(r.of)} ${shown(r)}`).join(", "));
+}
+
 /** Everything that happened to a car here, the latest first. */
 export function carRows(state: State, unit: string, now: number): Happening[] {
-  const line = (key: string, c: { station: string; from: number; at: number; origin: { file: string; line: number } }, word: string, tone: Tone, text: string): Happening => ({
-    key: `${key} ${c.origin.line}`, at: c.at, title: nameOf(lastPart(c.station)), state: word, tone, text,
-    proof: [["스테이션", nameOf(lastPart(c.station))], ["작업", `${clock(c.from)}~${clock(c.at)}`], ["원본", `${c.origin.file} ${c.origin.line}번째 줄`]],
-  });
-  const checks = state.ending.checks.filter((c) => c.unit === unit).map((c) => {
-    if (c.repaired) return line("check", c, "수리", "plain", c.repaired.map(nameOfCharacteristic).join("·"));
-    const good = c.results!.every((r) => r.conforms);
-    return line("check", c, good ? "합격" : "불합격", good ? "pass" : "stop", c.results!.map((r) => `${nameOfCharacteristic(r.of)} ${shown(r)}`).join(", "));
-  });
+  const checks = state.ending.checks.filter((c) => c.unit === unit).map(checkRow);
   const works = state.fitting.changes.filter((c) => c.parent === unit && here(c.station)).map((c) => line("part", c, c.on ? "장착" : "분리", "plain", `좌석 ${c.parts.join("·")}`));
   const gone = state.ending.shipped.get(unit);
   const left: Happening[] = gone ? [{ key: "shipped", at: gone.at, title: "출하", state: "출하됨", tone: "pass", proof: [["원본", `${gone.origin.file} ${gone.origin.line}번째 줄`]] }] : [];
@@ -149,7 +154,7 @@ export function drawEnding(host: HTMLElement, state: State, o: EndingParts): voi
 export function doingAt(state: State, time: number): Map<string, string> {
   const now = (c: { station: string; from: number; at: number }) => c.from <= time && time < c.at && here(c.station);
   return new Map([
-    ...state.ending.checks.filter(now).map((c): [string, string] => [lastPart(c.station), c.repaired ? `${c.repaired.map(nameOfCharacteristic).join("·")} 수리 중` : `${c.results!.map((r) => nameOfCharacteristic(r.of)).join("·")} 검사 중`]),
+    ...state.ending.checks.filter(now).map((c): [string, string] => [lastPart(c.station), c.repaired ? `${c.repaired.map(characteristicName).join("·")} 수리 중` : `${c.results!.map((r) => characteristicName(r.of)).join("·")} 검사 중`]),
     ...state.fitting.changes.filter(now).map((c): [string, string] => [lastPart(c.station), c.on ? "좌석 장착 중" : "좌석 분리 중"]),
   ]);
 }
@@ -165,7 +170,7 @@ export function marksOf(state: State): { known: number; label: string; chosen: b
 
 export const WAY = { back: -8.6, west: -24, east: 14.6, aside: -11.8, pads: [-8, -13.8, -19.6], yard: 24.6, slots: [-7.4, -4.4, -1.4, 1.6, 4.6] };
 const DOOR = 34;
-interface Point { x: number; z: number }
+export interface Point { x: number; z: number }
 /** turn: about the vertical, in radians. */
 export interface Spot extends Point { turn: number; estimated: boolean }
 const R = -WAY.back / 2;
@@ -185,7 +190,7 @@ function onWay(metres: number): Point & { turn: number } {
   const a = (s - 2 * LENGTH - HALF) / R;
   return { x: WAY.west - R * Math.sin(a), z: -R - R * Math.cos(a), turn: Math.PI + a };
 }
-const smooth = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c); };
+export const smooth = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c); };
 const metresOf = ({ x, z }: Point) => (z > WAY.back / 2 ? x - WAY.west : LENGTH + HALF + (WAY.east - x));
 
 const DRIVE = 12_000; // how long a car takes to a place where it waits, and from there

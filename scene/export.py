@@ -211,7 +211,7 @@ def _placement(matrix: Gf.Matrix4d) -> tuple[list, list, list]:
 FLOOR_TEXEL = 0.1
 UNBAKED = {"Floor", "BackWall", "EndWall", "Roof", "Purlin"}  # the floor has a picture instead; the others are too large and plain
 COPIED = 5000  # scenery whose copies add no more points than this goes into one mesh: each asset by itself costs draw calls
-MOVED = {"Skid", "DoorCarrier"}  # the viewer takes these by their names and moves them by their geometry alone
+MOVED = {"Skid", "DoorCarrier", "Hanger"}  # the viewer takes these by their names and moves them by their geometry alone
 REACH = 2.5  # how far above the floor something still darkens it
 
 

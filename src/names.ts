@@ -5,6 +5,7 @@ const NAMES: [RegExp, string][] = [
   [/^pbs-lane(\d+)$/, "레인"], [/^pbs-lift(\d+)$/, "리프트"],
   [/^weld-cell$/, "용접 셀"], [/^press-cell$/, "프레스 셀"], [/^paint-booth$/, "도장 부스"], [/^paint-oven$/, "건조로"], [/^pbs$/, "도장 차체 보관장"],
   [/^trim-doors-off$/, "문 떼기"], [/^glass-cell$/, "앞유리 셀"], [/^marriage$/, "차체·구동계 결합"], [/^wheel-station$/, "바퀴 장착"], [/^fluid-fill$/, "오일·냉각수 주입"], [/^doors-on$/, "문 달기"],
+  [/^pt-ed-cell$/, "전처리·전착"], [/^ed-oven$/, "전착 건조로"], [/^sealer-cell$/, "실러 셀"], [/^primer-booth$/, "중도 부스"], [/^clear-booth$/, "클리어 부스"], [/^paint-inspect$/, "도장 검사"],
   [/^door-station(\d+)$/, "문 스테이션"],
   [/^eol-align$/, "휠 얼라인먼트"], [/^eol-roll$/, "롤·제동 시험"], [/^eol-final$/, "최종 검사"], [/^eol-rework$/, "재작업"],
 ];

@@ -1,0 +1,45 @@
+{
+  "kind": "idavoll-scene",
+  "formatVersion": 2,
+  "glbSha256": "ce66cc72da94de6ac49d08bc3d6a21c08d0d47137a395b0bed5a408a6fb48e84",
+  "bindings": [
+    {
+      "sceneId": "paint-line",
+      "layerSha256": "e7c2f604ab928904ae4b458065a6336d0abb5aeaf5c0ae582d2e62ee8640a193",
+      "equipment": [
+        {
+          "equipmentInstanceId": "paint-booth",
+          "primPath": "/PaintLine/Booth"
+        },
+        {
+          "equipmentInstanceId": "clear-booth",
+          "primPath": "/PaintLine/Clear"
+        },
+        {
+          "equipmentInstanceId": "pt-ed-cell",
+          "primPath": "/PaintLine/Dip"
+        },
+        {
+          "equipmentInstanceId": "ed-oven",
+          "primPath": "/PaintLine/DipOven"
+        },
+        {
+          "equipmentInstanceId": "paint-inspect",
+          "primPath": "/PaintLine/Inspect"
+        },
+        {
+          "equipmentInstanceId": "paint-oven",
+          "primPath": "/PaintLine/Oven"
+        },
+        {
+          "equipmentInstanceId": "primer-booth",
+          "primPath": "/PaintLine/Primer"
+        },
+        {
+          "equipmentInstanceId": "sealer-cell",
+          "primPath": "/PaintLine/Sealer"
+        }
+      ]
+    }
+  ]
+}

@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 from checker.check_binding import main
-from checker.tests.test_usd_binding import ASSEMBLY, ENDING, KEYS, PBS, PLANT, registry, write_trust
+from checker.tests.test_usd_binding import ASSEMBLY, ENDING, KEYS, PAINTING, PBS, PLANT, registry, write_trust
 
 EXAMPLES = Path(__file__).parents[2] / "public" / "examples"
 
@@ -30,6 +30,7 @@ STORE_KEYS = PBS / "registry/identity/authorized-keys.jsonl"
 PLANT_KEYS = PLANT / "registry/identity/authorized-keys.jsonl"
 ASSEMBLY_KEYS = ASSEMBLY / "registry/identity/authorized-keys.jsonl"
 ENDING_KEYS = ENDING / "registry/identity/authorized-keys.jsonl"
+PAINTING_KEYS = PAINTING / "registry/identity/authorized-keys.jsonl"
 CASES = {"revised": Case("line2.usda", registry("revised"), KEYS, *LINE, 1),
          "republished": Case("line2.usda", registry("republished"), KEYS, *LINE, 0),
          # The two judged layers of the hall, against the release that added the painted body store.
@@ -43,7 +44,9 @@ CASES = {"revised": Case("line2.usda", registry("revised"), KEYS, *LINE, 1),
          "assembly-line2-cell": Case("assembly.usda", ASSEMBLY / "registry", ASSEMBLY_KEYS, *LINE, 0),
          "assembly-door-line": Case("doors.usda", ASSEMBLY / "registry", ASSEMBLY_KEYS, "door-line", "door-line", 0),
          # The stations at the end of the line, against the release that added them.
-         "ending-eol-line": Case("end-of-line.usda", ENDING / "registry", ENDING_KEYS, "eol-line", "eol-line", 0)}
+         "ending-eol-line": Case("end-of-line.usda", ENDING / "registry", ENDING_KEYS, "eol-line", "eol-line", 0),
+         # The whole paint line, against the release that added it.
+         "painting-paint-line": Case("paint-line.usda", PAINTING / "registry", PAINTING_KEYS, "paint-line", "paint-line", 0)}
 FIRST_CHECKED = "2026-12-29T06:30:00Z"
 
 

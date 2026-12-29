@@ -43,6 +43,10 @@ jobs:
           python -m checker.check_composition --stage scene/buildings/assembly/root.usda --index public/shops/assembly.json --glb public/shops/assembly.glb
           --binding line2-cell public/examples/assembly.usda public/examples/assembly-line2-cell.json
           --binding door-line public/examples/doors.usda public/examples/assembly-door-line.json
+      - name: so does the paint line
+        run: >
+          python -m checker.check_composition --stage scene/buildings/paint-line/root.usda --index public/shops/paint-line.json --glb public/shops/paint-line.glb
+          --binding paint-line public/examples/paint-line.usda public/examples/painting-paint-line.json
       - name: so does the end of the line
         run: >
           python -m checker.check_composition --stage scene/buildings/end-of-line/root.usda --index public/shops/end-of-line.json --glb public/shops/end-of-line.glb
