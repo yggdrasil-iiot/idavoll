@@ -1,0 +1,25 @@
+{
+  "replayVersion": 1,
+  "events": {
+    "file": "assembly.jsonl",
+    "sha256": "bc3d6ff6a2f4946476c3cb175d2fbe55d58e3723c888d0175bc1a32690750ae9",
+    "count": 196
+  },
+  "origin": {
+    "repository": "https://github.com/yggdrasil-iiot/yggdrasil-integration",
+    "gate": "E28",
+    "commits": {
+      "bifrost": "40d4e6f38e9a7fb0f99aa2bf4244085eb830bed7",
+      "sindri": "dd833f7c1d31f1ac8345fb0b1c6edd5261ae4295"
+    },
+    "synthetic": true
+  },
+  "sources": {
+    "answers.json": "9ed1939d8cb05d72922d6c76a83a666d1fb4306a819687412b6eeab44cabbb80",
+    "genealogy.jsonl": "d794e04c4765c381e3af01839532877a14a082349f7c3c93a74f6a0013f01842",
+    "incidents.jsonl": "f7325f4800b29a56fb911191902e520863c68d2cdec3c2d2f40c668cec016683",
+    "occupancy.jsonl": "2e09dd7a0d0f164de93d28355b252975285781b082dbefbc09dfe6f3f6c9615c",
+    "recording.json": "d2137d47b802f3d7f319088f941562080e2883ac90b7759495314ff248786606",
+    "stack-lock.json": "4a5a9c7217c89294115c627c5485f576807946060267bcfe4d1d4c36ec836b25"
+  }
+}

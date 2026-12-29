@@ -1,0 +1,47 @@
+{
+  "kind": "usd-binding-report",
+  "ruleVersion": "2.1.0",
+  "sceneSha256": "d44388097becbd47809c0b707afbe247d9907a3d88aa97337d7d56c95f18340e",
+  "streamId": "line2",
+  "sceneId": "door-line",
+  "scopeRoot": "door-line",
+  "approvedTable": {
+    "id": "door-line",
+    "version": "1.0.0",
+    "sha256": "c0b0728631521a0f28b748c9128f87665789b71a2add305ae617fed5937f284f"
+  },
+  "authoredAgainst": {
+    "id": "line2-release",
+    "version": "1.5.0",
+    "sha256": "5c8920d731cbfc240ad1a2f30f2daa84a257cb209dd3c78a8ab28a9cf9fb364d"
+  },
+  "current": {
+    "id": "line2-release",
+    "version": "1.5.0",
+    "sha256": "5c8920d731cbfc240ad1a2f30f2daa84a257cb209dd3c78a8ab28a9cf9fb364d"
+  },
+  "head": {
+    "headVersion": 5,
+    "signedAt": "2026-12-29T05:54:21Z",
+    "expires": "2027-03-29T05:54:21Z",
+    "publishedBy": "proposer",
+    "approvedBy": "approver",
+    "previouslyTrustedVersion": null,
+    "checkedAt": "2026-12-29T06:30:00Z"
+  },
+  "exitCode": 0,
+  "findings": [],
+  "equipment": [
+    {
+      "equipmentInstanceId": "door-station1",
+      "primPaths": [
+        "/DoorLine/Station1"
+      ],
+      "status": "no-definition",
+      "approvedPrimPath": "/DoorLine/Station1",
+      "primStatus": "match",
+      "authoredDefinitions": [],
+      "currentDefinitions": []
+    }
+  ]
+}

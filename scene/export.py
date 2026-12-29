@@ -29,8 +29,8 @@ from checker.composition import INDEX_FORMAT, Unreadable, compare_layers
 
 from .author import SHOPS, author
 from .bake import Voxels, part_light, refine, samples, srgb, webp
-from .building import BUILDINGS
-from .car import SOURCE, SUV, convert, convert_suv
+from .building import ASSEMBLY, BUILDINGS
+from .car import SOURCE, SUV, convert, convert_parts, convert_suv
 from .fetch import fetch
 from .glb import Glb
 from .kit import LINE_HEIGHTS, bodies
@@ -40,8 +40,8 @@ STAGE = ROOT / "scene" / "hall" / "root.usda"
 # The judged layers, by the scene id of their approved prim table.
 BINDINGS = {"line2-cell": ROOT / "public" / "examples" / "line2.usda", "pbs-exit": ROOT / "public" / "examples" / "pbs.usda"}
 OUT = ROOT / "public" / "hall"
-# The buildings before the hall: one judged layer, one stage, one GLB and one index each.
-SHOP_LAYERS = {b.id: ROOT / "public" / "examples" / b.layer for b in BUILDINGS}
+# The other buildings: one stage, one GLB and one index each, over their judged layers.
+SHOP_LAYERS = {b.id: {scene: ROOT / "public" / "examples" / layer for scene, layer in b.layers.items()} for b in BUILDINGS}
 SHOP_OUT = ROOT / "public" / "shops"
 
 CUBE_FACES = [((1, 0, 0), (0, 1, 0)), ((-1, 0, 0), (0, 1, 0)), ((0, 1, 0), (0, 0, 1)),
@@ -197,7 +197,7 @@ class Part:
                 material["pbrMetallicRoughness"]["baseColorTexture"] = {"index": glb.texture(webp(Image.fromarray(floor), exact=True))}
                 part["uvs"] = ((part["points"] - self.low) / (self.high - self.low))[:, [0, 2]]
             parts.append(part | {"material": glb.material(material)})
-        return glb.mesh(name, parts, grid=name != "Skid")  # the viewer moves skids by their geometry alone
+        return glb.mesh(name, parts, grid=name not in MOVED)
 
 
 def _placement(matrix: Gf.Matrix4d) -> tuple[list, list, list]:
@@ -211,7 +211,7 @@ def _placement(matrix: Gf.Matrix4d) -> tuple[list, list, list]:
 FLOOR_TEXEL = 0.1
 UNBAKED = {"Floor", "BackWall", "EndWall", "Roof", "Purlin"}  # the floor has a picture instead; the others are too large and plain
 COPIED = 5000  # scenery whose copies add no more points than this goes into one mesh: each asset by itself costs draw calls
-MOVED = {"Skid"}  # the viewer takes this one by its name
+MOVED = {"Skid", "DoorCarrier"}  # the viewer takes these by their names and moves them by their geometry alone
 REACH = 2.5  # how far above the floor something still darkens it
 
 
@@ -356,8 +356,15 @@ def index_bytes(index: dict) -> bytes:
 
 
 def export_shop(name: str, baked: bool = True) -> tuple[bytes, dict]:
-    glb, index = export(SHOPS / name / "root.usda", {name: SHOP_LAYERS[name]}, baked)
-    return glb, index
+    return export(SHOPS / name / "root.usda", SHOP_LAYERS[name], baked)
+
+
+def export_car_parts() -> tuple[dict[str, bytes], dict]:
+    """Both cars in the pieces that a record of assembly names, and what the index of the assembly building says about them."""
+    with ProcessPoolExecutor(2) as pool:
+        made = {f"{model}-parts.glb": pool.submit(convert_parts, source.read_bytes(), model == "suv") for model, source in (("sedan", SOURCE), ("suv", SUV))}
+        files = {name: found.result() for name, found in made.items()}
+    return files, {"carParts": {name.removesuffix("-parts.glb"): hashlib.sha256(data).hexdigest() for name, data in files.items()}, "lineHeights": LINE_HEIGHTS}
 
 
 def main() -> None:
@@ -372,9 +379,14 @@ def main() -> None:
             continue
         glb, index = export_shop(name)
         SHOP_OUT.mkdir(parents=True, exist_ok=True)
+        if name == ASSEMBLY:
+            cars, listed = export_car_parts()
+            index |= listed
+            for file, data in cars.items():
+                (SHOP_OUT / file).write_bytes(data)
         (SHOP_OUT / f"{name}.glb").write_bytes(glb)
         (SHOP_OUT / f"{name}.json").write_bytes(index_bytes(index))
-        print(f"{name}.glb {len(glb):,} bytes, {len(index['bindings'][0]['equipment'])} machines")
+        print(f"{name}.glb {len(glb):,} bytes, {sum(len(b['equipment']) for b in index['bindings'])} machines")
 
 
 def write_hall() -> None:

@@ -112,5 +112,6 @@
     }
   },
   "plant": { "group": "flow", "title": "전 공정", "text": "차량 여덟 대가 프레스, 차체, 도장, 보관, 조립을 지납니다.", "view": "weld" },
-  "store": { "group": "flow", "title": "조립 순서", "text": "도장을 마친 차체를 조립 순서로 바꿔 라인에 보냅니다.", "view": "storage" }
+  "store": { "group": "flow", "title": "조립 순서", "text": "도장을 마친 차체를 조립 순서로 바꿔 라인에 보냅니다.", "view": "storage" },
+  "doors": { "group": "flow", "title": "떼어 낸 문의 이력", "text": "문을 떼어 따로 조립한 뒤 같은 차량에 다시 답니다. 문을 조립한 공구가 점검에서 불합격하면, 문이 떨어져 있는 동안에도 어느 차량이 관련되는지 찾습니다.", "view": "doors-on" }
 }

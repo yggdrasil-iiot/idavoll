@@ -1,0 +1,76 @@
+{
+  "kind": "idavoll-scene",
+  "formatVersion": 2,
+  "glbSha256": "a65c6a768c39cb274ebc9d91b5fc2fd79e4c073ede7c4678554b96a13824fe63",
+  "bindings": [
+    {
+      "sceneId": "line2-cell",
+      "layerSha256": "2842c2c3cb65d2256340fac05f5a2f147a04fc875c886fa450b8fc67c132f6c8",
+      "equipment": [
+        {
+          "equipmentInstanceId": "doors-on",
+          "primPath": "/World/Line2/DoorsOn"
+        },
+        {
+          "equipmentInstanceId": "fluid-fill",
+          "primPath": "/World/Line2/FluidFill"
+        },
+        {
+          "equipmentInstanceId": "glass-cell",
+          "primPath": "/World/Line2/GlassCell"
+        },
+        {
+          "equipmentInstanceId": "marriage",
+          "primPath": "/World/Line2/Marriage"
+        },
+        {
+          "equipmentInstanceId": "station1",
+          "primPath": "/World/Line2/Station1"
+        },
+        {
+          "equipmentInstanceId": "station2",
+          "primPath": "/World/Line2/Station2"
+        },
+        {
+          "equipmentInstanceId": "station3",
+          "primPath": "/World/Line2/Station3"
+        },
+        {
+          "equipmentInstanceId": "nutrunner1",
+          "primPath": "/World/Line2/Tools/Nutrunner1"
+        },
+        {
+          "equipmentInstanceId": "nutrunner2",
+          "primPath": "/World/Line2/Tools/Nutrunner2"
+        },
+        {
+          "equipmentInstanceId": "trim-doors-off",
+          "primPath": "/World/Line2/TrimDoorsOff"
+        },
+        {
+          "equipmentInstanceId": "wheel-station",
+          "primPath": "/World/Line2/WheelStation"
+        }
+      ]
+    },
+    {
+      "sceneId": "door-line",
+      "layerSha256": "d44388097becbd47809c0b707afbe247d9907a3d88aa97337d7d56c95f18340e",
+      "equipment": [
+        {
+          "equipmentInstanceId": "door-station1",
+          "primPath": "/DoorLine/Station1"
+        }
+      ]
+    }
+  ],
+  "carParts": {
+    "sedan": "09f7ea8682907e0fb940752c483ea78683995359bde403a8831691c20012c654",
+    "suv": "10dc77adf4d6f7b3791ba6dd0737ff116830c0fc0e7c2e1db9c1bf3907ec4e25"
+  },
+  "lineHeights": {
+    "skid": 0.44,
+    "body": 0.589,
+    "suv": 0.5155
+  }
+}

@@ -1,11 +1,11 @@
 // The 3D view: camera, light, labels and picking. Draws only when something changed.
 
 import { Box3, Box3Helper, BoxGeometry, Color, DirectionalLight, HemisphereLight, type Material, Mesh, MeshBasicMaterial, NeutralToneMapping, type Object3D, PCFShadowMap, Path, PerspectiveCamera,
-  PMREMGenerator, Raycaster, Scene, Shape, ShapeGeometry, Vector2, Vector3, WebGLRenderer } from "three";
+  PMREMGenerator, Raycaster, Scene, Shape, ShapeGeometry, Vector2, Vector3, type Vector3Tuple, WebGLRenderer } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { CSS2DObject, CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js";
-import type { CarPlace, Fleet } from "./cars";
+import type { CarPlace, Moving } from "./cars";
 import type { Flight } from "./commands";
 import { verdictText } from "./incidents";
 import { fitting } from "./labels";
@@ -19,6 +19,9 @@ import type { View } from "./views";
 const OVERHEAD = /^(Roof|Truss|Purlin|Luminaire|BackWall|EndWall|Duct|CableTray)/;
 /** Storage behind the line. Its shadows fall away from every view, and it has a large share of the triangles. */
 const BEHIND = /^Pallet/;
+
+/** About how wide a label will be, for one that is not on the screen. */
+const widthOf = (text: string) => [...text].reduce((sum, c) => sum + (c > "\u1100" ? 13 : 8), 18);
 
 function carFrame(): Mesh {
   const [x, z, border] = [2.25, 1.12, 0.13];
@@ -42,6 +45,8 @@ export class Stage {
   private content: Object3D[] = [];
   private tags: { id: string; mark: Mark; object: CSS2DObject; element: HTMLElement }[] = [];
   private carTags = new Map<string, CSS2DObject>();
+  /** Names of what moves without being a car. */
+  private flags = new Map<string, CSS2DObject>();
   private carPlaces = "";
   /** The room that each car takes, by unit. */
   private carBoxes = new Map<string, Box3>();
@@ -93,6 +98,7 @@ export class Stage {
     this.labels.domElement.replaceChildren();
     this.tags = [];
     this.carTags.clear();
+    this.flags.clear();
     this.carBoxes.clear();
     this.carPlaces = "";
     this.route = null;
@@ -136,8 +142,9 @@ export class Stage {
     else if (root) this.frame(root);
   }
 
-  /** Puts the cars where the replay has them. An estimated place is marked on the label. others: changes when something else moved. */
-  showCars(fleet: Fleet, cars: (CarPlace & { name: string; verdict: string | null; estimated: boolean })[], others = ""): void {
+  /** Puts the cars where the replay has them. An estimated place is marked on the label. framed: marked on the floor as a car that may be affected. others: changes when something else moved. */
+  showCars(fleet: Moving, cars: (CarPlace & { name: string; verdict: string | null; framed?: boolean; estimated: boolean })[], others = ""): void {
+    const framed = (c: { verdict: string | null; framed?: boolean }) => c.framed ?? c.verdict === "affected-candidate";
     fleet.place(cars);
     this.carBoxes = new Map(cars.map(({ unit, x, z, lift = 0 }) => [unit, new Box3(new Vector3(x - 2.1, 0.5 + lift, z - 0.9), new Vector3(x + 2.1, 2.1 + lift, z + 0.9))]));
     for (const [unit, tag] of this.carTags) {
@@ -147,11 +154,12 @@ export class Stage {
       this.tags = this.tags.filter((t) => t.object !== tag);
     }
     this.frames.forEach((frame, i) => {
-      const car = cars.filter((c) => c.verdict === "affected-candidate")[i];
+      const car = cars.filter(framed)[i];
       frame.visible = Boolean(car);
       if (car) frame.position.set(car.x, 0.66, car.z);
     });
-    for (const { unit, name, verdict, estimated, x, z, lift = 0, label = 2.35, side = 0 } of cars) {
+    for (const car of cars) {
+      const { unit, name, verdict, estimated, x, z, lift = 0, label = 2.35, side = 0 } = car;
       let tag = this.carTags.get(unit);
       if (!tag) {
         const element = document.createElement("div");
@@ -166,16 +174,41 @@ export class Stage {
       }
       tag.position.set(x, label + lift, z + side);
       tag.element.classList.toggle("estimated", estimated);
-      tag.element.dataset.verdict = verdict ?? "";
+      tag.element.dataset.verdict = framed(car) ? "affected-candidate" : verdict ?? "";
       tag.element.textContent = [name, verdict && verdict !== "not-affected-within-scope" ? verdictText(verdict) : "", estimated ? "위치 추정" : ""].filter(Boolean).join(" · ");
       // Only for the order in which labels get room.
-      this.tags.find((t) => t.object === tag)!.mark = verdict === "affected-candidate" ? "problem" : "none";
+      this.tags.find((t) => t.object === tag)!.mark = framed(car) ? "problem" : "none";
     }
     // Shadows cost about as much as the picture, so they are drawn again only when a car moved.
     const places = [fleet.version, others, ...cars.map((c) => `${c.unit} ${c.state} ${c.x} ${c.z} ${c.lift}`)].join();
     if (places !== this.carPlaces) this.renderer.shadowMap.needsUpdate = true;
     this.carPlaces = places;
     this.draw();
+  }
+
+  /** Names what moves without being a car, where it is. The next showCars() draws it. */
+  showFlags(flags: { id: string; text: string; at: Vector3Tuple; estimated: boolean }[]): void {
+    for (const [id, tag] of this.flags) {
+      if (flags.some((f) => f.id === id)) continue;
+      tag.removeFromParent();
+      this.flags.delete(id);
+      this.tags = this.tags.filter((t) => t.object !== tag);
+    }
+    for (const { id, text, at, estimated } of flags) {
+      let tag = this.flags.get(id);
+      if (!tag) {
+        const element = document.createElement("div");
+        element.className = "tag car";
+        tag = new CSS2DObject(element);
+        this.flags.set(id, tag);
+        this.tags.push({ id, mark: "none", object: tag, element });
+        this.scene.add(tag);
+        this.content.push(tag);
+      }
+      tag.position.set(...at);
+      tag.element.textContent = estimated ? `${text} · 위치 추정` : text;
+      tag.element.classList.toggle("estimated", estimated);
+    }
   }
 
   /** Draws a command on its way to a piece of equipment. The way is drawn with the first call. open: there is also a way past the boundary. */
@@ -214,13 +247,13 @@ export class Stage {
 
   /** Says next to a machine what it was doing, and marks the car that is followed. */
   annotate(notes: Map<string, string>, followed: string | null): void {
-    const busy = new Set([...notes.keys(), ...this.carTags.keys()]);
+    const busy = new Set([...notes.keys(), ...this.carTags.keys(), ...this.flags.keys()]);
     let changed = [...busy].join() !== [...this.busy].join() || followed !== this.followed;
     this.followed = followed;
     this.busy = busy;
     for (const { id, element } of this.tags) {
       element.classList.toggle("followed", id === followed);
-      if (this.carTags.has(id)) continue;
+      if (this.carTags.has(id) || this.flags.has(id)) continue;
       const note = notes.get(id);
       const text = note ? `${nameOf(id)} · ${note}` : nameOf(id);
       if (element.textContent !== text) [element.textContent, changed] = [text, true];
@@ -334,8 +367,8 @@ export class Stage {
       const depth = -at.z;
       at.applyMatrix4(this.camera.projectionMatrix);
       // An element has no size until it was shown once.
-      const [width, height] = [element.offsetWidth || 9 * id.length + 18, element.offsetHeight || 24];
-      return { mark, selected: id === this.selected || id === this.followed, busy: !this.busy.has(id) ? 0 : this.carTags.has(id) ? 2 : 1, depth, width, height, x: ((at.x + 1) / 2) * clientWidth, y: ((1 - at.y) / 2) * clientHeight };
+      const [width, height] = [element.offsetWidth || widthOf(element.textContent), element.offsetHeight || 24];
+      return { mark, selected: id === this.selected || id === this.followed, busy: !this.busy.has(id) ? 0 : this.carTags.has(id) || this.flags.has(id) ? 2 : 1, depth, width, height, x: ((at.x + 1) / 2) * clientWidth, y: ((1 - at.y) / 2) * clientHeight };
     });
     const shown = fitting(labels, clientWidth, clientHeight);
     this.tags.forEach(({ object }, i) => { object.visible = shown.has(i); });

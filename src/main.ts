@@ -1,6 +1,7 @@
 import "./style.css";
 import type { Object3D, Vector3 } from "three";
-import { Fleet, placeBodies } from "./cars";
+import { STORY, answerAt, assemblyResult, between, doingAt, doorsAt, drawAssembly, marksOf, onto, partsAt, piecesOf, standingOf, tripsOf, workAt } from "./assembly";
+import { Fleet, Pieces, placeBodies } from "./cars";
 import type { View as ViewPoint } from "./views";
 import { type Definition, type Mark, type Report, type Row, type View, headline, parseReport, sha256, together, viewOf } from "./report";
 import { wholeRecord } from "./commands";
@@ -27,7 +28,7 @@ import { Store, clearSkids, drawStore, spotOf, storeResult, storeRows } from "./
 import { type Room, Tour, isProcess, placeOf } from "./tour";
 import { drawTraffic, requestAt, trafficResult, undeclared } from "./traffic";
 import { drawSignal, signalHappenings, signalNote, signalResult } from "./signal";
-import { SHOP_STOPS, SHOP_VIEWS, STOPS, VIEWS, nameIn, viewNamed } from "./views";
+import { ASSEMBLY_STOPS, SHOP_STOPS, SHOP_VIEWS, STOPS, VIEWS, nameIn, viewNamed } from "./views";
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const SIGN: Record<Mark, string> = { match: "✓", problem: "⊘", unknown: "?", none: "" };
@@ -56,7 +57,7 @@ const cell = (start: (all: State) => number, mode: PlayerOptions["mode"]): Examp
   record: { manifest: "cell.manifest.json", player: ({ all, to }) => ({ start: start(all), speed: 1, modes: true, mode, events: eventsOf(storyRows(all, to)) }) },
 });
 const BOTH = { "line2-cell": "store-line2-cell", "pbs-exit": "store-pbs-exit" };
-const EXAMPLES: Record<Exclude<SceneId, "plant" | "quality" | "hold">, Example> = {
+const EXAMPLES: Record<Exclude<SceneId, "plant" | "quality" | "hold" | "doors">, Example> = {
   // The second command is the one for the program of another car model.
   write: cell((all) => [...all.commands.values()][1]!.answers.at(-1)!.at, "observed"),
   // It opens when the readings of the tool have stopped, with a car under it.
@@ -202,15 +203,15 @@ function present({ root, painted, rows }: Prepared, view?: ViewPoint): void {
 
 /** Which parts of the page an example uses. */
 /** tour: the stops are the processes of the whole plant. */
-type Section = "replay" | "stops" | "hold" | "incidents" | "story" | "joints" | "signal" | "store" | "plant" | "tags" | "traffic" | "drift" | "definition";
+type Section = "replay" | "stops" | "hold" | "assembly" | "incidents" | "story" | "joints" | "signal" | "store" | "plant" | "tags" | "traffic" | "drift" | "definition";
 function sections(used: Partial<Record<Section | "tour" | "release", boolean>>): void {
-  for (const id of ["replay", "stops", "hold", "incidents", "story", "joints", "signal", "store", "plant", "tags", "traffic", "drift", "definition"] as const) el(id).hidden = !used[id];
+  for (const id of ["replay", "stops", "hold", "assembly", "incidents", "story", "joints", "signal", "store", "plant", "tags", "traffic", "drift", "definition"] as const) el(id).hidden = !used[id];
   el("board").hidden = !used.hold;
   el("stage").hidden = el("binding").hidden = Boolean(used.hold);
   inspect(null);
   shownMoment = null;
   el("result").hidden = !Object.keys(used).some((id) => id !== "replay" && id !== "stops" && Boolean(used[id as Section]));
-  drawStops(used.tour ? SHOP_STOPS : STOPS);
+  drawStops(used.tour ? SHOP_STOPS : used.assembly ? ASSEMBLY_STOPS : STOPS);
   el("stops").toggleAttribute("data-flow", Boolean(used.tour));
 }
 
@@ -652,6 +653,92 @@ async function openPlant(incident: string | null = null): Promise<void> {
   }
 }
 
+/** The judged layers of the assembly building, by the scene id of their approved prim tables. */
+const ASSEMBLY_LAYERS = { "line2-cell": "examples/assembly.usda", "door-line": "examples/doors.usda" };
+/** The height of the middle of a door on its carrier. */
+const ON_CARRIER = 1.32;
+
+/** The longer assembly line. The doors leave their car, get their windows on a line of their own and come back to the same car. */
+async function openAssembly(): Promise<void> {
+  const turn = ++latest;
+  tour = null;
+  player?.close();
+  const text = new TextDecoder();
+  try {
+    const [replay, line, doors, listed, glb, ...reports] = await Promise.all([recordOf("assembly.manifest.json"), fetched(ASSEMBLY_LAYERS["line2-cell"]), fetched(ASSEMBLY_LAYERS["door-line"]), fetched("shops/assembly.json"),
+      fetched("shops/assembly.glb"), ...["line2-cell", "door-line"].map((id) => fetched(`examples/assembly-${id}.json`))]);
+    const index = await checkHall(text.decode(listed), { "line2-cell": line, "door-line": doors }, glb);
+    const root = await openHall(glb);
+    nameEquipment(root, index);
+    const prepared = await prepare({ judged: [line, doors].map((scene, i) => ({ scene, report: text.decode(reports[i]) })), root, find: findExported }, true);
+    if (turn !== latest) return;
+    const { all } = replay;
+    const fleet = new Pieces(root.getObjectByName("Skid")!, index.lineHeights.skid, root.getObjectByName("DoorCarrier")!, new Map([...all.bodies].map(([unit, b]) => [unit, b.model ?? "sedan"])));
+    root.add(fleet.group);
+    sections({ replay: true, stops: true, assembly: true });
+    present(prepared, viewNamed(location.hash));
+    const xOf = (station: string) => placeOf(root, station).x;
+    const doorLine = placeOf(root, "door-station1").z;
+    const trips = tripsOf(all);
+    const marks = marksOf(all);
+    let [unit, opened, drawn]: [string, string | null, string] = [STORY.unit, null, ""];
+    const pick = (next: string) => { [unit, opened] = [next, null]; own.refresh(); };
+    const own = (player = new Player(el("replay"), replay, { start: marks[0]!.known, speed: 15, modes: false, mode: "hindsight", events: marks.map((m) => m.known), note: "스테이션 사이를 가는 차량과 문의 위치는 앞뒤 기록의 시각으로 추정했습니다." }, (moment) => {
+      const { time: now, cars } = moment;
+      shownMoment = moment;
+      drawPicked();
+      const loose = doorsAt(trips, now, xOf).flatMap(({ trip, x, on, estimated }) => {
+        const pieces = [trip.side, ...piecesOf(all, onto(all, trip.door, now).keys())];
+        const station = on > 0 ? xOf(now < (trip.works[0]?.from ?? Infinity) ? trip.off.station : trip.back!.station) : x;
+        const middle = fleet.middleOf(trip.from, trip.side, station, 0);
+        // The inside of either door faces the slide that brings the window lift.
+        return middle ? [{ trip, estimated, unit: trip.from, pieces, at: between(middle, [x, ON_CARRIER, doorLine], on), turn: trip.side === "door-lh" ? Math.PI * (1 - on) : 0, carried: on === 0 }] : [];
+      });
+      fleet.loose = loose;
+      fleet.worn = new Map([...all.bodies.keys()].map((u) => [u, ["base", ...piecesOf(all, partsAt(all, u, now).keys())]]));
+      const answer = answerAt(all, STORY.incident, now);
+      // The record does not tell how a car went back to a station that it had left behind.
+      const shownCars = cars.filter((c) => !c.next || xOf(c.next) >= xOf(c.station)).map((c) => {
+        const standing = standingOf(answer, c.unit);
+        const from = xOf(c.station);
+        return { unit: c.unit, name: shortName(c.unit), verdict: standing, framed: standing !== null, estimated: c.next !== null, x: c.next ? from + (xOf(c.next) - from) * c.fraction : from, z: 0 };
+      });
+      stage.showFlags(loose.filter((l) => l.unit === unit).map(({ trip, at, estimated }) => ({ id: trip.door, text: `문 ${trip.door}`, at: [at[0], at[1] + 0.85, at[2]], estimated })));
+      stage.showCars(fleet, shownCars, JSON.stringify([fleet.loose.map((l) => [l.at, l.pieces.length]), [...fleet.worn.values()].map((w) => w.length)]));
+      stage.annotate(doingAt(all, now), unit);
+      const told = `${unit} ${opened} ${all.fitting.changes.filter((c) => c.at <= now).length} ${all.fitting.answers.filter((a) => a.at <= now).length}`;
+      if (told === drawn) return;
+      drawn = told;
+      drawResult(el("result"), assemblyResult(all, now));
+      drawAssembly(el("assembly"), all, { now, unit, opened, pick, toggle: (key) => { opened = key; own.refresh(); }, go: (at) => { own.pause(); own.show(at); } });
+    }));
+    const { suspectFrom, suspectTo } = all.incidents.get(STORY.incident)!.at(-1)!;
+    own.mark(marks, [suspectFrom, suspectTo ?? replay.to]);
+    pickAssembly = pick;
+    stopAssembly = (stop) => {
+      const at = workAt(all, stop, unit);
+      if (at === null) return;
+      own.pause();
+      own.show(at);
+      own.tell(`${shortName(unit)}의 작업 시각으로 옮겼습니다.`);
+    };
+    for (const model of ["sedan", "suv"] as const) {
+      const file = await fetched(`shops/${model}-parts.glb`);
+      if ((await sha256(file)) !== index.carParts![model]) throw new Error("차체 모델 파일이 색인에 적힌 파일과 다릅니다.");
+      const car = await openHall(file);
+      if (turn !== latest) return;
+      fleet.add(model, car, model === "suv" ? index.lineHeights.suv : index.lineHeights.body);
+      own.refresh();
+    }
+  } catch (e) {
+    if (turn === latest) showNothing("조립 기록을 열 수 없습니다", e);
+  }
+}
+/** What a click on a car does in the assembly building. Its section of the panel is about one car. */
+let pickAssembly: (unit: string) => void = () => {};
+/** What a stop does there besides the camera. */
+let stopAssembly: (stop: string) => void = () => {};
+
 /** A record without a place in the hall. A board of its times stands where the scene would be. */
 async function openHold(): Promise<void> {
   const turn = ++latest;
@@ -729,6 +816,7 @@ function showScene(id: SceneId, withGuide = false): void {
   if (id === "plant") return void openPlant();
   if (id === "quality") return void openPlant("robot1");
   if (id === "hold") return void openHold();
+  if (id === "doors") return void openAssembly();
   const example = EXAMPLES[id];
   const { record } = example;
   void open(() => hallOf(example, record ? recordOf(record.manifest).then((replay) => ({ replay, options: record.player(replay) })) : Promise.resolve(null)), true);
@@ -936,7 +1024,7 @@ document.addEventListener("drop", (e) => {
   if (e.dataTransfer?.files.length) openFiles([...e.dataTransfer.files]);
 });
 stage.onPick = (id) => inspect({ kind: "equipment", id });
-stage.onPickCar = (id) => inspect({ kind: "car", id });
+stage.onPickCar = (id) => (el("assembly").hidden ? inspect({ kind: "car", id }) : pickAssembly(id));
 function drawStops(named: Record<string, string>): void {
   el("stops").replaceChildren(...Object.entries(named).map(([name, text]) => {
     const link = node("a", text) as HTMLAnchorElement;
@@ -946,6 +1034,7 @@ function drawStops(named: Record<string, string>): void {
         e.preventDefault();
         return tour.go(name as ProcessId);
       }
+      if (!el("assembly").hidden) stopAssembly(name);
       // The same stop again brings the camera back, although the address does not change.
       if (nameIn(location.hash) === name) stage.fly(viewNamed(`#view=${name}`));
     });

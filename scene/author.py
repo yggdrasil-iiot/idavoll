@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 from pxr import Gf, Sdf, Usd, UsdGeom, UsdShade, Vt
 
+from .assembly import ASSEMBLY_MACHINES
 from .building import BUILDINGS, Building
 from .equipment import MACHINES
 from .glb import settle
@@ -73,7 +74,7 @@ def write_layout(path: Path, placed_parts=None, placeholders=PLACEHOLDERS, own=f
         counts[parent + part] += 1
         prim = stage.DefinePrim(f"{parent}/{part}_{counts[parent + part]:03}", "Xform")
         prim.GetReferences().AddReference(f"./kit/{part}.usda" if part in own else f"../../hall/kit/{part}.usda")
-        prim.SetInstanceable(part not in MACHINES and part not in SHOP_MACHINES)
+        prim.SetInstanceable(part not in MACHINES | SHOP_MACHINES | ASSEMBLY_MACHINES)
         placed = UsdGeom.Xformable(prim)
         placed.AddTranslateOp().Set(Gf.Vec3d(x, y, z))
         if yaw:

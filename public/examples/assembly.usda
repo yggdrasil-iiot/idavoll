@@ -1,0 +1,199 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def Xform "World"
+{
+    custom uniform string yggdrasil:bindingRuleVersion = "2.1.0"
+    custom uniform string yggdrasil:streamId = "line2"
+    custom uniform string yggdrasil:sceneId = "line2-cell"
+    custom uniform string yggdrasil:equipmentHierarchyId = "line2-plant"
+    custom uniform string yggdrasil:authoredRelease:id = "line2-release"
+    custom uniform string yggdrasil:authoredRelease:version = "1.5.0"
+    custom uniform string yggdrasil:authoredRelease:sha256 = "5c8920d731cbfc240ad1a2f30f2daa84a257cb209dd3c78a8ab28a9cf9fb364d"
+
+    def Xform "Line2"
+    {
+        def Xform "TrimDoorsOff"
+        {
+            custom uniform string yggdrasil:equipmentInstanceId = "trim-doors-off"
+            double3 xformOp:translate = (-28, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+
+            def Cube "Frame"
+            {
+                double size = 1
+                color3f[] primvars:displayColor = [(0.6, 0.6, 0.6)]
+                double3 xformOp:translate = (0, 2.2, 0)
+                float3 xformOp:scale = (5.4, 4.4, 5)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+        }
+
+        def Xform "Station1"
+        {
+            custom uniform string yggdrasil:equipmentInstanceId = "station1"
+            double3 xformOp:translate = (-21, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+
+            def Cube "Frame"
+            {
+                double size = 1
+                color3f[] primvars:displayColor = [(0.6, 0.6, 0.6)]
+                double3 xformOp:translate = (0, 2.2, 0)
+                float3 xformOp:scale = (5.4, 4.4, 5)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+        }
+
+        def Xform "Station2"
+        {
+            custom uniform string yggdrasil:equipmentInstanceId = "station2"
+            double3 xformOp:translate = (-14, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+
+            def Cube "Frame"
+            {
+                double size = 1
+                color3f[] primvars:displayColor = [(0.6, 0.6, 0.6)]
+                double3 xformOp:translate = (0, 2.2, 0)
+                float3 xformOp:scale = (5.4, 4.4, 5)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+        }
+
+        def Xform "Station3"
+        {
+            custom uniform string yggdrasil:equipmentInstanceId = "station3"
+            double3 xformOp:translate = (-7, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+
+            def Cube "Frame"
+            {
+                double size = 1
+                color3f[] primvars:displayColor = [(0.6, 0.6, 0.6)]
+                double3 xformOp:translate = (0, 2.2, 0)
+                float3 xformOp:scale = (5.4, 4.4, 5)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+        }
+
+        def Xform "GlassCell"
+        {
+            custom uniform string yggdrasil:equipmentInstanceId = "glass-cell"
+            double3 xformOp:translate = (0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+
+            def Cube "Frame"
+            {
+                double size = 1
+                color3f[] primvars:displayColor = [(0.6, 0.6, 0.6)]
+                double3 xformOp:translate = (0, 2.2, 0)
+                float3 xformOp:scale = (5.4, 4.4, 5)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+        }
+
+        def Xform "Marriage"
+        {
+            custom uniform string yggdrasil:equipmentInstanceId = "marriage"
+            double3 xformOp:translate = (7, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+
+            def Cube "Frame"
+            {
+                double size = 1
+                color3f[] primvars:displayColor = [(0.6, 0.6, 0.6)]
+                double3 xformOp:translate = (0, 2.2, 0)
+                float3 xformOp:scale = (5.4, 4.4, 5)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+        }
+
+        def Xform "WheelStation"
+        {
+            custom uniform string yggdrasil:equipmentInstanceId = "wheel-station"
+            double3 xformOp:translate = (14, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+
+            def Cube "Frame"
+            {
+                double size = 1
+                color3f[] primvars:displayColor = [(0.6, 0.6, 0.6)]
+                double3 xformOp:translate = (0, 2.2, 0)
+                float3 xformOp:scale = (5.4, 4.4, 5)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+        }
+
+        def Xform "FluidFill"
+        {
+            custom uniform string yggdrasil:equipmentInstanceId = "fluid-fill"
+            double3 xformOp:translate = (21, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+
+            def Cube "Frame"
+            {
+                double size = 1
+                color3f[] primvars:displayColor = [(0.6, 0.6, 0.6)]
+                double3 xformOp:translate = (0, 2.2, 0)
+                float3 xformOp:scale = (5.4, 4.4, 5)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+        }
+
+        def Xform "DoorsOn"
+        {
+            custom uniform string yggdrasil:equipmentInstanceId = "doors-on"
+            double3 xformOp:translate = (28, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+
+            def Cube "Frame"
+            {
+                double size = 1
+                color3f[] primvars:displayColor = [(0.6, 0.6, 0.6)]
+                double3 xformOp:translate = (0, 2.2, 0)
+                float3 xformOp:scale = (5.4, 4.4, 5)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+        }
+
+        def Xform "Tools"
+        {
+            def Xform "Nutrunner1"
+            {
+                custom uniform string yggdrasil:equipmentInstanceId = "nutrunner1"
+                double3 xformOp:translate = (-22.3, 0, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+
+                def Cube "Head"
+                {
+                    double size = 1
+                    color3f[] primvars:displayColor = [(0.6, 0.6, 0.6)]
+                    double3 xformOp:translate = (0, 2.6, 0)
+                    float3 xformOp:scale = (0.6, 0.5, 0.6)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+                }
+            }
+
+            def Xform "Nutrunner2"
+            {
+                custom uniform string yggdrasil:equipmentInstanceId = "nutrunner2"
+                double3 xformOp:translate = (-19.7, 0, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+
+                def Cube "Head"
+                {
+                    double size = 1
+                    color3f[] primvars:displayColor = [(0.6, 0.6, 0.6)]
+                    double3 xformOp:translate = (0, 2.6, 0)
+                    float3 xformOp:scale = (0.6, 0.5, 0.6)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+                }
+            }
+        }
+    }
+}
