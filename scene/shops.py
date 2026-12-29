@@ -94,39 +94,43 @@ def weld_controller() -> Look:
 
 
 def press() -> Look:
-    """A straight-side press seen from outside: bed, four uprights, slide with the upper die, crown and drive. It stands open."""
-    w, d = 5.4, 3.2
-    uprights = union(box(0.85, 4.1, 0.8, 0.03).at(x, 0.9, z) for x in (-w / 2 + 0.43, w / 2 - 0.43) for z in (-d / 2 + 0.4, d / 2 - 0.4))
+    """A straight-side press seen from outside: bed, four uprights, slide with the upper die, crown and drive. It stands open.
+    Panels go through it along x, so its sides are open between the uprights."""
+    w, d, crown_y, rail_y = 6.4, 3.7, 6.35, 8.55
+    post, deep = 0.95, 0.9
+    corners = [(sx * (w - post) / 2, sz * (d - deep) / 2) for sx in (-1, 1) for sz in (-1, 1)]
+    uprights = union(box(post, crown_y - 0.9, deep, 0.03).at(x, 0.9, z) for x, z in corners)
     bed = box(w + 0.2, 0.9, d + 0.1, 0.03)
-    crown = box(w + 0.3, 1.35, d + 0.2, 0.05).at(y=5.0)
-    webs = union(box(0.06, 3.6, d - 1.65, 0.01).at(x, 1.15, 0) for x in (-w / 2 + 0.2, w / 2 - 0.2))
-    slide = box(w - 1.9, 0.95, d - 0.7, 0.03).at(y=3.05)
-    guides = union(box(0.09, 1.25, 0.26, 0.01).at(s * (w / 2 - 0.9), 2.9, z) for s in (-1, 1) for z in (-d / 2 + 0.55, d / 2 - 0.55))
-    rods = union(cylinder(0.17, 1.05, 32, 0.01).at(x, 4.0, 0) for x in (-1.05, 1.05))
-    bolster = box(w - 1.9, 0.22, d - 0.5, 0.012).at(y=0.9)
-    lower = box(2.7, 0.42, 1.7, 0.02).at(y=1.12) + box(2.35, 0.1, 1.35, 0.04).at(y=1.54)
-    upper = box(2.7, 0.42, 1.7, 0.02).at(y=2.63) + box(2.4, 0.07, 1.4, 0.03).at(y=2.56)
-    posts = union(cylinder(0.055, 0.42, 20).at(x, 1.54, z) for x in (-1.22, 1.22) for z in (-0.72, 0.72))
-    panel = Shape(box(2.1, 0.012, 1.15, 0.004).at(y=1.655).pieces)
-    wheel = rod((-0.9, 5.75, -d / 2 - 0.12), (-0.9, 5.75, -d / 2 - 0.5), 0.72, 48)
-    drive = rod((1.1, 5.85, -d / 2 - 0.15), (1.1, 5.85, -d / 2 - 0.85), 0.27, 32) + box(0.5, 0.3, 0.4, 0.02).at(1.1, 5.35, -d / 2 - 0.35)
-    fins = union(rod((1.1, 5.85, -d / 2 - 0.25 - 0.07 * i), (1.1, 5.85, -d / 2 - 0.27 - 0.07 * i), 0.29, 32) for i in range(8))
-    tanks = union(cylinder(0.17, 1.25, 28, 0.05).at(x, 6.4, 0.6) for x in (-2.1, -1.65))
-    pipes = union(tube(_smooth([(x, 6.45, 0.75), (x, 6.42, 1.1), (x + 0.1, 6.0, 1.76), (x + 0.1, 4.2, 1.74), (x + 0.1, 1.1, 1.7)]), 0.032, 10) for x in (-2.3, -2.18))
-    rail_y = 6.35
-    rails = union(rod((-w / 2, rail_y + h, z), (w / 2, rail_y + h, z), 0.018, 8) for h in (0.5, 1.0) for z in (d / 2, -d / 2))
-    rails += union(rod((x, rail_y + h, -d / 2), (x, rail_y + h, d / 2), 0.018, 8) for h in (0.5, 1.0) for x in (-w / 2, w / 2))
-    rails += union(rod((x, rail_y, z), (x, rail_y + 1.0, z), 0.018, 8) for x in np.linspace(-w / 2, w / 2, 5) for z in (-d / 2, d / 2))
-    side = w / 2 + 0.24
-    ladder = union(rod((side, 0.2, z), (side, rail_y + 1.0, z), 0.02, 8) for z in (0.75, 1.15)) + union(rod((side, 0.4 + 0.3 * i, 0.75), (side, 0.4 + 0.3 * i, 1.15), 0.012, 6) for i in range(20))
-    cage = union(tube(_smooth([(side, y, 0.6), (side + 0.5, y, 0.62), (side + 0.62, y, 0.95), (side + 0.5, y, 1.28), (side, y, 1.3)], 4), 0.01, 6) for y in np.arange(2.4, 7.2, 0.6))
-    stripes = union(box(0.87, 0.9, 0.82, 0.03).at(x, 0.9, z) for x in (-w / 2 + 0.43, w / 2 - 0.43) for z in (d / 2 - 0.4,))
-    seams = union(box(w + 0.32, 0.02, d + 0.22, 0).at(y=y) for y in (5.42, 5.95)) + box(0.9, 0.5, 0.02, 0).at(1.9, 5.3, d / 2 + 0.105)
-    bolts = _bolts([(x, 6.35, z) for x in (-2.3, 2.3) for z in (-1.2, 1.2)], 0.1, 0.12)
-    curtain = union(box(0.09, 1.9, 0.09, 0.008).at(x, 0.9, d / 2 + 0.2) for x in (-1.78, 1.78))
-    return join({"PressBody": bed + uprights + webs + crown, "Tool": slide, "Steel": guides + rods + posts + bolts + rails + ladder + cage, "Skid": lower + upper,
+    crown = box(w + 0.3, rail_y - crown_y, d + 0.2, 0.05).at(y=crown_y)
+    slide = box(w - 2.1, 1.35, d - 0.7, 0.03).at(y=3.55) + box(w - 2.5, 0.12, d - 0.9, 0.012).at(y=3.44)
+    guides = union(box(0.1, 1.9, 0.28, 0.01).at(s * (w / 2 - 1.0), 3.3, z) for s in (-1, 1) for z in (-d / 2 + 0.6, d / 2 - 0.6))
+    rods = union(cylinder(0.2, crown_y - 4.85, 32, 0.01).at(x, 4.88, z) for x in (-1.25, 1.25) for z in (-0.7, 0.7))
+    bolster = box(4.5, 0.3, 2.5, 0.012).at(y=0.9) + union(cylinder(0.12, 0.09, 20).turn("z", 90).at(s * 1.98, 1.0, z) for s in (-1, 1) for z in (-0.9, 0.9))
+    lower = box(3.2, 0.5, 1.9, 0.02).at(y=1.2) + box(2.75, 0.12, 1.5, 0.04).at(y=1.7)
+    upper = box(3.2, 0.5, 1.9, 0.02).at(y=2.94) + box(2.8, 0.08, 1.55, 0.03).at(y=2.86)
+    posts = union(cylinder(0.06, 0.5, 20).at(x, 1.7, z) for x in (-1.45, 1.45) for z in (-0.82, 0.82))
+    panel = Shape(box(2.4, 0.012, 1.3, 0.004).at(y=1.83).pieces)
+    back = -d / 2
+    wheel = rod((-1.1, 7.4, back - 0.12), (-1.1, 7.4, back - 0.55), 0.95, 48)
+    drive = rod((1.4, 7.6, back - 0.15), (1.4, 7.6, back - 0.95), 0.32, 32) + box(0.6, 0.36, 0.46, 0.02).at(1.4, 7.0, back - 0.4)
+    fins = union(rod((1.4, 7.6, back - 0.27 - 0.08 * i), (1.4, 7.6, back - 0.29 - 0.08 * i), 0.345, 32) for i in range(8))
+    tanks = union(cylinder(0.2, 1.3, 28, 0.05).at(x, rail_y + 0.02, 0.6) for x in (-2.5, -1.95))
+    front = d / 2
+    pipes = union(tube(_smooth([(x, rail_y + 0.1, -0.8), (x, rail_y + 0.06, -1.3), (x, rail_y - 0.6, back - 0.16), (x, 5.2, back - 0.12), (x, 1.1, back - 0.1)]), 0.034, 10) for x in (2.8, 2.68))
+    rails = union(rod((-w / 2, rail_y + h, z), (w / 2, rail_y + h, z), 0.018, 8) for h in (0.5, 1.0) for z in (front, back))
+    rails += union(rod((x, rail_y + h, back), (x, rail_y + h, front), 0.018, 8) for h in (0.5, 1.0) for x in (-w / 2, w / 2))
+    rails += union(rod((x, rail_y, z), (x, rail_y + 1.0, z), 0.018, 8) for x in np.linspace(-w / 2, w / 2, 6) for z in (back, front))
+    # The ladder goes up at the back, out of the way of the panels.
+    lx, lz = -w / 2 + 0.45, back - 0.22
+    ladder = union(rod((lx + s * 0.2, 0.2, lz), (lx + s * 0.2, rail_y + 1.0, lz), 0.02, 8) for s in (-1, 1)) + union(rod((lx - 0.2, 0.4 + 0.3 * i, lz), (lx + 0.2, 0.4 + 0.3 * i, lz), 0.012, 6) for i in range(28))
+    cage = union(tube(_smooth([(lx - 0.33, y, lz), (lx - 0.35, y, lz - 0.45), (lx, y, lz - 0.62), (lx + 0.35, y, lz - 0.45), (lx + 0.33, y, lz)], 4), 0.01, 6) for y in np.arange(2.4, 9.4, 0.7))
+    stripes = union(box(post + 0.02, 0.9, deep + 0.02, 0.03).at(x, 0.9, z) for x, z in corners if z > 0)
+    seams = union(box(w + 0.32, 0.02, d + 0.22, 0).at(y=y) for y in (6.95, 7.75)) + box(1.1, 0.6, 0.02, 0).at(2.1, 7.0, front + 0.105)
+    bolts = _bolts([(x, rail_y, z) for x in (-2.7, 2.7) for z in (-1.4, 1.4)], 0.12, 0.14)
+    curtain = union(box(0.09, 2.2, 0.09, 0.008).at(x, 0.9, front + 0.2) for x in (-2.15, 2.15))
+    return join({"PressBody": bed + uprights + crown, "Tool": slide, "Steel": guides + rods + posts + bolts + rails + ladder + cage, "Skid": lower + upper,
                  "Plinth": bolster, "Motor": wheel + drive + fins, "Red": tanks, "Panel": panel, "Yellow": stripes + curtain, "Black": pipes + seams},
-                moved(hmi(), 2.5, 0, 2.5), moved(signal_tower(), 2.3, 6.35, 1.3))
+                moved(hmi(), 2.95, 0, 2.6), moved(signal_tower(), 2.8, rail_y, 1.5))
 
 
 BOOTH = 8.4
@@ -140,7 +144,8 @@ def _doorway(x: float, w: float, h: float, open_w: float, open_h: float, t: floa
 
 
 def booth() -> Look:
-    """A paint booth: a lit tunnel with windows along both sides, a grated floor and the air supply on its roof."""
+    """A paint booth: a lit tunnel with windows along both sides, a closed lock at each end, a grated floor, and on its roof the
+    air supply over the whole length."""
     w, h = CROSS
     n = 6
     step = BOOTH / n
@@ -152,10 +157,20 @@ def booth() -> Look:
     ceiling = box(BOOTH, 0.05, w, 0).at(y=h - 0.05)
     filters = union(box(step - 0.1, 0.03, w - 1.5, 0.004).at(-BOOTH / 2 + (i + 0.5) * step, h - 0.09, 0) for i in range(n))
     grate = union(box(BOOTH - 0.2, 0.03, 0.035, 0).at(0, 0.02, s * (0.95 + 0.1 * i)) for i in range(12) for s in (-1, 1))
-    house = box(BOOTH * 0.62, 1.25, 2.3, 0.03).at(-0.4, h + 0.12, 0)
-    ribs = union(box(0.05, 1.3, 2.36, 0.006).at(-0.4 - BOOTH * 0.31 + i * BOOTH * 0.62 / 5, h + 0.1, 0) for i in range(6))
-    fan = rod((BOOTH * 0.29, h + 0.8, 0), (BOOTH * 0.4, h + 0.8, 0), 0.5, 36) + cylinder(0.3, 1.5, 32, 0.02).at(BOOTH * 0.36, h + 0.8, 0)
-    skid = union(box(0.14, 0.12, 2.5, 0.01).at(x, h, 0) for x in (-2.7, 0, 1.9))
+    lock, long = 1.8, BOOTH + 3.6
+    locks = union(box(lock, h, 0.12, 0.012).at(e * (BOOTH + lock) / 2, 0, s * (w / 2 - 0.35)) for e in (-1, 1) for s in (-1, 1))
+    locks += union(box(lock, 0.12, w - 0.58, 0.012).at(e * (BOOTH + lock) / 2, h - 0.12, 0) + _doorway(e * (BOOTH / 2 + lock), w - 0.58, h - 0.02, 2.5, 2.45) for e in (-1, 1))
+    house = box(BOOTH, 0.95, w - 0.5, 0.03).at(0, h + 0.02, 0) + box(BOOTH * 0.66, 1.35, 2.5, 0.03).at(-0.5, h + 1.0, -0.4)
+    ribs = union(box(0.05, 1.0, w - 0.44, 0.006).at(-BOOTH / 2 + 0.05 + i * (BOOTH - 0.1) / 7, h, 0) for i in range(8))
+    ribs += union(box(0.05, 1.4, 2.56, 0.006).at(-0.5 - BOOTH * 0.33 + i * BOOTH * 0.66 / 5, h + 0.99, -0.4) for i in range(6))
+    # What the booth breathes goes to the duct along the back wall.
+    fan = rod((BOOTH * 0.27, h + 1.7, -0.4), (BOOTH * 0.36, h + 1.7, -0.4), 0.55, 36)
+    fan += union(tube(_smooth([(x, h + 0.7, -1.5), (x, h + 1.7, -2.2), (x, h + 2.5, -3.2), (x, h + 2.8, -4.3)]), 0.27, 24) for x in (-3.6, 3.7))
+    edge = w / 2 - 0.15
+    skid = union(rod((-BOOTH / 2, h + 0.97 + y, edge), (BOOTH / 2, h + 0.97 + y, edge), 0.018, 8) for y in (0.5, 1.0))
+    skid += union(rod((x, h + 0.9, edge), (x, h + 1.97, edge), 0.018, 8) for x in np.linspace(-BOOTH / 2, BOOTH / 2, 8))
+    stair = -long / 2 + 0.5
+    skid += union(rod((stair + s * 0.22, 0.1, 0.08 - w / 2), (stair + s * 0.22, h + 1.9, 0.08 - w / 2), 0.02, 8) for s in (-1, 1)) + union(rod((stair - 0.22, 0.35 + 0.3 * i, 0.08 - w / 2), (stair + 0.22, 0.35 + 0.3 * i, 0.08 - w / 2), 0.012, 6) for i in range(15))
     # Two painting arms on rails inside. They are part of the outside view of the booth, not equipment of their own.
     rail = union(box(BOOTH - 1.2, 0.12, 0.2, 0.01).at(0, 0.62, s * 1.75) + union(box(0.12, 0.62, 0.14, 0.01).at(x, 0, s * 1.75) for x in (-3.4, -1.1, 1.1, 3.4)) for s in (-1, 1))
     arms, joints = [], []
@@ -164,34 +179,43 @@ def booth() -> Look:
         arms += [box(0.36, 0.26, 0.3, 0.05).at(x, 0.74, s * 1.75), aim(box(0.15, 0.93, 0.17, 0.04), a, b), aim(lathe([(0, 0), (0.085, 0), (0.06, 0.6), (0.05, 0.78), (0, 0.78)], 24), b, c)]
         joints += [rod((x - 0.12, *a[1:]), (x + 0.12, *a[1:]), 0.13, 26), rod((b[0] - 0.1, *b[1:]), (b[0] + 0.1, *b[1:]), 0.105, 26),
                    aim(lathe([(0, 0), (0.05, 0), (0.055, 0.12), (0.03, 0.2), (0, 0.2)], 20), c, (c[0], c[1] - 0.16, c[2] - s * 0.12))]
-    return join({"Cabinet": sills + ends, "Structure": mullions, "Glass": glass, "Lamp": lamps, "RoofSheet": ceiling, "White": filters + union(arms), "Steel": grate + rail,
-                 "Duct": house + fan, "Housing": ribs + skid, "RobotJoint": union(joints), "Black": plate(BOOTH - 0.2, w - 0.2).at(y=0.012)},
-                moved(hmi(), 3.4, 0, w / 2 + 0.35), moved(signal_tower(), -3.9, h, w / 2 - 0.3))
+    return join({"Cabinet": sills + ends + locks, "Structure": mullions, "Glass": glass, "Lamp": lamps, "RoofSheet": ceiling, "White": filters + union(arms), "Steel": grate + rail,
+                 "Duct": fan, "Guard": house, "Housing": ribs, "Yellow": skid, "RobotJoint": union(joints), "Black": plate(BOOTH - 0.2, w - 0.2).at(y=0.012)},
+                moved(hmi(), 3.4, 0, w / 2 + 0.35), moved(signal_tower(), -3.9, h + 0.97, w / 2 - 0.35))
 
 
-OVEN = 10.4
+OVEN = (-5.2, 20.8)  # from and to along x, from its prim: the judged layer places its entrance; four cars stand in it
 
 
 def oven() -> Look:
-    """A curing oven from outside: an insulated tunnel of panels with burner boxes on its roof and two stacks."""
+    """A curing oven from outside: an insulated tunnel of panels, a burner house over each of its zones, and stacks through the roof."""
     w, h = CROSS
-    n = 8
-    step = OVEN / n
-    walls = union(box(step - 0.03, h, 0.2, 0.02).at(-OVEN / 2 + (i + 0.5) * step, 0, s * w / 2) for i in range(n) for s in (-1, 1))
-    roof = union(box(step - 0.03, 0.2, w + 0.2, 0.02).at(-OVEN / 2 + (i + 0.5) * step, h, 0) for i in range(n))
-    ends = _doorway(-OVEN / 2, w, h, 2.5, 2.45, 0.2) + _doorway(OVEN / 2, w, h, 2.5, 2.45, 0.2)
-    ribs = union(box(0.07, h + 0.12, 0.1, 0.008).at(-OVEN / 2 + i * step, 0, s * (w / 2 + 0.12)) for i in range(n + 1) for s in (-1, 1))
-    ribs += union(box(0.07, 0.1, w + 0.34, 0.008).at(-OVEN / 2 + i * step, h + 0.2, 0) for i in range(n + 1))
-    hoods = union(box(0.9, 0.5, 3.0, 0.03).at(s * (OVEN / 2 + 0.42), 2.5, 0) for s in (-1, 1))
-    burners = union(box(1.5, 0.85, 1.4, 0.03).at(x, h + 0.32, 0) for x in (-2.6, 2.6))
-    stacks = union(cylinder(0.24, 2.1, 32, 0.01).at(x, h + 0.9, 0.35) + lathe([(0.24, h + 2.98), (0.36, h + 3.05), (0.36, h + 3.1), (0, h + 3.22)], 32).at(x, 0, 0.35) for x in (-2.95, 2.25))
-    header = rod((-2.0, h + 0.75, -0.4), (2.0, h + 0.75, -0.4), 0.2, 30) + union(rod((x, h + 0.75, -0.4), (x + 0.03, h + 0.75, -0.4), 0.23, 30) for x in (-1.2, 0, 1.2))
-    gas = tube(_smooth([(-OVEN / 2 + 0.4, 0.05, w / 2 + 0.3), (-OVEN / 2 + 0.4, 1.5, w / 2 + 0.3), (-OVEN / 2 + 0.4, h + 0.4, w / 2 + 0.28), (-OVEN / 2 + 0.8, h + 0.55, w / 2),
-                        (-3.4, h + 0.6, 0.6), (-3.3, h + 0.6, 0.3)]), 0.045, 12)
-    doors = union(box(0.85, 1.95, 0.05, 0.012).at(x, 0.1, w / 2 + 0.11) for x in (-1.95, 1.95))
-    handles = union(box(0.03, 0.22, 0.05, 0.008).at(x + 0.32, 1.05, w / 2 + 0.16) for x in (-1.95, 1.95))
-    return join({"Cabinet": walls + roof + ends, "Housing": ribs + hoods, "Duct": stacks + header, "Motor": burners, "MarkYellow": gas, "Guard": doors, "Black": handles
-                 + plate(OVEN - 0.3, w - 0.3).at(y=0.012)}, moved(cabinet(), 0, 0, w / 2 + 0.5))
+    x0, x1 = OVEN
+    length, middle = x1 - x0, (x0 + x1) / 2
+    n = 20
+    step = length / n
+    walls = union(box(step - 0.03, h, 0.2, 0.02).at(x0 + (i + 0.5) * step, 0, s * w / 2) for i in range(n) for s in (-1, 1))
+    roof = union(box(step - 0.03, 0.2, w + 0.2, 0.02).at(x0 + (i + 0.5) * step, h, 0) for i in range(n))
+    ends = _doorway(x0, w, h, 2.5, 2.45, 0.2) + _doorway(x1, w, h, 2.5, 2.45, 0.2)
+    ribs = union(box(0.07, h + 0.12, 0.1, 0.008).at(x0 + i * step, 0, s * (w / 2 + 0.12)) for i in range(n + 1) for s in (-1, 1))
+    ribs += union(box(0.07, 0.1, w + 0.34, 0.008).at(x0 + i * step, h + 0.2, 0) for i in range(n + 1))
+    hoods = union(box(0.9, 0.5, 3.0, 0.03).at(x + s * 0.42, 2.5, 0) for x, s in ((x0, -1), (x1, 1)))
+    zones = [x0 + length * f for f in (0.13, 0.38, 0.63)]
+    burners = union(box(2.1, 1.0, 1.5, 0.03).at(x, h + 0.32, -0.3) for x in zones)
+    up = 5.9  # past the roof of the shop
+    stacks = union(cylinder(0.26, up, 32, 0.01).at(x - 0.5, h + 1.2, -0.3) for x in zones)
+    collars = union(cylinder(0.31, 0.06, 32, 0.01).at(x - 0.5, h + y, -0.3) for x in zones for y in (1.32, 2.6, 3.9))
+    header = union(rod((x + 1.05, h + 0.85, -0.3), (x + 2.6, h + 0.85, -0.3), 0.24, 30) + tube(_smooth([(x + 2.55, h + 0.85, -0.3), (x + 2.9, h + 0.8, -0.3), (x + 3.05, h + 0.5, -0.3), (x + 3.05, h + 0.1, -0.3)]), 0.24, 26) for x in zones)
+    cooler = box(3.2, 0.9, 2.6, 0.03).at(x1 - 2.6, h + 0.3, 0) + union(cylinder(0.5, 0.2, 36, 0.02).at(x1 - 2.6 + s * 0.75, h + 1.2, 0) for s in (-1, 1))
+    front = w / 2
+    gas = tube(_smooth([(x0 + 0.4, 0.05, front + 0.3), (x0 + 0.4, 1.5, front + 0.3), (x0 + 0.4, h + 0.4, front + 0.28), (x0 + 0.7, h + 0.55, front - 0.1), (x0 + 0.9, h + 0.55, 1.2)]), 0.045, 12)
+    gas += rod((x0 + 0.9, h + 0.55, 1.2), (zones[-1] + 0.5, h + 0.55, 1.2), 0.045, 12) + union(rod((x + 0.5, h + 0.55, 1.2), (x + 0.5, h + 0.55, 0.42), 0.035, 12) for x in zones)
+    places = [middle + d for d in (-9.75, -3.25, 3.25, 9.75)]
+    doors = union(box(0.85, 1.95, 0.05, 0.012).at(x, 0.1, front + 0.11) for x in places)
+    handles = union(box(0.03, 0.22, 0.05, 0.008).at(x + 0.32, 1.05, front + 0.16) for x in places)
+    gauges = union(cylinder(0.09, 0.03, 20).turn("x", 90).at(x + 0.9, 1.7, front + 0.1) for x in places)
+    return join({"Cabinet": walls + roof + ends, "Housing": ribs + hoods + cooler, "Duct": stacks + header, "Motor": burners, "MarkYellow": gas, "Guard": doors, "Steel": collars, "Black": handles + gauges
+                 + plate(length - 0.3, w - 0.3).at(middle, 0.012, 0)}, moved(cabinet(), 0, 0, front + 0.5), moved(cabinet(), middle, 0, front + 0.5))
 
 
 def blank_stack() -> Look:
@@ -228,14 +252,17 @@ def die_set() -> Look:
 
 
 def crane(span: float) -> Look:
-    """A travelling crane across z: two girders with a hoist between them. Its girders stand on y = 0."""
-    girders = union(box(0.42, 0.85, span, 0.02).at(x, 0, 0) for x in (-0.95, 0.95))
-    ends = union(box(2.9, 0.42, 0.36, 0.02).at(0, 0.1, s * (span / 2 - 0.2)) for s in (-1, 1))
-    trolley = box(2.5, 0.32, 1.5, 0.02).at(0, 0.87, 1.2) + rod((-0.5, 1.45, 1.2), (0.5, 1.45, 1.2), 0.3, 30)
-    ropes = union(rod((x, 1.4, 1.2 + z), (x, -0.95, 1.2 + z), 0.011, 6) for x in (-0.12, 0.12) for z in (-0.06, 0.06))
-    hook = box(0.42, 0.36, 0.24, 0.03).at(0, -1.3, 1.2)
-    bend = tube(_smooth([(0, -1.3, 1.2), (0, -1.5, 1.2), (0.12, -1.62, 1.2), (0.02, -1.78, 1.2), (-0.13, -1.7, 1.2)]), 0.032, 12)
-    return {"Yellow": girders + ends + hook, "Motor": trolley, "Steel": ropes + bend, "Black": box(0.05, 0.12, span - 1, 0).at(1.2, 0.3, 0)}
+    """A travelling crane across z that lifts dies: two girders with a trolley between them and a walkway. Its girders stand on y = 0."""
+    girders = union(box(0.6, 1.25, span, 0.02).at(x, 0, 0) for x in (-1.5, 1.5))
+    ends = union(box(4.6, 0.6, 0.5, 0.02).at(0, 0.05, s * (span / 2 - 0.25)) for s in (-1, 1))
+    at = 1.4
+    trolley = box(3.9, 0.3, 2.4, 0.02).at(0, 1.3, at) + rod((-0.95, 1.95, at + 0.2), (0.95, 1.95, at + 0.2), 0.42, 32) + box(0.7, 0.6, 0.6, 0.03).at(1.45, 1.6, at - 0.5)
+    ropes = union(rod((x, 1.9, at + 0.2 + z), (x, -1.9, at + 0.2 + z), 0.014, 6) for x in (-0.3, -0.1, 0.1, 0.3) for z in (-0.1, 0.1))
+    hook = box(0.95, 0.62, 0.36, 0.04).at(0, -2.5, at + 0.2)
+    shank = tube(_smooth([(0, -2.5, at + 0.2), (0, -2.75, at + 0.2), (0.2, -2.95, at + 0.2), (0.03, -3.2, at + 0.2), (-0.21, -3.06, at + 0.2)]), 0.055, 14)
+    walk = union(rod((2.4, 1.25 + h, -span / 2 + 0.4), (2.4, 1.25 + h, span / 2 - 0.4), 0.018, 8) for h in (0.5, 1.0))
+    walk += union(rod((2.4, 1.2, z), (2.4, 2.25, z), 0.018, 8) for z in np.linspace(-span / 2 + 0.4, span / 2 - 0.4, 13))
+    return {"Yellow": girders + ends + hook, "Motor": trolley, "Steel": ropes + shank + walk + box(0.62, 0.04, span - 0.6, 0.004).at(2.1, 1.18, 0), "Black": box(0.05, 0.14, span - 1, 0).at(1.82, 0.5, 0)}
 
 
 def crane_rail(length: float) -> Look:

@@ -1,7 +1,7 @@
 {
   "kind": "idavoll-scene",
   "formatVersion": 2,
-  "glbSha256": "34b6f85c6d5c9a24bde118e2d3c46de77d9a70757c068ba70f69bf9adf75b604",
+  "glbSha256": "b56ad8c0526d2f031ec217ceee72434f02c031a265f25bbb407b06f459287c20",
   "bindings": [
     {
       "sceneId": "body-shop",
@@ -27,34 +27,6 @@
           "equipmentInstanceId": "weld-robot4",
           "primPath": "/BodyShop/Robot4"
         }
-      ]
-    }
-  ],
-  "bodies": [
-    {
-      "state": "welded",
-      "position": [
-        -10.0,
-        0.589,
-        0
-      ],
-      "color": [
-        0.62,
-        0.63,
-        0.62
-      ]
-    },
-    {
-      "state": "welded",
-      "position": [
-        10.0,
-        0.589,
-        0
-      ],
-      "color": [
-        0.62,
-        0.63,
-        0.62
       ]
     }
   ]

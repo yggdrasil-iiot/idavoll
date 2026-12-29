@@ -713,6 +713,75 @@ def "World"
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
+        def Xform "Portal_001" (
+            instanceable = true
+            prepend references = @../../hall/kit/Portal.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (-17.9, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "Portal_002" (
+            instanceable = true
+            prepend references = @../../hall/kit/Portal.usda@
+        )
+        {
+            float xformOp:rotateY = -90
+            double3 xformOp:translate = (17.9, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "FenceGate_001" (
+            instanceable = true
+            prepend references = @./kit/FenceGate.usda@
+        )
+        {
+            double3 xformOp:translate = (3, 0, 4.4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "LightCurtain_001" (
+            instanceable = true
+            prepend references = @../../hall/kit/LightCurtain.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (-3.75, 0, -1.32)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "LightCurtain_002" (
+            instanceable = true
+            prepend references = @../../hall/kit/LightCurtain.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (-3.75, 0, 1.32)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "LightCurtain_003" (
+            instanceable = true
+            prepend references = @../../hall/kit/LightCurtain.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (3.75, 0, -1.32)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "LightCurtain_004" (
+            instanceable = true
+            prepend references = @../../hall/kit/LightCurtain.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (3.75, 0, 1.32)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
         def Xform "LineFixture_001" (
             instanceable = true
             prepend references = @./kit/LineFixture.usda@
@@ -805,6 +874,171 @@ def "World"
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
+        def Xform "FencePanel_006" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            double3 xformOp:translate = (-13, 0, 4.4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "FencePanel_007" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            double3 xformOp:translate = (-11.5, 0, 4.4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "FencePanel_008" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            double3 xformOp:translate = (-10, 0, 4.4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "FencePanel_009" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            double3 xformOp:translate = (-8.5, 0, 4.4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "FenceGate_002" (
+            instanceable = true
+            prepend references = @./kit/FenceGate.usda@
+        )
+        {
+            double3 xformOp:translate = (-7, 0, 4.4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "FencePanel_010" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (-13.75, 0, -3.6500000000000004)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "FencePanel_011" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (-13.75, 0, -2.1500000000000004)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "FencePanel_012" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (-13.75, 0, 2.15)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "FencePanel_013" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (-13.75, 0, 3.65)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "LightCurtain_005" (
+            instanceable = true
+            prepend references = @../../hall/kit/LightCurtain.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (-13.75, 0, -1.32)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "LightCurtain_006" (
+            instanceable = true
+            prepend references = @../../hall/kit/LightCurtain.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (-13.75, 0, 1.32)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "FencePanel_014" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (-6.25, 0, -3.6500000000000004)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "FencePanel_015" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (-6.25, 0, -2.1500000000000004)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "FencePanel_016" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (-6.25, 0, 2.15)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "FencePanel_017" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (-6.25, 0, 3.65)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "LightCurtain_007" (
+            instanceable = true
+            prepend references = @../../hall/kit/LightCurtain.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (-6.25, 0, -1.32)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "LightCurtain_008" (
+            instanceable = true
+            prepend references = @../../hall/kit/LightCurtain.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (-6.25, 0, 1.32)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
         def Xform "LineFixture_002" (
             instanceable = true
             prepend references = @./kit/LineFixture.usda@
@@ -852,7 +1086,7 @@ def "World"
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
-        def Xform "FencePanel_006" (
+        def Xform "FencePanel_018" (
             instanceable = true
             prepend references = @../../hall/kit/FencePanel.usda@
         )
@@ -861,7 +1095,7 @@ def "World"
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
-        def Xform "FencePanel_007" (
+        def Xform "FencePanel_019" (
             instanceable = true
             prepend references = @../../hall/kit/FencePanel.usda@
         )
@@ -870,7 +1104,7 @@ def "World"
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
-        def Xform "FencePanel_008" (
+        def Xform "FencePanel_020" (
             instanceable = true
             prepend references = @../../hall/kit/FencePanel.usda@
         )
@@ -879,7 +1113,7 @@ def "World"
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
-        def Xform "FencePanel_009" (
+        def Xform "FencePanel_021" (
             instanceable = true
             prepend references = @../../hall/kit/FencePanel.usda@
         )
@@ -888,13 +1122,178 @@ def "World"
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
-        def Xform "FencePanel_010" (
+        def Xform "FencePanel_022" (
             instanceable = true
             prepend references = @../../hall/kit/FencePanel.usda@
         )
         {
             double3 xformOp:translate = (13, 0, -4.4)
             uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "FencePanel_023" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            double3 xformOp:translate = (7, 0, 4.4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "FencePanel_024" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            double3 xformOp:translate = (8.5, 0, 4.4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "FencePanel_025" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            double3 xformOp:translate = (10, 0, 4.4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "FencePanel_026" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            double3 xformOp:translate = (11.5, 0, 4.4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "FenceGate_003" (
+            instanceable = true
+            prepend references = @./kit/FenceGate.usda@
+        )
+        {
+            double3 xformOp:translate = (13, 0, 4.4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "FencePanel_027" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (6.25, 0, -3.6500000000000004)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "FencePanel_028" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (6.25, 0, -2.1500000000000004)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "FencePanel_029" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (6.25, 0, 2.15)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "FencePanel_030" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (6.25, 0, 3.65)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "LightCurtain_009" (
+            instanceable = true
+            prepend references = @../../hall/kit/LightCurtain.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (6.25, 0, -1.32)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "LightCurtain_010" (
+            instanceable = true
+            prepend references = @../../hall/kit/LightCurtain.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (6.25, 0, 1.32)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "FencePanel_031" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (13.75, 0, -3.6500000000000004)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "FencePanel_032" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (13.75, 0, -2.1500000000000004)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "FencePanel_033" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (13.75, 0, 2.15)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "FencePanel_034" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (13.75, 0, 3.65)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "LightCurtain_011" (
+            instanceable = true
+            prepend references = @../../hall/kit/LightCurtain.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (13.75, 0, -1.32)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "LightCurtain_012" (
+            instanceable = true
+            prepend references = @../../hall/kit/LightCurtain.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (13.75, 0, 1.32)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
         }
 
         def Xform "LineRobotHigh_005" (
@@ -996,48 +1395,8 @@ def "World"
             prepend references = @../../hall/kit/OperatorPanel.usda@
         )
         {
-            double3 xformOp:translate = (-6.7, 0, 3.6)
+            double3 xformOp:translate = (-8.8, 0, 4.95)
             uniform token[] xformOpOrder = ["xformOp:translate"]
-        }
-
-        def Xform "LightCurtain_001" (
-            instanceable = true
-            prepend references = @../../hall/kit/LightCurtain.usda@
-        )
-        {
-            float xformOp:rotateY = 90
-            double3 xformOp:translate = (-14.05, 0, -3.6)
-            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
-        }
-
-        def Xform "LightCurtain_002" (
-            instanceable = true
-            prepend references = @../../hall/kit/LightCurtain.usda@
-        )
-        {
-            float xformOp:rotateY = 90
-            double3 xformOp:translate = (-14.05, 0, 3.6)
-            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
-        }
-
-        def Xform "LightCurtain_003" (
-            instanceable = true
-            prepend references = @../../hall/kit/LightCurtain.usda@
-        )
-        {
-            float xformOp:rotateY = 90
-            double3 xformOp:translate = (-5.95, 0, -3.6)
-            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
-        }
-
-        def Xform "LightCurtain_004" (
-            instanceable = true
-            prepend references = @../../hall/kit/LightCurtain.usda@
-        )
-        {
-            float xformOp:rotateY = 90
-            double3 xformOp:translate = (-5.95, 0, 3.6)
-            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
         }
 
         def Xform "WeldController_005" (
@@ -1085,48 +1444,8 @@ def "World"
             prepend references = @../../hall/kit/OperatorPanel.usda@
         )
         {
-            double3 xformOp:translate = (3.3, 0, 3.6)
+            double3 xformOp:translate = (1.2, 0, 4.95)
             uniform token[] xformOpOrder = ["xformOp:translate"]
-        }
-
-        def Xform "LightCurtain_005" (
-            instanceable = true
-            prepend references = @../../hall/kit/LightCurtain.usda@
-        )
-        {
-            float xformOp:rotateY = 90
-            double3 xformOp:translate = (-4.05, 0, -3.6)
-            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
-        }
-
-        def Xform "LightCurtain_006" (
-            instanceable = true
-            prepend references = @../../hall/kit/LightCurtain.usda@
-        )
-        {
-            float xformOp:rotateY = 90
-            double3 xformOp:translate = (-4.05, 0, 3.6)
-            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
-        }
-
-        def Xform "LightCurtain_007" (
-            instanceable = true
-            prepend references = @../../hall/kit/LightCurtain.usda@
-        )
-        {
-            float xformOp:rotateY = 90
-            double3 xformOp:translate = (4.05, 0, -3.6)
-            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
-        }
-
-        def Xform "LightCurtain_008" (
-            instanceable = true
-            prepend references = @../../hall/kit/LightCurtain.usda@
-        )
-        {
-            float xformOp:rotateY = 90
-            double3 xformOp:translate = (4.05, 0, 3.6)
-            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
         }
 
         def Xform "WeldController_009" (
@@ -1174,48 +1493,37 @@ def "World"
             prepend references = @../../hall/kit/OperatorPanel.usda@
         )
         {
-            double3 xformOp:translate = (13.3, 0, 3.6)
+            double3 xformOp:translate = (11.2, 0, 4.95)
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
-        def Xform "LightCurtain_009" (
+        def Xform "PersonWorking_001" (
             instanceable = true
-            prepend references = @../../hall/kit/LightCurtain.usda@
+            prepend references = @../../hall/kit/PersonWorking.usda@
         )
         {
-            float xformOp:rotateY = 90
-            double3 xformOp:translate = (5.95, 0, -3.6)
+            float xformOp:rotateY = 180
+            double3 xformOp:translate = (1.2, 0, 5.6)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
         }
 
-        def Xform "LightCurtain_010" (
+        def Xform "PersonStanding_001" (
             instanceable = true
-            prepend references = @../../hall/kit/LightCurtain.usda@
+            prepend references = @../../hall/kit/PersonStanding.usda@
         )
         {
-            float xformOp:rotateY = 90
-            double3 xformOp:translate = (5.95, 0, 3.6)
+            float xformOp:rotateY = 140
+            double3 xformOp:translate = (-8.1, 0, 5.3)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
         }
 
-        def Xform "LightCurtain_011" (
+        def Xform "PersonWorking_002" (
             instanceable = true
-            prepend references = @../../hall/kit/LightCurtain.usda@
+            prepend references = @../../hall/kit/PersonWorking.usda@
         )
         {
-            float xformOp:rotateY = 90
-            double3 xformOp:translate = (14.05, 0, -3.6)
-            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
-        }
-
-        def Xform "LightCurtain_012" (
-            instanceable = true
-            prepend references = @../../hall/kit/LightCurtain.usda@
-        )
-        {
-            float xformOp:rotateY = 90
-            double3 xformOp:translate = (14.05, 0, 3.6)
-            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+            double3 xformOp:translate = (13.7, 0, 8.05)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
         def Xform "RollerBed_001" (
@@ -1223,7 +1531,7 @@ def "World"
             prepend references = @../../hall/kit/RollerBed.usda@
         )
         {
-            double3 xformOp:translate = (-14.9, 0, 0)
+            double3 xformOp:translate = (-16.4, 0, 0)
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
@@ -1232,7 +1540,7 @@ def "World"
             prepend references = @../../hall/kit/RollerBed.usda@
         )
         {
-            double3 xformOp:translate = (-10, 0, 0)
+            double3 xformOp:translate = (-13.15, 0, 0)
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
@@ -1241,7 +1549,7 @@ def "World"
             prepend references = @../../hall/kit/RollerBed.usda@
         )
         {
-            double3 xformOp:translate = (-5, 0, 0)
+            double3 xformOp:translate = (-10, 0, 0)
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
@@ -1250,7 +1558,7 @@ def "World"
             prepend references = @../../hall/kit/RollerBed.usda@
         )
         {
-            double3 xformOp:translate = (0, 0, 0)
+            double3 xformOp:translate = (-5, 0, 0)
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
@@ -1259,7 +1567,7 @@ def "World"
             prepend references = @../../hall/kit/RollerBed.usda@
         )
         {
-            double3 xformOp:translate = (5, 0, 0)
+            double3 xformOp:translate = (0, 0, 0)
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
@@ -1268,7 +1576,7 @@ def "World"
             prepend references = @../../hall/kit/RollerBed.usda@
         )
         {
-            double3 xformOp:translate = (10, 0, 0)
+            double3 xformOp:translate = (5, 0, 0)
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
@@ -1277,7 +1585,25 @@ def "World"
             prepend references = @../../hall/kit/RollerBed.usda@
         )
         {
-            double3 xformOp:translate = (14.9, 0, 0)
+            double3 xformOp:translate = (10, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "RollerBed_008" (
+            instanceable = true
+            prepend references = @../../hall/kit/RollerBed.usda@
+        )
+        {
+            double3 xformOp:translate = (13.15, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "RollerBed_009" (
+            instanceable = true
+            prepend references = @../../hall/kit/RollerBed.usda@
+        )
+        {
+            double3 xformOp:translate = (16.4, 0, 0)
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
@@ -1358,7 +1684,7 @@ def "World"
             prepend references = @../../hall/kit/Skid.usda@
         )
         {
-            double3 xformOp:translate = (14.9, 0.44, 0)
+            double3 xformOp:translate = (16, 0.44, 0)
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
@@ -1367,7 +1693,7 @@ def "World"
             prepend references = @../../hall/kit/Skid.usda@
         )
         {
-            double3 xformOp:translate = (14.9, 0.73, 0)
+            double3 xformOp:translate = (16, 0.73, 0)
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
@@ -1376,7 +1702,7 @@ def "World"
             prepend references = @../../hall/kit/Skid.usda@
         )
         {
-            double3 xformOp:translate = (14.9, 1.02, 0)
+            double3 xformOp:translate = (16, 1.02, 0)
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
@@ -1385,7 +1711,7 @@ def "World"
             prepend references = @../../hall/kit/Skid.usda@
         )
         {
-            double3 xformOp:translate = (14.9, 1.31, 0)
+            double3 xformOp:translate = (16, 1.31, 0)
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
@@ -1611,6 +1937,122 @@ def "BodyShop"
         {
             double3 xformOp:translate = (3, 0, -4.4)
             uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "FencePanel_006" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            double3 xformOp:translate = (-3, 0, 4.4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "FencePanel_007" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            double3 xformOp:translate = (-1.5, 0, 4.4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "FencePanel_008" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            double3 xformOp:translate = (0, 0, 4.4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "FencePanel_009" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            double3 xformOp:translate = (1.5, 0, 4.4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "FencePanel_010" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (-3.75, 0, -3.6500000000000004)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "FencePanel_011" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (-3.75, 0, -2.1500000000000004)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "FencePanel_012" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (-3.75, 0, 2.15)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "FencePanel_013" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (-3.75, 0, 3.65)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "FencePanel_014" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (3.75, 0, -3.6500000000000004)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "FencePanel_015" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (3.75, 0, -2.1500000000000004)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "FencePanel_016" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (3.75, 0, 2.15)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "FencePanel_017" (
+            instanceable = true
+            prepend references = @../../hall/kit/FencePanel.usda@
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (3.75, 0, 3.65)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
         }
     }
 

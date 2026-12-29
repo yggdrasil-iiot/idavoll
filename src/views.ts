@@ -19,9 +19,9 @@ export const VIEWS: Record<string, View> = {
 
 /** Views of the whole plant. Storage and assembly are closer here than in the other examples. */
 export const SHOP_VIEWS: Record<string, View> = {
-  press: { from: [-8.6, 5.2, 13.2], to: [0.2, 2.5, 0] },
+  press: { from: [-11.6, 6.4, 12.2], to: [0.4, 3.9, -0.6] },
   weld: { from: [-6.4, 4.3, 7.6], to: [0.4, 1.1, -0.4] },
-  paint: { from: [-15.6, 4.7, 10.2], to: [-5.0, 1.9, 0] },
+  paint: { from: [-16.8, 5.4, 9.4], to: [-3.6, 2.5, -0.4] },
   storage: { from: [-16.2, 5.2, 7.4], to: [-24.6, 0.6, -2.2] },
   line: { from: [-11.4, 4.7, 9.4], to: [-2.0, 0.9, -0.4] },
 };

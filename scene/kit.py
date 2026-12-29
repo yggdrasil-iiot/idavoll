@@ -4,6 +4,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 from .equipment import PARTS, SLOTS
+from .scenery import LINE_FLOOR, SCENERY
 from .shapes import Shape, beam, box, lettering, plate, rod, union
 
 # Linear colours. Blue, orange and purple are left out: they are the colours of a judgement.
@@ -51,6 +52,11 @@ MATERIALS: dict[str, dict] = {
     "Copper": {"diffuseColor": (0.62, 0.25, 0.11), "roughness": 0.3, "metallic": 0.9},
     "Panel": {"diffuseColor": (0.5, 0.52, 0.53), "roughness": 0.3, "metallic": 0.8},
     "PressBody": {"diffuseColor": (0.09, 0.16, 0.15), "roughness": 0.45, "metallic": 0.1},
+    "Trousers": {"diffuseColor": (0.075, 0.085, 0.082), "roughness": 0.85, "metallic": 0.0},
+    "Vest": {"diffuseColor": (0.5, 0.42, 0.03), "roughness": 0.75, "metallic": 0.0},
+    "Skin": {"diffuseColor": (0.42, 0.26, 0.18), "roughness": 0.6, "metallic": 0.0},
+    "Ply": {"diffuseColor": (0.36, 0.27, 0.17), "roughness": 0.65, "metallic": 0.0},
+    "Beyond": {"diffuseColor": (0.03, 0.034, 0.037), "roughness": 0.9, "metallic": 0.0},
     "Glass": {"diffuseColor": (0.55, 0.65, 0.68), "roughness": 0.1, "metallic": 0.0, "opacity": 0.18},
 }
 
@@ -139,7 +145,7 @@ KIT: dict[str, dict[str, Shape]] = {
     "Luminaire": {"Housing": box(1.5, 0.07, 0.2, 0.012) + rod((-0.6, 0.07, 0), (-0.6, 0.62, 0), 0.006, 6)
                   + rod((0.6, 0.07, 0), (0.6, 0.62, 0), 0.006, 6),
                   "Lamp": box(1.44, 0.03, 0.15, 0.01).at(y=-0.022)},
-} | PARTS
+} | PARTS | SCENERY
 
 
 def placements() -> Iterator[tuple[str, str, tuple[float, float, float], float]]:
@@ -162,6 +168,8 @@ def placements() -> Iterator[tuple[str, str, tuple[float, float, float], float]]
     yield from _line()
     yield from _supplies()
     yield from _storage()
+    yield from _doors()
+    yield from _people()
 
 
 STATIONS = (-6.5, 0.0, 6.5)
@@ -186,10 +194,16 @@ def _machines() -> Iterator[tuple[str, str, tuple[float, float, float], float]]:
 def _line():
     for i in range(12):
         x = LINE[0] + 1.625 + 3.25 * i
+        if -9.75 < x < 9.75:
+            continue
         yield "RollerBed", HALL, (x, 0, 0), 0
         yield "Deck", HALL, (x, 0, 1.62), 0
         if x < 11:
             yield "Deck", HALL, (x, 0, -1.4), 180
+    # Where people work, they stand on the floor of the line.
+    for x in STATIONS:
+        yield "SlatFloor", HALL, (x, 0, 0), 0
+        yield "Step", HALL, (x - 2.55, 0, 2.38), 0
     for i in range(6):
         yield "CableTray", HALL, (LINE[0] + 3.25 + 6.5 * i, 5.6, -2.7), 0
     # A glazing cell after the last station: two robots behind guards.
@@ -286,3 +300,25 @@ def _storage():
         yield "FencePanel", HALL, (-40.2 + 1.5 * i, 0, 3.0), 0
     for x in (-39.0, -37.9, -36.8):
         yield "Cabinet", HALL, (x, 0, -12.9), 0
+
+
+LIFT = (-16.1, 0.0)  # as pbs.usda places it
+
+
+def _doors():
+    """Cars come into the hall and leave it through doors, and empty skids go back over the lift."""
+    for z in LANES:
+        yield "Portal", HALL, (LEFT + 0.1, 0, z), 90
+    yield "Portal", HALL, (RIGHT - 0.1, 0, 0), -90
+    yield "RollerBed", HALL, (LINE[1] + 1.625, 0, 0), 0
+    yield "SkidReturn", HALL, (LIFT[0], 0, LIFT[1] - 1.5), 0
+    yield "UpperPortal", HALL, (LIFT[0], 0, BACK + 0.05), 0
+
+
+def _people():
+    """They stand still. No record says who was there or what they did."""
+    for part, x, y, z, yaw in (
+            ("PersonWorking", 0.55, LINE_FLOOR, 1.62, 180), ("PersonReaching", 1.0, LINE_FLOOR, -1.5, 0), ("PersonWorking", 5.4, LINE_FLOOR, 1.62, 180),
+            ("PersonWorking", 7.6, LINE_FLOOR, 1.62, 170), ("PersonReaching", 5.1, 0, 2.78, 0), ("PersonWorking", -11.0, 0, -2.95, 180),
+            ("PersonWorking", 9.6, 0, 2.95, 0), ("PersonWorking", 11.2, 0, 4.15, 180), ("PersonStanding", 3.1, 0, -5.3, 70), ("PersonStanding", -3.4, 0, 5.2, 160)):
+        yield part, HALL, (x, y, z), yaw
