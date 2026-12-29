@@ -38,6 +38,11 @@ jobs:
           for shop in press body paint; do
           python -m checker.check_composition --stage scene/buildings/$shop-shop/root.usda --index public/shops/$shop-shop.json --glb public/shops/$shop-shop.glb
           --binding $shop-shop public/examples/$shop.usda public/examples/plant-$shop-shop.json || exit 1; done
+      - name: so does the longer assembly line
+        run: >
+          python -m checker.check_composition --stage scene/buildings/assembly/root.usda --index public/shops/assembly.json --glb public/shops/assembly.glb
+          --binding line2-cell public/examples/assembly.usda public/examples/assembly-line2-cell.json
+          --binding door-line public/examples/doors.usda public/examples/assembly-door-line.json
       - run: npm ci
       - run: npm test
       - run: npm run build

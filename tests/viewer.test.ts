@@ -5,7 +5,8 @@ import { readFileSync } from "node:fs";
 import { BoxGeometry, Group, type InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, type Object3D, Texture, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 import { type Report, headline, parseReport, sha256, together, viewOf } from "../src/report";
-import { Fleet, placeBodies } from "../src/cars";
+import { STORY, answerAt, assemblyResult, between, doingAt, doorRows, doorsAt, partsAt, piecesOf, recordOf, standingOf as standingIn, tripsOf, workAt as workAtStop } from "../src/assembly";
+import { Fleet, Pieces, placeBodies } from "../src/cars";
 import { type Label, fitting } from "../src/labels";
 import { LEAD, STAY, stopsIn } from "../src/guide";
 import { LEG, commandHappenings, commandResult, flightAt, wholeRecord } from "../src/commands";
@@ -25,7 +26,7 @@ import { PROCESSES, bodiesIn, carsInHall, cellsOf, doing, journeys, plantResult,
 import { jointRows, jointsOf, noteAt, summaryOf } from "../src/joints";
 import { SILENT, holesOf, runsOf, signalHappenings, signalNote, signalResult } from "../src/signal";
 import { partsOf, stopsOf, workAt } from "../src/object";
-import { SHOP_STOPS, SHOP_VIEWS, STOPS, VIEWS, nameIn } from "../src/views";
+import { ASSEMBLY_STOPS, SHOP_STOPS, SHOP_VIEWS, STOPS, VIEWS, nameIn } from "../src/views";
 import { type HallIndex, checkHall, findExported, openHall } from "../src/hall";
 import { COLORS, findPrim, openScene, paint } from "../src/scene";
 
@@ -1101,7 +1102,7 @@ describe("the menu", () => {
     const groups = SCENE_IDS.map((id) => SCENES[id].group);
     expect(groups.filter((g, i) => g !== groups[i - 1])).toEqual(Object.keys(GROUPS));
     expect(new Set(SCENE_IDS.map((id) => SCENES[id].title)).size).toBe(SCENE_IDS.length);
-    expect(SCENE_IDS).toHaveLength(12);
+    expect(SCENE_IDS).toHaveLength(13);
   });
 });
 
@@ -1403,5 +1404,117 @@ describe("the guide of sixty seconds", () => {
   it("does not know the verdicts before they came", () => {
     expect(run.at(stops[3]!.at - LEAD, "observed").state.rulings.size).toBe(0);
     expect(run.at(stops[4]!.at - LEAD, "observed").state.rulings.get("inc-tool-check UNIT0000000000001")!.at(-1)!.status).toBe("affected-candidate");
+  });
+});
+
+describe("the assembly line on which the doors leave their car", () => {
+  const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf-8");
+  const bytes = (path: string) => new Uint8Array(readFileSync(new URL(`../${path}`, import.meta.url)));
+  const { all, from } = new Replay(parseEvents(read("public/replay/assembly.jsonl")));
+  const at = (time: string) => Date.parse(`2026-11-09T${time}Z`);
+  const [early, late] = all.fitting.answers.filter((a) => a.incident === STORY.incident).map((a) => a.at) as [number, number];
+  const cars = [...all.bodies.keys()].sort();
+  const trips = tripsOf(all);
+  /** Station 1 is at -21 and the doors go on at 28; the door line has its station at 0. */
+  const xOf = (station: string) => ({ "trim-doors-off": -28, "door-station1": 0, "doors-on": 28 })[station.split(":").at(-1)!]!;
+
+  it("begins when the first car comes to the line, not when it was welded", () => expect(from).toBe(at("00:33:20")));
+
+  it("gives every car its thirteen parts, and no part to two cars", () => {
+    const fitted = cars.map((unit) => [...partsAt(all, unit, late).keys()]);
+    expect(fitted.map((f) => f.length)).toEqual([13, 13, 13, 13, 13, 13]);
+    expect(new Set(fitted.flat()).size).toBe(78);
+  });
+
+  it("takes the window lift off a car with its door, and brings it back with it", () => {
+    const has = (time: string) => [...partsAt(all, STORY.unit, at(time)).keys()].filter((p) => /^[DL]/.test(p)).sort();
+    expect([has("00:38:49"), has("00:38:50"), has("00:54:49"), has("00:54:50")]).toEqual([["D103", "D203"], [], [], ["D103", "D203", "L15", "L16"]]);
+  });
+
+  it("shows a piece of the car model for each part", async () => {
+    for (const [model, unit] of [["sedan", cars[0]!], ["suv", cars[1]!]] as const) {
+      const root = await openHall(bytes(`public/shops/${model}-parts.glb`));
+      expect(["base", ...piecesOf(all, partsAt(all, unit, late).keys())].sort()).toEqual(root.children.map((c) => c.userData.state as string).sort());
+    }
+  });
+
+  it("brings each door back to the car it came from", () => {
+    expect(trips).toHaveLength(12);
+    for (const t of trips) expect([t.back?.parent, t.works.length]).toEqual([t.from, 1]);
+  });
+
+  it("puts a door at the station while it is worked on, and calls every other place an estimate", () => {
+    const door = trips.find((t) => t.door === "D103")!;
+    const where = (time: number) => doorsAt([door], time, xOf)[0];
+    expect(where(door.off.at - 1)).toBeUndefined();
+    expect(where(door.off.at)).toMatchObject({ on: 1, estimated: true });
+    expect(where(door.works[0]!.from)).toMatchObject({ x: 0, on: 0, estimated: false });
+    expect(where(door.works[0]!.at)).toMatchObject({ x: 0, on: 0, estimated: true });
+    expect(where(door.back!.at - 1)!.on).toBeCloseTo(1);
+    expect(where(door.back!.at)).toBeUndefined();
+    expect(between([1, 2, 3], [4, 5, 6], 1).map((v) => +v.toFixed(6))).toEqual([1, 2, 3]);
+    expect(between([1, 2, 3], [4, 5, 6], 0)).toEqual([4, 5, 6]);
+  });
+
+  it("never lets two carriers stand in each other", () => {
+    for (let time = from; time < late; time += 1000) {
+      const on = doorsAt(trips, time, xOf).filter((d) => d.on === 0).map((d) => d.x).sort((a, b) => a - b);
+      on.forEach((x, i) => { if (i) expect(x - on[i - 1]!).toBeGreaterThan(1.5); });
+    }
+  });
+
+  it("tells what Sindri answered at each time, and what the record says of it", () => {
+    const told = (time: number) => assemblyResult(all, time);
+    expect(told(early - 1)).toMatchObject({ tone: "plain" });
+    expect(told(early)).toMatchObject({ tone: "affected", title: "차량 003은 영향 후보입니다", text: "답할 때 문이 차에서 떨어져 있었습니다." });
+    expect(told(late)).toMatchObject({ tone: "stop", title: "차량 003이 영향 차량으로 확정됐습니다", text: "작업 전체가 의심 구간 안에 있고, 그 문이 이 차량에 달려 있습니다." });
+    const [first, last] = [answerAt(all, STORY.incident, early)!, answerAt(all, STORY.incident, late)!];
+    expect(cars.map((u) => standingIn(first, u))).toEqual([null, "후보", "후보", "후보", null, null]);
+    expect(cars.map((u) => standingIn(last, u))).toEqual([null, "후보", "확정", "후보", null, null]);
+    expect([cars[1]!, cars[3]!].map((u) => recordOf(all, last, u))).toEqual(Array(2).fill("작업의 일부만 의심 구간과 겹칩니다."));
+  });
+
+  it("lists what happened to the doors of a car up to now", () => {
+    expect(doorRows(all, STORY.unit, early).map((r) => r.state)).toEqual(["부품 장착", "부품 장착", "뗌", "뗌"]);
+    expect(doorRows(all, STORY.unit, late).map((r) => r.state).slice(0, 2)).toEqual(["같은 차량", "같은 차량"]);
+    expect(doingAt(all, at("00:39:35")).get("door-station1")).toBe("왼쪽 창유리 기구 장착 중");
+  });
+
+  it("has a view and a time for every stop", () => {
+    for (const stop of Object.keys(ASSEMBLY_STOPS)) {
+      expect(VIEWS).toHaveProperty(stop);
+      if (stop !== "assembly") for (const unit of cars) expect(workAtStop(all, stop, unit)).not.toBeNull();
+    }
+    expect(workAtStop(all, "assembly", STORY.unit)).toBeNull();
+  });
+
+  it("binds every station of the record in its building", async () => {
+    const index = await checkHall(read("public/shops/assembly.json"), { "line2-cell": file("assembly.usda"), "door-line": file("doors.usda") }, bytes("public/shops/assembly.glb"));
+    const drawn = index.bindings.flatMap((b) => b.equipment.map((e) => e.equipmentInstanceId));
+    for (const place of [...[...all.visits.values()].map((v) => v.station), ...all.fitting.changes.filter((c) => c.at > from).map((c) => c.station)]) expect(drawn).toContain(place.split(":").at(-1));
+    for (const id of drawn) expect(nameOf(id)).not.toBe(id);
+  });
+
+  it("draws a door that is off in the colour of its car", () => {
+    const paint = new MeshStandardMaterial();
+    paint.name = "Paint";
+    const car = new Group();
+    for (const state of ["base", "door-lh"]) {
+      const piece = new Group();
+      piece.userData.state = state;
+      piece.add(new Mesh(new BoxGeometry(), paint));
+      car.add(piece);
+    }
+    const pieces = new Pieces(new Group(), 0.4, new Group(), new Map([["A", "sedan"], ["B", "sedan"]]));
+    pieces.add("sedan", car, 0.5);
+    pieces.worn = new Map([["A", ["base", "door-lh"]], ["B", ["base"]]]);
+    pieces.loose = [{ unit: "B", pieces: ["door-lh"], at: [7, 1.3, -7], turn: 0, carried: true }];
+    pieces.place([{ unit: "B", x: 1, z: 0 }]);
+    const [base, door] = pieces.group.children as [InstancedMesh, InstancedMesh];
+    expect([base.count, door.count]).toEqual([1, 1]);
+    expect([...door.instanceColor!.array.slice(0, 3)]).toEqual([...base.instanceColor!.array.slice(0, 3)]);
+    const placed = new Matrix4();
+    door.getMatrixAt(0, placed);
+    expect(new Vector3().setFromMatrixPosition(placed).toArray().map((v) => +v.toFixed(3))).toEqual([7, 1.3, -7]);
   });
 });

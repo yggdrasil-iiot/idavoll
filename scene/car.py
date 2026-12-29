@@ -18,11 +18,13 @@ from PIL import Image
 
 from .bake import part_light, webp
 from .glb import Glb
+from .shapes import box, union
 
 SOURCE = Path(__file__).parent / "third-party" / "city-compact-95" / "model.glb"
 SHELL = re.compile(r"Body_body|Bottom|Door_F[LR]_body|Door_inner|Hood_(body|inner)|Trunkdoor_(body|inner)")
 BRANDED = re.compile(r"badge|Numberplate", re.I)
 LATER = re.compile(r"Door|Wheel|Seats|Bumper_(front|rear)|Headlight|Taillight")  # taken off, or not fitted yet
+TURN = np.diag([-1.0, 1.0, -1.0])  # the first model looks towards -x
 GROUND = 1.437  # from the model's origin down to its tyres
 
 STEEL = {"name": "Steel", "doubleSided": True, "pbrMetallicRoughness": {
@@ -89,7 +91,29 @@ SUV_STATES = {
 def convert_suv(data: bytes, baked: bool = True, states: tuple[str, ...] = tuple(SUV_STATES)) -> bytes:
     """The second car, from the reduced copy that scene/slim.py makes. Its black trim is part of the paint's picture."""
     model, glb = Model(data), Glb()
+    material = _suv_material(model, glb)
+    for state, present in ((s, SUV_STATES[s]) for s in states):
+        groups: dict[int, list] = defaultdict(list)
+        for name, (matrix, primitive) in sorted(model.parts.items()):
+            if present(name):
+                groups[material(primitive["material"])].append(_read(model, matrix, primitive, True))
+        _state(glb, state, groups, baked)
+    return glb.to_bytes()
 
+
+def _read(model: Model, matrix: np.ndarray, primitive: dict, suv: bool) -> tuple:
+    """Points, normals, uvs and indices, with the car facing +x and its wheels on y = 0. The second car is stored that way."""
+    attributes = primitive["attributes"]
+    points, normals, uvs = (model.read(attributes[k]) for k in ("POSITION", "NORMAL", "TEXCOORD_0"))
+    if not suv:
+        linear = matrix[:3, :3] @ TURN
+        normals = normals @ np.linalg.inv(linear).T
+        normals = normals / np.linalg.norm(normals, axis=1, keepdims=True)
+        points = points @ linear + matrix[3, :3] @ TURN + (0, GROUND, 0)
+    return points, normals, uvs, model.read(primitive["indices"])[:, 0]
+
+
+def _suv_material(model: Model, glb: Glb):
     def material(index: int) -> int:
         copy = json.loads(json.dumps(model.json["materials"][index]))
         surface = copy["pbrMetallicRoughness"]
@@ -100,14 +124,98 @@ def convert_suv(data: bytes, baked: bool = True, states: tuple[str, ...] = tuple
             if slot:
                 slot["index"] = glb.texture(model.image(slot["index"]))
         return glb.material(copy)
+    return material
 
-    for state, present in ((s, SUV_STATES[s]) for s in states):
-        groups: dict[int, list] = defaultdict(list)
-        for name, (_, primitive) in sorted(model.parts.items()):
-            if present(name):
-                a = primitive["attributes"]
-                groups[material(primitive["material"])].append((*(model.read(a[k]) for k in ("POSITION", "NORMAL", "TEXCOORD_0")), model.read(primitive["indices"])[:, 0]))
-        _state(glb, state, groups, baked)
+
+def _copied(model: Model, glb: Glb):
+    """The model's own materials, with their pictures carried over. The body wears a paint that takes any colour."""
+    def copied(index: int) -> int:
+        material = json.loads(json.dumps(model.json["materials"][index]))
+        if material["name"] == "body":
+            return glb.material(PAINT)
+        surface = material["pbrMetallicRoughness"]
+        # Loss in a normal map bends the light by several degrees, so that one is kept exactly.
+        for slot, exact in ((surface.get("baseColorTexture"), False), (surface.get("metallicRoughnessTexture"), False), (material.get("normalTexture"), True)):
+            if slot:
+                slot["index"] = glb.texture(webp(Image.open(io.BytesIO(model.image(slot["index"]))), exact))
+        return glb.material(material)
+    return copied
+
+
+# What the record of assembly names on a car, by the name of its node. What the record does not name is on the body from the start.
+PARTS = {
+    "door-lh": re.compile(r"Door_(FL|inner_FL)_|Doorcard_FL"), "door-rh": re.compile(r"Door_(FR|inner_FR)_|Doorcard_FR"),
+    "window-lift-lh": re.compile(r"Door_Glass_FL"), "window-lift-rh": re.compile(r"Door_Glass_FR"),
+    "cockpit": re.compile(r"Dashboard|Steering_wheel"), "windshield": re.compile(r"Windshield"), "drive": re.compile(r"Engine|Exhaust|Suspension"),
+    **{f"wheel-{i}": re.compile(f"Wheel_{at}") for i, at in enumerate(("FL", "FR", "RL", "RR"), 1)},
+}
+SUV_PARTS = {
+    "door-lh": re.compile(r"door-front-left|door-panel-front-left|mirror-left"), "door-rh": re.compile(r"door-front-right|door-panel-front-right|mirror-right"),
+    "window-lift-lh": re.compile(r"glass-door-front-left"), "window-lift-rh": re.compile(r"glass-door-front-right"),
+    "cockpit": re.compile(r"dashboard|steering-wheel|center-console"), "windshield": re.compile(r"glass-windshield"), "drive": re.compile(r"chassis-mechanics"),
+    "seat-1": re.compile(r"seat-front-left"), "seat-2": re.compile(r"seat-front-right"),
+    **{f"wheel-{i}": re.compile(f"(tire-low|wheel|brake-disc)-{at}_") for i, at in enumerate(("fl", "fr", "rl", "rr"), 1)},
+}
+
+
+def part_of(name: str, parts: dict[str, re.Pattern]) -> str:
+    return next((part for part, pattern in parts.items() if pattern.match(name)), "base")
+
+
+def _seats(points: np.ndarray, indices: np.ndarray) -> dict[str, np.ndarray]:
+    """The first car has all seats in one mesh. The two in front are fitted one by one; the bench behind them stays with the body."""
+    triangles = indices.reshape(-1, 3)
+    root = np.arange(len(points))  # joins the points that touch, so that a seat is never cut
+    _, same = np.unique(np.round(points, 4), axis=0, return_inverse=True)
+    first = np.full(same.max() + 1, len(points))
+    np.minimum.at(first, same.reshape(-1), root)
+    root = first[same.reshape(-1)]
+    while True:
+        low = root[triangles].min(axis=1)
+        new = root.copy()
+        for corner in range(3):
+            np.minimum.at(new, root[triangles[:, corner]], low)
+        new = new[new[root]]
+        if (new == root).all():
+            break
+        root = new
+    out: dict[str, list] = defaultdict(list)
+    for piece in np.unique(root[triangles[:, 0]]):
+        mine = triangles[root[triangles[:, 0]] == piece]
+        middle = (points[mine.reshape(-1)].min(axis=0) + points[mine.reshape(-1)].max(axis=0)) / 2
+        out["base" if middle[0] < SEATS_IN_FRONT else "seat-1" if middle[2] < 0 else "seat-2"].append(mine)
+    return {name: np.concatenate(found).reshape(-1) for name, found in out.items()}
+
+
+SEATS_IN_FRONT = -0.55  # x
+BATTERY = {"name": "Battery", "pbrMetallicRoughness": {"baseColorFactor": [0.42, 0.44, 0.45, 1.0], "metallicFactor": 0.7, "roughnessFactor": 0.4}}
+
+
+def battery() -> list[tuple]:
+    """The second car has no battery of its own, so it gets a plain flat one between its axles. Points, normals, uvs and indices."""
+    pack = box(1.75, 0.13, 1.16, 0.03).at(-0.08, 0.19, 0) + union(box(0.05, 0.02, 1.1, 0.006).at(-0.8 + 0.24 * i, 0.178, 0) for i in range(7))
+    points, normals, triangles = pack.merged()
+    return [(points, normals, np.zeros((len(points), 2)), np.asarray(triangles).reshape(-1))]
+
+
+def convert_parts(data: bytes, suv: bool, baked: bool = True) -> bytes:
+    """A finished car in the pieces that the record of assembly names: one node for each, all in the place that they have on the car."""
+    model, glb = Model(data), Glb()
+    copied = _suv_material(model, glb) if suv else _copied(model, glb)
+    nodes: dict[str, dict[int, list]] = defaultdict(lambda: defaultdict(list))
+    for name, (matrix, primitive) in sorted(model.parts.items()):
+        if not suv and BRANDED.search(name):
+            continue
+        material = copied(primitive["material"])
+        points, normals, uvs, indices = _read(model, matrix, primitive, suv)
+        whole = {part_of(name, SUV_PARTS if suv else PARTS): indices}
+        for part, some in (_seats(points, indices) if not suv and name.startswith("Seats") else whole).items():
+            used, renumbered = np.unique(some, return_inverse=True)
+            nodes[part][material].append((points[used], normals[used], uvs[used], renumbered.reshape(-1)))
+    if suv:
+        nodes["drive"][glb.material(BATTERY)] += battery()
+    for part in sorted(nodes):
+        _state(glb, part, nodes[part], baked)
     return glb.to_bytes()
 
 
@@ -127,30 +235,12 @@ def _state(glb: Glb, state: str, groups: dict[int, list], baked: bool) -> None:
 
 def convert(data: bytes, baked: bool = True) -> bytes:
     model, glb = Model(data), Glb()
-    turn = np.diag([-1.0, 1.0, -1.0])  # the model looks towards -x
-
-    def copied(index: int) -> dict:
-        """The model's own material, with its pictures carried over."""
-        material = json.loads(json.dumps(model.json["materials"][index]))
-        surface = material["pbrMetallicRoughness"]
-        # Loss in a normal map bends the light by several degrees, so that one is kept exactly.
-        for slot, exact in ((surface.get("baseColorTexture"), False), (surface.get("metallicRoughnessTexture"), False), (material.get("normalTexture"), True)):
-            if slot:
-                slot["index"] = glb.texture(webp(Image.open(io.BytesIO(model.image(slot["index"]))), exact))
-        return material
-
+    copied = _copied(model, glb)
     for state, (present, only) in STATES.items():
         groups: dict[int, list] = defaultdict(list)
         for name, (matrix, primitive) in sorted(model.parts.items()):
             if BRANDED.search(name) or not present(name):
                 continue
-            body = model.json["materials"][primitive["material"]]["name"] == "body"
-            material = glb.material(only or (PAINT if body else copied(primitive["material"])))
-            attributes = primitive["attributes"]
-            linear = matrix[:3, :3] @ turn
-            normals = model.read(attributes["NORMAL"]) @ np.linalg.inv(linear).T
-            points = model.read(attributes["POSITION"]) @ linear + matrix[3, :3] @ turn + (0, GROUND, 0)
-            groups[material].append((points, normals / np.linalg.norm(normals, axis=1, keepdims=True),
-                                     model.read(attributes["TEXCOORD_0"]), model.read(primitive["indices"])[:, 0]))
+            groups[glb.material(only) if only else copied(primitive["material"])].append(_read(model, matrix, primitive, False))
         _state(glb, state, groups, baked)
     return glb.to_bytes()

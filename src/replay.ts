@@ -102,7 +102,16 @@ export type ReplayEvent = Base & (
   | { kind: "setpoint.recorded"; data: Put }
   | { kind: "setpoint.restored"; data: Put }
   | { kind: "step.compensated"; data: { outcome: string } }
+  | { kind: "part.received"; data: { parts: string[] } }
+  | { kind: "part.installed"; data: { station: string; startedAt: string; parts: string[] } }
+  | { kind: "part.removed"; data: { station: string; startedAt: string; parts: string[] } }
+  | { kind: "hold.answered"; data: Omit<HoldAnswer, "incident" | "at" | "origin"> }
   | { kind: "record.ended"; data: object });
+
+/** Parts that were put on a car or a door, or taken off it, all in one piece of work. */
+export interface PartChange { on: boolean; parent: string; parts: string[]; station: string; from: number; at: number; origin: Origin }
+/** What Sindri answered when it was asked which cars an incident concerns. sure and maybe: cars whose parts were worked on. seen: cars that stood there. */
+export interface HoldAnswer { incident: string; at: number; sure?: string[]; maybe?: string[]; seen?: string[]; origin: Origin }
 
 export interface Visit { id: string; unit: string; station: string; enter: number; leave: number | null; origin: Origin; left?: Origin }
 export interface Command extends Proposal { id: string; sent: number; answers: (Answer & { at: number; origin: Origin })[] }
@@ -136,12 +145,14 @@ export interface State {
   /** blocked: the lanes that are blocked, which the twin knows only once it read them. */
   twin: { expected: Expected | null; blocked: Set<string>; answers: (Compared & { at: number; origin: Origin })[] };
   hold: Hold;
+  /** numbers: the part number of each part. changes and answers: in the order in which they were recorded. */
+  fitting: { numbers: Map<string, string>; changes: PartChange[]; answers: HoldAnswer[] };
 }
 
 /** fraction is 0 in a visit. Between two visits it runs from 0 to 1, and the place is an estimate, not a record. */
 export interface CarAt { unit: string; station: string; next: string | null; fraction: number }
 
-const TYPE = /^yggdrasil\.(?:forseti\.(visit\.arrived|visit\.departed|incident\.revised|verdict\.recorded|run\.completed|tightening\.attributed)|muninn\.(tightening\.recorded|signal\.received)|sindri\.(visit\.arrived|visit\.departed|incident\.revised|work\.recorded|permit\.issued|body\.built|body\.painted)|resequence-twin-lab\.(visit\.arrived|visit\.departed|store\.expected|store\.compared)|hermod\.(attempt\.(?:sent|closed|late|resolved)|setpoint\.restored|step\.compensated)|bifrost\.(command\.proposed|command\.recorded|setpoint\.recorded|tag\.(?:defined|read|commanded|changed|judged))|integration\.(mixer\.read|gate\.did|saga\.read|robot\.ran|reader\.changed|traffic\.captured|traffic\.seen|store\.changed|record\.ended))\.v1$/;
+const TYPE = /^yggdrasil\.(?:forseti\.(visit\.arrived|visit\.departed|incident\.revised|verdict\.recorded|run\.completed|tightening\.attributed)|muninn\.(tightening\.recorded|signal\.received)|sindri\.(visit\.arrived|visit\.departed|incident\.revised|work\.recorded|permit\.issued|body\.built|body\.painted|part\.(?:received|installed|removed)|hold\.answered)|resequence-twin-lab\.(visit\.arrived|visit\.departed|store\.expected|store\.compared)|hermod\.(attempt\.(?:sent|closed|late|resolved)|setpoint\.restored|step\.compensated)|bifrost\.(command\.proposed|command\.recorded|setpoint\.recorded|tag\.(?:defined|read|commanded|changed|judged))|integration\.(mixer\.read|gate\.did|saga\.read|robot\.ran|reader\.changed|traffic\.captured|traffic\.seen|store\.changed|record\.ended))\.v1$/;
 
 /** The event numbered n, from 1. */
 export function readEvent(record: object, n: number): ReplayEvent {
@@ -162,7 +173,7 @@ export function readEvents(records: object[]): ReplayEvent[] {
 
 export const emptyState = (): State => ({ visits: new Map(), incidents: new Map(), verdicts: new Map(), rulings: new Map(), judgings: new Map(), commands: new Map(), permits: [], bodies: new Map(), works: [], runs: [], tags: new Map(), tightenings: [],
   signal: { readings: [], changes: [] }, traffic: { captured: null, seen: [] }, twin: { expected: null, blocked: new Set(), answers: [] },
-  hold: { reads: [], steps: [], did: [], attempts: [], recorded: [], restored: [], compensated: [] } });
+  hold: { reads: [], steps: [], did: [], attempts: [], recorded: [], restored: [], compensated: [] }, fitting: { numbers: new Map(), changes: [], answers: [] } });
 
 export const rulingKey = (incident: string, unit: string): string => `${incident} ${unit}`;
 
@@ -231,6 +242,14 @@ export function apply(state: State, e: ReplayEvent): void {
     if (!state.hold.attempts.some((a) => a.id === e.subject)) throw new Error(`보낸 기록이 없는 명령입니다: ${e.subject}`);
     const part = e.kind.slice("attempt.".length);
     state.hold = { ...state.hold, attempts: state.hold.attempts.map((a) => (a.id === e.subject ? { ...a, [part]: { ...e.data, at: e.at, origin: e.origin } } : a)) };
+  } else if (e.kind === "part.received") {
+    state.fitting = { ...state.fitting, numbers: new Map([...state.fitting.numbers, ...e.data.parts.map((p) => [p, e.subject] as const)]) };
+  } else if (e.kind === "part.installed" || e.kind === "part.removed") {
+    const { startedAt, ...work } = e.data;
+    for (const part of work.parts) if (!state.fitting.numbers.has(part)) throw new Error(`들어온 기록이 없는 부품입니다: ${part}`);
+    state.fitting = { ...state.fitting, changes: [...state.fitting.changes, { ...work, on: e.kind === "part.installed", parent: e.subject, from: Date.parse(startedAt), at: e.at, origin: e.origin }] };
+  } else if (e.kind === "hold.answered") {
+    state.fitting = { ...state.fitting, answers: [...state.fitting.answers, { ...e.data, incident: e.subject, at: e.at, origin: e.origin }] };
   } else if (e.kind === "record.ended") {
     // It only says how long the record goes on.
   } else {
@@ -282,8 +301,8 @@ export class Replay {
 
   /** from: when the record begins, if its first event does not say so. */
   constructor(readonly events: ReplayEvent[], from?: number) {
-    // Bodies are built and painted, and tags defined and read, long before the first body is seen in the hall.
-    const first = events.find((e) => !/^(body|tag)\./.test(e.kind)) ?? events[0]!;
+    // Bodies are built and painted, parts come in, and tags defined and read, long before the first body is seen in the hall.
+    const first = events.find((e) => !/^(body|tag|part)\./.test(e.kind)) ?? events[0]!;
     this.from = from ?? (first.kind === "work.recorded" ? Date.parse(first.data.startedAt) : first.at);
     // A whole number of slider steps, so that the slider reaches the last event.
     this.to = this.from + Math.ceil(Math.max(0, (events.at(-1)?.known ?? this.from) - this.from) / STEP) * STEP;

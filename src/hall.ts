@@ -19,6 +19,8 @@ export interface HallIndex {
   bodies: Body[];
   /** Of a skid on the rollers, and of the wheels of each car model on it. */
   lineHeights: { skid: number; body: number; suv: number };
+  /** Of the assembly building: the files of the cars in pieces. */
+  carParts?: Record<"sedan" | "suv", string>;
 }
 
 type Bytes = Uint8Array<ArrayBuffer>;

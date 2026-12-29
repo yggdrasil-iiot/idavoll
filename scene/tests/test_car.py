@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from scene.car import SOURCE, STATES, SUV, SUV_STATES, Model, convert, convert_suv
+from scene.car import SOURCE, PARTS, STATES, SUV, SUV_PARTS, SUV_STATES, Model, convert, convert_parts, convert_suv
 from scene.fetch import fetch
 from scene.kit import KIT, LINE_HEIGHTS, bodies, placements
 
@@ -106,3 +106,16 @@ def test_the_second_car_takes_any_colour(suv):
     assert (pixels.min(axis=1) > 240).mean() > 0.5
     assert (pixels.max(axis=1) < 70).mean() > 0.2
     assert ((pixels.max(axis=1).astype(int) - pixels.min(axis=1)) < 25).mean() > 0.99
+
+
+@pytest.mark.parametrize(("source", "suv"), [(SOURCE, False), (SUV, True)], ids=["sedan", "suv"])
+def test_a_car_in_pieces_has_every_part_that_a_record_can_name(source, suv):
+    pieces = Model(convert_parts(source.read_bytes(), suv, baked=False), walk=False)
+    middle = {}
+    for mesh in pieces.json["meshes"]:
+        points = np.concatenate([pieces.read(p["attributes"]["POSITION"]) for p in mesh["primitives"]])
+        middle[mesh["name"]] = (points.min(axis=0) + points.max(axis=0)) / 2
+    assert set(middle) == {"base", "seat-1", "seat-2", *(SUV_PARTS if suv else PARTS)}
+    for left, right in (("door-lh", "door-rh"), ("window-lift-lh", "window-lift-rh"), ("seat-1", "seat-2"), ("wheel-1", "wheel-2"), ("wheel-3", "wheel-4")):
+        assert middle[left][2] < -0.2 and middle[right][2] > 0.2
+    assert middle["wheel-1"][0] > 1 and middle["wheel-3"][0] < -1

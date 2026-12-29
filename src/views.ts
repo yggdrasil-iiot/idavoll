@@ -15,6 +15,13 @@ export const VIEWS: Record<string, View> = {
   tool2: { from: [-8.4, 2.9, 4.9], to: [-4.7, 2.2, -0.6] },
   lanes: { from: [-20.6, 5.7, 8.6], to: [-26.6, 0.6, -2.2] },
   storage: { from: [-9.4, 4.5, 8.6], to: [-23.5, 0.7, -2.8] },
+  assembly: { from: [-37, 6.4, 13.5], to: [-6, 0.6, -2.4] },
+  "doors-off": { from: [-33.4, 4.6, 8.2], to: [-27.2, 1.4, -1.6] },
+  "door-line": { from: [-4.4, 5.2, -2.2], to: [0.5, 1.2, -7.8] },
+  glass: { from: [-5.6, 3.8, 6.6], to: [0.4, 1.3, -0.6] },
+  marriage: { from: [2.2, 4.9, 7.6], to: [7.2, 1.4, -0.5] },
+  wheels: { from: [8.8, 3.1, 6.4], to: [14.4, 0.9, -0.2] },
+  "doors-on": { from: [22.4, 4.4, 7.6], to: [28.2, 1.3, -1.8] },
 };
 
 /** Views of the whole plant. Storage and assembly are closer here than in the other examples. */
@@ -26,6 +33,9 @@ export const SHOP_VIEWS: Record<string, View> = {
   line: { from: [-11.4, 4.7, 9.4], to: [-2.0, 0.9, -0.4] },
 };
 export const SHOP_STOPS: Record<string, string> = { press: "프레스", weld: "차체", paint: "도장", storage: "보관", line: "조립" };
+
+/** The stops of the longer assembly line, in the order of the work. */
+export const ASSEMBLY_STOPS: Record<string, string> = { assembly: "라인 전체", "doors-off": "문 떼기", "door-line": "문 라인", glass: "앞유리", marriage: "구동계 결합", wheels: "바퀴", "doors-on": "문 달기" };
 
 /** The stops that have a button. */
 export const STOPS: Record<string, string> = { line: "라인 전체", station1: "스테이션 1", boundary: "쓰기 경계", storage: "도장 차체 보관" };

@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 from checker.check_binding import main
-from checker.tests.test_usd_binding import KEYS, PBS, PLANT, registry, write_trust
+from checker.tests.test_usd_binding import ASSEMBLY, KEYS, PBS, PLANT, registry, write_trust
 
 EXAMPLES = Path(__file__).parents[2] / "public" / "examples"
 
@@ -28,6 +28,7 @@ class Case(NamedTuple):
 LINE = ("line2-cell", "line2")
 STORE_KEYS = PBS / "registry/identity/authorized-keys.jsonl"
 PLANT_KEYS = PLANT / "registry/identity/authorized-keys.jsonl"
+ASSEMBLY_KEYS = ASSEMBLY / "registry/identity/authorized-keys.jsonl"
 CASES = {"revised": Case("line2.usda", registry("revised"), KEYS, *LINE, 1),
          "republished": Case("line2.usda", registry("republished"), KEYS, *LINE, 0),
          # The two judged layers of the hall, against the release that added the painted body store.
@@ -36,8 +37,11 @@ CASES = {"revised": Case("line2.usda", registry("revised"), KEYS, *LINE, 1),
          # All five layers against the release that added the shops before the hall.
          "plant-line2-cell": Case("line2.usda", PLANT / "registry", PLANT_KEYS, *LINE, 0),
          "plant-pbs-exit": Case("pbs.usda", PLANT / "registry", PLANT_KEYS, "pbs-exit", "pbs", 0),
-         **{f"plant-{shop}-shop": Case(f"{shop}.usda", PLANT / "registry", PLANT_KEYS, f"{shop}-shop", f"{shop}-line", 0) for shop in ("press", "body", "paint")}}
-FIRST_CHECKED = "2026-12-27T00:00:00Z"
+         **{f"plant-{shop}-shop": Case(f"{shop}.usda", PLANT / "registry", PLANT_KEYS, f"{shop}-shop", f"{shop}-line", 0) for shop in ("press", "body", "paint")},
+         # The nine stations and the door line, against the release that added them.
+         "assembly-line2-cell": Case("assembly.usda", ASSEMBLY / "registry", ASSEMBLY_KEYS, *LINE, 0),
+         "assembly-door-line": Case("doors.usda", ASSEMBLY / "registry", ASSEMBLY_KEYS, "door-line", "door-line", 0)}
+FIRST_CHECKED = "2026-12-29T06:30:00Z"
 
 
 def write_example(name: str, folder: Path) -> Path:

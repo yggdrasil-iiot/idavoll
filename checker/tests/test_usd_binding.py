@@ -63,6 +63,7 @@ def registry(case):
 
 PBS = Path(__file__).parent / "fixtures" / "pbs-exit"
 PLANT = Path(__file__).parent / "fixtures" / "plant"
+ASSEMBLY = Path(__file__).parent / "fixtures" / "assembly"
 PBS_HEAD = ReleaseRef(**json.loads((PBS / "summary.json").read_bytes())["head"])
 STORE = {"pbs": "/Pbs/Exit", **{f"pbs-lane{n}": f"/Pbs/Lane{n}" for n in (1, 2, 3, 4)}, "pbs-lift1": "/Pbs/Lift1"}
 
@@ -91,7 +92,7 @@ def statuses(report):
     return {e["equipmentInstanceId"]: e["status"] for e in report["equipment"]}
 
 
-@pytest.mark.parametrize("folder", [FIXTURES, PBS, PLANT], ids=lambda f: f.name)
+@pytest.mark.parametrize("folder", [FIXTURES, PBS, PLANT, ASSEMBLY], ids=lambda f: f.name)
 def test_fixture_bytes_equal_their_pins(folder):
     lines = (folder / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
     pins = {name.lstrip("*"): sha for sha, name in (line.split(None, 1) for line in lines)}
@@ -282,6 +283,23 @@ def test_a_shop_is_not_judged_after_its_head_expired(shop, tmp_path):
     trust = write_trust(tmp_path / "late", keys=PLANT / "registry/identity/authorized-keys.jsonl")
     report = shop("press-shop", trust=dataclasses.replace(trust, now=trust.now.replace(year=2028)))
     assert report["exitCode"] == 2 and report["equipment"] == []
+
+
+DOOR_LINE = {"door-station1": "/DoorLine/Station1"}
+
+
+@pytest.mark.parametrize(("root", "bound", "code", "expected"), [
+    ("door-line", DOOR_LINE, 0, []),
+    ("door-line", {}, 1, [("equipment-missing", "door-station1")]),
+    ("line2", DOOR_LINE, 1, None),
+], ids=["door line", "station left out", "line in place of the door line"])
+def test_the_door_line_has_a_table_of_its_own(tmp_path, root, bound, code, expected):
+    head = ReleaseRef(**json.loads((ASSEMBLY / "summary.json").read_bytes())["head"])
+    trust = write_trust(tmp_path / "trust", keys=ASSEMBLY / "registry/identity/authorized-keys.jsonl")
+    prims = tuple((p, e) for e, p in bound.items())
+    trust = dataclasses.replace(trust, now=datetime.fromisoformat("2026-12-29T06:30:00Z"))  # its head was signed that day
+    report = usd_binding.judge(scene(prims, scene_id="door-line", authored_against=head), ASSEMBLY / "registry", Expected("line2", "door-line", root), trust)
+    assert report["exitCode"] == code and (expected is None or codes(report) == expected)
 
 
 def _republish(root, change):

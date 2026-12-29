@@ -1,7 +1,8 @@
 """
-The buildings before the assembly hall: press shop, body shop and paint shop. All of it is invented.
+The buildings beside the assembly hall: press shop, body shop, paint shop, and the longer assembly line with its door line.
+All of it is invented.
 
-Each is a scene of its own, with its own judged layer in public/examples and its own GLB, so the viewer draws only the
+Each is a scene of its own, with its own judged layers in public/examples and its own GLB, so the viewer draws only the
 building it shows. The shell and most things in them are those of the hall (kit.py).
 """
 from __future__ import annotations
@@ -9,9 +10,10 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 
+from .assembly import ASSEMBLY_PARTS, DOOR_LINE, STOPS
 from .equipment import Look
 from .kit import KIT, SKID_HEIGHT, column, marks, purlin, truss, wall
-from .scenery import SHOP_SCENERY
+from .scenery import LINE_FLOOR, SHOP_SCENERY, slat_floor
 from .shapes import lettering, plate, union
 from .shops import SHOP_PARTS, crane, crane_rail
 
@@ -22,8 +24,8 @@ Placement = tuple[str, str, tuple[float, float, float], float]  # part, parent p
 
 @dataclass(frozen=True)
 class Building:
-    id: str  # also the scene id of its approved prim table
-    layer: str  # its judged layer in public/examples
+    id: str
+    layers: dict[str, str]  # its judged layers in public/examples, by the scene id of their approved prim tables
     half: float  # half its length along x
     depth: float
     eaves: float
@@ -57,7 +59,7 @@ class Building:
 
     def kit(self) -> dict[str, Look]:
         """The parts that are written for this building. The rest come from the kit of the hall."""
-        return self.shell() | self.own | {part: looks[part] for part, *_ in self.inside for looks in (SHOP_PARTS, SHOP_SCENERY) if part in looks}
+        return self.shell() | self.own | {part: looks[part] for part, *_ in self.inside for looks in (SHOP_PARTS, SHOP_SCENERY, ASSEMBLY_PARTS) if part in looks}
 
     def placements(self) -> Iterator[Placement]:
         back, bays, left, right = -self.depth / 2, round(2 * self.half / BAY), self.middle - self.half, self.middle + self.half
@@ -231,11 +233,85 @@ def _paint_shop() -> Iterator[Placement]:
             yield "Bollard", ROOM, (x, 0, z), 0
 
 
+def _assembly() -> Iterator[Placement]:
+    """Nine stations in a row, and behind them the line on which the doors are built. The left doors are on its side."""
+    line = "/World/Line2"
+    for name, part in (("TrimDoorsOff", "DoorWork"), ("Station1", "Station"), ("Station2", "Station"), ("Station3", "Station"), ("GlassCell", "GlassCell"), ("Marriage", "Marriage"),
+                       ("WheelStation", "WheelStation"), ("FluidFill", "FluidFill"), ("DoorsOn", "DoorWork")):
+        yield part, f"{line}/{name}", (0, 0, 0), 0
+    for n in (1, 2):
+        yield "Nutrunner", f"{line}/Tools/Nutrunner{n}", (0, 0, 0), 0
+    yield "DoorStation", "/DoorLine/Station1", (0, 0, 0), 0
+    yield "LineFloor", ROOM, (0, 0, 0), 0
+    yield "DoorTrack", ROOM, (0, 0, DOOR_LINE), 0
+    for x in (-37.375, -34.125, 34.125, 37.375):
+        yield "RollerBed", ROOM, (x, 0, 0), 0
+    # The robots that set the glass are behind guards, open where the line goes through.
+    glass = STOPS["GlassCell"]
+    yield from _fences(ROOM, glass - 3.0, glass + 1.5, 4.9)
+    yield "FenceGate", ROOM, (glass + 2.25, 0, 4.9), 0
+    yield from _fences(ROOM, glass - 3.0, glass + 3.0, -4.9)
+    for x in (-3.25, 3.25):
+        yield from _side(ROOM, -4.9, -1.9, glass + x)
+        yield from _side(ROOM, 1.9, 4.9, glass + x)
+        for z in (-1.86, 2.1):
+            yield "LightCurtain", ROOM, (glass + x, 0, z), 90
+    yield "GlassRack", ROOM, (glass - 1.0, 0, 6.4), 0
+    yield "GlassRack", ROOM, (glass + 1.2, 0, 6.4), 0
+    # What is fitted, beside the station that fits it.
+    tools, cockpit, seats = STOPS["Station1"], STOPS["Station2"], STOPS["Station3"]
+    for x in (tools, cockpit, seats):
+        yield "Step", ROOM, (x - 2.55, 0, 2.38), 0
+        yield "ToolCart", ROOM, (x + 0.75, 0, -3.5), 0
+        yield "Cabinet", ROOM, (x + 1.75, 0, -3.75), 0
+    yield "FlowRack", ROOM, (tools - 1.35, 0, 3.75), 180
+    yield "FlowRack", ROOM, (tools - 1.3, 0, -3.45), 0
+    yield "CockpitArm", ROOM, (cockpit - 0.5, 0, 3.1), 180
+    for i in range(3):
+        yield "CockpitRack", ROOM, (cockpit - 1.7 + 1.5 * i, 0, 5.4), 0
+    yield "SeatConveyor", ROOM, (seats - 0.4, 0, 4.4), 0
+    yield "SeatConveyor", ROOM, (seats - 0.4, 0, 5.4), 0
+    marriage, wheels, doors = STOPS["Marriage"], STOPS["WheelStation"], STOPS["DoorsOn"]
+    for i in range(3):
+        yield "PackRack", ROOM, (marriage - 1.4 + 1.5 * i, 0, 6.6), 0
+    for z in (5.9, -5.0):
+        yield "WheelRack", ROOM, (wheels - 0.4, 0, z), 0 if z < 0 else 180
+    yield "FlowRack", ROOM, (-3.2, 0, DOOR_LINE - 2.4), 0
+    yield "FlowRack", ROOM, (3.6, 0, DOOR_LINE - 2.4), 0
+    yield "Workbench", ROOM, (6.4, 0, DOOR_LINE - 2.3), 0
+    # Empty carriers and skids wait where the line ends.
+    for i in range(3):
+        yield "DoorCarrier", ROOM, (34.0 + 1.75 * i, 0, DOOR_LINE), 0
+    for i in range(3):
+        yield "Skid", ROOM, (37.0, round(SKID_HEIGHT + 0.29 * i, 4), 0), 0
+    for i in range(10):
+        yield "CableTray", ROOM, (-29.25 + 6.5 * i, 5.6, -3.2), 0
+    for x, z in ((-12.0, 10.6), (22.0, 10.6)):
+        yield "Tugger", ROOM, (x + 0.4, 0, z), 0
+        for i in range(3):
+            yield "Dolly", ROOM, (x - 1.4 - 1.65 * i, 0, z), 0
+    for x in (-33.0, 33.0):
+        for z in (-4.4, 4.4):
+            yield "Bollard", ROOM, (x, 0, z), 0
+    for i in range(6):
+        yield ("PalletTotes" if i % 2 else "PalletCartons"), ROOM, (17.0 + 1.6 * i, 0, 7.6), 0
+    for part, x, y, z, yaw in (
+            ("PersonWorking", tools + 0.55, LINE_FLOOR, 1.62, 180), ("PersonReaching", cockpit + 1.35, LINE_FLOOR, -1.5, 0), ("PersonWorking", seats + 0.2, LINE_FLOOR, 1.62, 180),
+            ("PersonWorking", marriage + 2.2, 0, 3.75, 180), ("PersonStanding", wheels - 2.0, 0, 4.0, 200), ("PersonWorking", STOPS["FluidFill"] - 1.1, 0, 3.75, 180),
+            ("PersonReaching", STOPS["TrimDoorsOff"] + 0.9, LINE_FLOOR, 1.66, 180), ("PersonReaching", doors + 0.9, LINE_FLOOR, 1.66, 180), ("PersonWorking", 1.95, 0, DOOR_LINE + 1.35, 180),
+            ("PersonStanding", -5.4, 0, -5.4, 150), ("PersonWorking", 6.4, 0, DOOR_LINE - 1.6, 180)):
+        yield part, ROOM, (x, y, z), yaw
+
+
+ASSEMBLY = "assembly"
 BUILDINGS = [
-    Building("press-shop", "press.usda", 18, 26, 14.0, "PRESS", (-9.1, 9.1, 10.8), 7.4, ("/PressShop/Press1/Frame", "/PressShop/Guard/Fence"), tuple(_press_shop()),
+    Building("press-shop", {"press-shop": "press.usda"}, 18, 26, 14.0, "PRESS", (-9.1, 9.1, 10.8), 7.4, ("/PressShop/Press1/Frame", "/PressShop/Guard/Fence"), tuple(_press_shop()),
              {"Crane": crane(23.8), "CraneRail": crane_rail(35.6)}),
-    Building("body-shop", "body.usda", 18, 20, 7.4, "BODY", (-16.4, 16.4, 9.2), 6.6, ("/BodyShop/Cell/Fixture", *(f"/BodyShop/Robot{n}/Arm" for n in (1, 2, 3, 4))), tuple(_body_shop())),
-    Building("paint-shop", "paint.usda", 24, 20, 7.4, "PAINT", (-17.0, 29.0, 6.0), 6.2, ("/PaintShop/Booth/Tunnel", "/PaintShop/Oven/Tunnel"), tuple(_paint_shop()), middle=6),
+    Building("body-shop", {"body-shop": "body.usda"}, 18, 20, 7.4, "BODY", (-16.4, 16.4, 9.2), 6.6, ("/BodyShop/Cell/Fixture", *(f"/BodyShop/Robot{n}/Arm" for n in (1, 2, 3, 4))), tuple(_body_shop())),
+    Building("paint-shop", {"paint-shop": "paint.usda"}, 24, 20, 7.4, "PAINT", (-17.0, 29.0, 6.0), 6.2, ("/PaintShop/Booth/Tunnel", "/PaintShop/Oven/Tunnel"), tuple(_paint_shop()), middle=6),
+    Building(ASSEMBLY, {"line2-cell": "assembly.usda", "door-line": "doors.usda"}, 39, 26, 7.4, "ASSEMBLY", (-32.5, 32.5, 9.0), 10.6,
+             (*(f"/World/Line2/{name}/Frame" for name in STOPS), *(f"/World/Line2/Tools/Nutrunner{n}/Head" for n in (1, 2)), "/DoorLine/Station1/Frame"), tuple(_assembly()),
+             {"LineFloor": slat_floor(65.0)}),
 ]
 
 

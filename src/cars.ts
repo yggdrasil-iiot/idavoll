@@ -1,6 +1,6 @@
 // Draws car bodies. One instanced mesh per state and material draws every body in that state.
 
-import { Color, Group, InstancedMesh, type Material, Matrix4, type Mesh, type MeshStandardMaterial, type Object3D, type Vector3Tuple } from "three";
+import { Box3, Color, Group, InstancedMesh, type Material, Matrix4, type Mesh, type MeshStandardMaterial, type Object3D, Vector3, type Vector3Tuple } from "three";
 import type { Body } from "./hall";
 
 const meshesIn = (root: Object3D): Mesh[] => {
@@ -35,9 +35,11 @@ const COLOURS: Record<string, Vector3Tuple> = { white: [0.8, 0.81, 0.8], red: [0
 
 /** state: how far the body is assembled. label: height of its name. side: how far the name stands before the middle of the car. colour: the recorded one; without it a unit gets one of its own. */
 export interface CarPlace { unit: string; x: number; z: number; lift?: number; label?: number; side?: number; model?: string; state?: "welded" | "painted" | "doors-off"; colour?: string }
+/** What the stage moves. version changes when a model was added. */
+export interface Moving { version: number; place: (cars: CarPlace[]) => void }
 
 /** Bodies that move on their skids. A car whose model is not loaded yet is an empty skid. */
-export class Fleet {
+export class Fleet implements Moving {
   readonly group = new Group();
   /** Changes when a model was added. */
   version = 0;
@@ -85,6 +87,82 @@ export class Fleet {
       here.forEach(({ unit, x, z, lift = 0, colour }, i) => {
         mesh.setMatrixAt(i, new Matrix4().makeTranslation(x, height + lift, z));
         if (isPaint(mesh)) mesh.setColorAt(i, new Color(...(COLOURS[colour ?? ""] ?? PAINTS[this.units.indexOf(unit) % PAINTS.length]!)));
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.computeBoundingSphere();
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    }
+  }
+}
+
+/** A piece that is off its car, with the middle of it at this place. turn: about the vertical, in radians. */
+export interface Loose { unit: string; pieces: string[]; at: Vector3Tuple; turn: number; carried: boolean }
+
+/** Cars in the pieces that a record of assembly names. Each car shows the pieces that are on it. A door that is off keeps the colour of its car. */
+export class Pieces implements Moving {
+  readonly group = new Group();
+  version = 0;
+  /** The pieces on each car, and the ones that are off. Set before place(). */
+  worn = new Map<string, string[]>();
+  loose: Loose[] = [];
+  private parts: { mesh: InstancedMesh; matrices: (cars: CarPlace[]) => [string, Matrix4][] }[] = [];
+  private middles = new Map<string, Vector3>();
+  private heights = new Map<string, number>();
+
+  /** models: the car model of each unit. */
+  constructor(skid: Object3D, skidHeight: number, carrier: Object3D, private models: Map<string, string>) {
+    this.group.name = "Fleet";
+    this.draw(skid, models.size, true, (cars) => cars.map((c) => [c.unit, new Matrix4().makeTranslation(c.x, skidHeight, c.z)]));
+    this.draw(carrier, 2 * models.size, true, () => this.loose.filter((l) => l.carried).map((l) => [l.unit, new Matrix4().makeTranslation(l.at[0], 0, l.at[2])]));
+  }
+
+  add(model: string, car: Object3D, height: number): void {
+    this.heights.set(model, height);
+    const units = [...this.models].filter(([, m]) => m === model).length;
+    for (const piece of car.children) {
+      const name = piece.userData.state as string;
+      const middle = new Box3().setFromObject(piece).getCenter(new Vector3());
+      this.middles.set(`${model} ${name}`, middle);
+      const mine = (unit: string) => this.models.get(unit) === model;
+      this.draw(piece, units, false, (cars) => [
+        ...cars.filter((c) => mine(c.unit) && this.worn.get(c.unit)?.includes(name)).map((c): [string, Matrix4] => [c.unit, new Matrix4().makeTranslation(c.x, height, c.z)]),
+        ...this.loose.filter((l) => mine(l.unit) && l.pieces.includes(name)).map((l): [string, Matrix4] => {
+          // Every piece turns with the first one, so the glass stays in its door.
+          const { x, y, z } = this.middles.get(`${model} ${l.pieces[0]}`)!;
+          return [l.unit, new Matrix4().makeTranslation(...l.at).multiply(new Matrix4().makeRotationY(l.turn)).multiply(new Matrix4().makeTranslation(-x, -y, -z))];
+        }),
+      ]);
+    }
+    this.version++;
+  }
+
+  /** Where the middle of a piece is on a car that stands at x. Null while the model is not there. */
+  middleOf(unit: string, piece: string, x: number, z: number): Vector3Tuple | null {
+    const model = this.models.get(unit) ?? "";
+    const middle = this.middles.get(`${model} ${piece}`);
+    return middle ? [middle.x + x, middle.y + this.heights.get(model)!, middle.z + z] : null;
+  }
+
+  private draw(root: Object3D, room: number, casts: boolean, matrices: (cars: CarPlace[]) => [string, Matrix4][]): void {
+    for (const { geometry, material } of meshesIn(root)) {
+      const mesh = new InstancedMesh(geometry, material, room);
+      mesh.visible = false;
+      mesh.receiveShadow = true;
+      mesh.castShadow = casts || isPaint(mesh);
+      this.group.add(mesh);
+      this.parts.push({ mesh, matrices });
+    }
+  }
+
+  place(cars: CarPlace[]): void {
+    const units = [...this.models.keys()];
+    for (const { mesh, matrices } of this.parts) {
+      const here = matrices(cars);
+      mesh.count = here.length;
+      mesh.visible = here.length > 0;
+      here.forEach(([unit, matrix], i) => {
+        mesh.setMatrixAt(i, matrix);
+        if (isPaint(mesh)) mesh.setColorAt(i, new Color(...PAINTS[units.indexOf(unit) % PAINTS.length]!));
       });
       mesh.instanceMatrix.needsUpdate = true;
       mesh.computeBoundingSphere();
