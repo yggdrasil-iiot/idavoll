@@ -1,7 +1,7 @@
 {
   "kind": "idavoll-scene",
   "formatVersion": 2,
-  "glbSha256": "93b3359f2825ee22d901c06b212f6a1ac07537fa3439763a2e0425d995924961",
+  "glbSha256": "2934c49662a967306de820e40f52e2d3d3f4f00eae536746a5a6aa92c3297795",
   "bindings": [
     {
       "sceneId": "line2-cell",

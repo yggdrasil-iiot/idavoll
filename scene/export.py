@@ -159,6 +159,16 @@ class Part:
         """Takes the soft light on every point. Without it a part is written evenly lit."""
         self.light = dict(zip([(key, i) for key in sorted(self.pieces) for i in range(len(self.pieces[key]))], light, strict=True))
 
+    def take(self, other: Part, matrix: np.ndarray) -> None:
+        """Adds a copy of another part, with the light it already has."""
+        turn = np.linalg.inv(matrix[:3, :3]).T
+        for key, pieces in other.pieces.items():
+            for i, (points, normals, indices) in enumerate(pieces):
+                normals = normals @ turn
+                if (key, i) in other.light:
+                    self.light[key, len(self.pieces[key])] = other.light[key, i]
+                self.pieces[key].append((points @ matrix[:3, :3] + matrix[3, :3], normals / np.linalg.norm(normals, axis=1, keepdims=True), indices))
+
     def write(self, glb: Glb, name: str, machine: bool = False, floor: np.ndarray | None = None) -> int:
         """Puts plain materials that shine alike into one draw call and keeps their colours, times the light, per vertex.
         machine: writes the light by itself as alpha too, because the viewer may give a judged machine one colour.
@@ -200,6 +210,8 @@ def _placement(matrix: Gf.Matrix4d) -> tuple[list, list, list]:
 
 FLOOR_TEXEL = 0.1
 UNBAKED = {"Floor", "BackWall", "EndWall", "Roof", "Purlin"}  # the floor has a picture instead; the others are too large and plain
+COPIED = 5000  # scenery whose copies add no more points than this goes into one mesh: each asset by itself costs draw calls
+MOVED = {"Skid"}  # the viewer takes this one by its name
 REACH = 2.5  # how far above the floor something still darkens it
 
 
@@ -233,6 +245,7 @@ def compose(stage: Usd.Stage, equipment: set[str], baked: bool = True) -> bytes:
     # By asset, then by the bound prim that holds the instance, or None for scenery.
     instances: dict[str, dict[str | None, list]] = defaultdict(lambda: defaultdict(list))
     standing: list[tuple[Part, np.ndarray]] = []
+    loose: dict[str, list[np.ndarray]] = defaultdict(list)
 
     def owner_of(prim: Usd.Prim) -> Usd.Prim | None:
         while prim and not prim.IsPseudoRoot():
@@ -260,6 +273,8 @@ def compose(stage: Usd.Stage, equipment: set[str], baked: bool = True) -> bytes:
             instances[name][str(owner.GetPath()) if owner else None].append(_placement(world))
             if name != "Floor":
                 standing.append((prototypes[name], np.array(cache.GetLocalToWorldTransform(prim))))
+                if not owner:
+                    loose[name].append(standing[-1][1])
         elif prim.IsA(UsdGeom.Gprim) and _drawn(prim):
             owner = owner_of(prim)
             world = cache.GetLocalToWorldTransform(prim)
@@ -296,9 +311,17 @@ def compose(stage: Usd.Stage, equipment: set[str], baked: bool = True) -> bytes:
         if shape not in meshes:
             meshes[shape] = part.write(glb, path, machine=True)
         glb.node(f"{name}Body", meshes[shape], parent=groups[path])
+    for name, matrices in sorted(loose.items()):
+        points = sum(len(p) for p, *_ in prototypes[name].colored())
+        if (len(matrices) - 1) * points <= COPIED and name not in UNBAKED | MOVED:
+            for matrix in matrices:
+                scenery.take(prototypes[name], matrix)
+            del instances[name][None]
     if scenery.pieces:
         glb.node("Scenery", scenery.write(glb, "Scenery"))
     for name in sorted(prototypes):
+        if not instances[name]:
+            continue
         mesh = prototypes[name].write(glb, name, floor=floor if name == "Floor" else None)
         for owner, placed in instances[name].items():
             t, r, s = zip(*placed, strict=True)
@@ -334,7 +357,7 @@ def index_bytes(index: dict) -> bytes:
 
 def export_shop(name: str, baked: bool = True) -> tuple[bytes, dict]:
     glb, index = export(SHOPS / name / "root.usda", {name: SHOP_LAYERS[name]}, baked)
-    return glb, index | {"bodies": list(next(b for b in BUILDINGS if b.id == name).bodies)}
+    return glb, index
 
 
 def main() -> None:

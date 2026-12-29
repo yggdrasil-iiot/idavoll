@@ -534,7 +534,6 @@ async function openPlant(incident: string | null = null): Promise<void> {
       const index = await checkHall(text.decode(listed), { [id]: layer }, glb);
       const root = await openHall(glb);
       nameEquipment(root, index);
-      root.add(placeBodies(model, index.bodies));
       return { judged: [{ scene: layer, report: judged }], root, find: findExported };
     };
     const loadHall = async (): Promise<Loaded> => {
