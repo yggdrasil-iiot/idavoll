@@ -4,7 +4,13 @@ import type { Happening, Result, Tone } from "./panel";
 import { type Command, type State, lastPart, shortName } from "./replay";
 
 const SIGNER: Record<string, string> = { "line-controller": "라인 제어기", operator: "사람 승인자", sindri: "Sindri" };
-const REASON: Record<string, string> = { "command.workorder.required": "작업지시 없음", "command.workorder.mismatch": "작업지시와 다른 프로그램" };
+/** What Heimdall may answer to a command that selects a program. */
+const REASON: Record<string, string> = {
+  "command.workorder.required": "작업지시 없음", "command.workorder.mismatch": "작업지시와 다른 프로그램", "command.workorder.visit": "다른 차의 작업지시",
+  "command.workorder.issuer": "허가 발급처 불일치", "command.window": "유효 시간 밖의 명령", "command.replay": "이미 쓴 명령", "command.unsigned": "서명 없는 명령",
+  "command.signature": "서명이 틀린 명령", "command.sig.invalid": "서명이 틀린 명령", "command.principal.unknown": "등록되지 않은 서명자", "command.policy.denied": "정책에 어긋난 명령",
+  "command.opa.denied": "정책에 어긋난 명령", "command.link.endpoint": "승인된 것과 다른 설비", "command.ledger.untrusted": "믿을 수 없는 명령 원장",
+};
 const OUTCOME: Record<string, string> = { denied: "막힘", reserved: "통과, 실행 중", applied: "적용됨" };
 
 /** Time a command takes on the screen from the controller to the boundary, and from there to the tool. */

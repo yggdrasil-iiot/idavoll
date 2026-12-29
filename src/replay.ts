@@ -291,6 +291,9 @@ class Track {
   }
 }
 
+/** What comes later than this after it happened, such as all that was before the viewer opened, is no news. */
+const LAG = 10_000;
+
 /** The replay at a moment. A record that is still being written grows: its events are added as they come, and its end moves on. */
 export class Replay {
   readonly from: number;
@@ -298,6 +301,7 @@ export class Replay {
   readonly all = emptyState();
   private arrived: Track;
   private happened: Track;
+  private late = new Map<number, number>();
 
   /** from: when the record begins, if its first event does not say so. */
   constructor(readonly events: ReplayEvent[], from?: number) {
@@ -311,12 +315,19 @@ export class Replay {
     this.happened = new Track([...events].sort((a, b) => a.at - b.at), "at");
   }
 
-  add(e: ReplayEvent): void {
+  /** now: the time at which it came to the viewer, if it only happened. */
+  add(e: ReplayEvent, now = e.at): void {
     if (e.known < (this.events.at(-1)?.known ?? 0)) throw new Error("재생 기록의 순서가 맞지 않습니다.");
     apply(this.all, e);
     this.events.push(e);
+    if (now > e.at && now - e.at <= LAG) this.late.set(e.at, now);
     this.happened = new Track([...this.events].sort((a, b) => a.at - b.at), "at");
     this.extend(e.known);
+  }
+
+  /** When what happened at that time came to the viewer. In a record that is not written any more that is the same time. */
+  cameAt(at: number): number {
+    return this.late.get(at) ?? at;
   }
 
   extend(to: number): void {
