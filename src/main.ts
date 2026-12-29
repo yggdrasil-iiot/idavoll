@@ -22,6 +22,7 @@ import { type Moment, Player, type PlayerOptions } from "./player";
 import { type Origins, Replay, type State, lastPart, parseEvents, readEvent, readEvents, shortName } from "./replay";
 import { type Placed, findPrim, openScene, paint } from "./scene";
 import { GROUPS, SCENES, SCENE_IDS, type SceneId, addressOf, sceneIn } from "./scenes";
+import { ServiceMap } from "./services";
 import { Stage } from "./stage";
 import { type Phase, eventsOf, phaseOf, storyRows } from "./story";
 import { changesAlone, drawTags, eventAt, tagResult } from "./tags";
@@ -205,13 +206,14 @@ function present({ root, painted, rows }: Prepared, view?: ViewPoint): void {
 /** Which parts of the page an example uses. */
 /** tour: the stops are the processes of the whole plant. */
 type Section = "replay" | "flow" | "stops" | "hold" | "assembly" | "incidents" | "story" | "joints" | "signal" | "store" | "plant" | "tags" | "traffic" | "drift" | "definition";
-function sections(used: Partial<Record<Section | "tour" | "release", boolean>>): void {
+function sections(used: Partial<Record<Section | "tour" | "release" | "map", boolean>>): void {
   for (const id of ["replay", "flow", "stops", "hold", "assembly", "incidents", "story", "joints", "signal", "store", "plant", "tags", "traffic", "drift", "definition"] as const) el(id).hidden = !used[id];
   el("board").hidden = !used.hold;
-  el("stage").hidden = el("binding").hidden = Boolean(used.hold);
+  el("map").hidden = el("way").hidden = !used.map;
+  el("stage").hidden = el("binding").hidden = Boolean(used.hold || used.map);
   inspect(null);
   shownMoment = null;
-  el("result").hidden = !Object.keys(used).some((id) => id !== "replay" && id !== "flow" && id !== "stops" && Boolean(used[id as Section]));
+  el("result").hidden = !Object.keys(used).some((id) => id !== "replay" && id !== "flow" && id !== "stops" && id !== "map" && Boolean(used[id as Section]));
   drawStops(used.tour ? SHOP_STOPS : used.assembly ? ASSEMBLY_STOPS : STOPS);
   el("stops").toggleAttribute("data-flow", Boolean(used.tour));
 }
@@ -844,6 +846,23 @@ function showScene(id: SceneId, withGuide = false): void {
   void open(() => hallOf(example, record ? recordOf(record.manifest).then((replay) => ({ replay, options: record.player(replay) })) : Promise.resolve(null)), true);
 }
 
+/** How the services are connected. It is no scene: nothing is replayed, and the 3D view stays away. */
+function openMap(): void {
+  latest++;
+  tour = null;
+  player?.close();
+  leaveGuide();
+  shown = [];
+  stage.show(null, []);
+  drawMenu("map");
+  drawOrigins(null, "연동 구성");
+  document.title = "서비스 연동도 · Idavoll";
+  el("scene").hidden = true;
+  document.querySelector("aside")!.scrollTop = 0;
+  sections({ map: true });
+  new ServiceMap(el("map"), el("way"), "서비스는 코드를 공유하지 않고 발행한 파일과 메시지로만 이어집니다. 선을 누르면 오가는 데이터와 받는 쪽의 검사, 연결을 확인한 게이트가 나옵니다. 상자를 누르면 그 서비스에 이어진 선만 남습니다.", (id) => linkTo(id, SCENES[id].title));
+}
+
 /** The line that runs on this computer now. The published page has no server that could tell of one. */
 function openLive(): void {
   leaveGuide();
@@ -916,7 +935,8 @@ const linkTo = (id: SceneId, text: string): HTMLAnchorElement => {
 };
 
 /** The menu, where the reader is in it, and the scenes before and after. id: null for a file of the reader's own. */
-function drawMenu(id: SceneId | null): void {
+function drawMenu(here: SceneId | "map" | null): void {
+  const id = here === "map" ? null : here;
   openMenu(false);
   el("scenes").textContent = `☰ 장면 ${SCENE_IDS.length}개`;
   el("groups").replaceChildren(...Object.entries(GROUPS).flatMap(([group, name]) => {
@@ -930,17 +950,32 @@ function drawMenu(id: SceneId | null): void {
     }));
     return [node("h2", name), list];
   }));
+  const services = node("a", "서비스 연동도") as HTMLAnchorElement;
+  services.href = "?map";
+  if (here === "map") services.setAttribute("aria-current", "page");
+  services.addEventListener("click", (e) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    history.pushState(null, "", "?map");
+    address = location.search;
+    unlink();
+    openMap();
+  });
+  const first = node("ul");
+  first.append(node("li"));
+  first.firstElementChild!.append(services);
+  el("groups").prepend(node("h2", "전체 구성"), first);
   // Only the development server passes on what a line on this computer tells, and the published page is built without it.
   if (import.meta.env.DEV) {
-    const here = node("a", "실시간으로 보기") as HTMLAnchorElement;
-    here.href = "?live#view=boundary";
-    if (link) here.setAttribute("aria-current", "page");
+    const running = node("a", "실시간으로 보기") as HTMLAnchorElement;
+    running.href = "?live#view=boundary";
+    if (link) running.setAttribute("aria-current", "page");
     const [list, item] = [node("ul"), node("li")];
-    item.append(here);
+    item.append(running);
     list.append(item);
     el("groups").append(node("h2", "이 컴퓨터"), list);
   }
-  el("where").replaceChildren(...(id ? [node("span", `${GROUPS[SCENES[id].group]} / `), node("b", SCENES[id].title)] : [node("b", "직접 연 파일")]));
+  el("where").replaceChildren(...(id ? [node("span", `${GROUPS[SCENES[id].group]} / `), node("b", SCENES[id].title)] : [node("b", here ? "서비스 연동도" : "직접 연 파일")]));
   if (!id) return el("pager").replaceChildren();
   const at = SCENE_IDS.indexOf(id);
   const step = (by: number, sign: string, label: string) => {
@@ -1012,6 +1047,7 @@ function drawScene(id: SceneId): void {
 function openAddress(): void {
   unlink();
   if (import.meta.env.DEV && new URLSearchParams(location.search).has("live")) return openLive();
+  if (new URLSearchParams(location.search).has("map")) return openMap();
   const id = sceneIn(location.search);
   if (!id) {
     latest++;
