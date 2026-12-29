@@ -8,6 +8,8 @@ import { type Report, headline, parseReport, sha256, together, viewOf } from "..
 import { STORY, answerAt, assemblyResult, between, doingAt, doorRows, doorsAt, partsAt, piecesOf, recordOf, standingOf as standingIn, tripsOf, workAt as workAtStop } from "../src/assembly";
 import { Fleet, Pieces, placeBodies } from "../src/cars";
 import { type Label, fitting } from "../src/labels";
+import ways from "../src/services.json";
+import { READERS, SERVICES, type ServiceId, WAYS, WAY_IDS, gateLink, litBy, waysOf } from "../src/services";
 import { type Flow, STAY as LIT, flowAt } from "../src/flow";
 import { LEAD, STAY, stopsIn } from "../src/guide";
 import { LEG, commandHappenings, commandResult, flightAt, wholeRecord } from "../src/commands";
@@ -1574,5 +1576,58 @@ describe("the way of the data under the scene", () => {
   it("goes dark when nothing comes any more", () => {
     const f = flowAt(replay.at(at("08:23:22.968") + LIT + 1, "observed").state, "nutrunner1", at("08:23:22.968") + LIT + 1);
     expect(lit(f)).toEqual([]);
+  });
+});
+
+describe("how the services are connected", () => {
+  const boxes = Object.entries(SERVICES) as [ServiceId, (typeof SERVICES)[ServiceId]][];
+  /** The corners of a path that has only M, H and V. */
+  const corners = (d: string) => {
+    let [x, y] = [0, 0];
+    return [...d.matchAll(/([MHV])([\d.]+)(?: ([\d.]+))?/g)].map(([, op, a, b]) => {
+      if (op === "V") y = Number(a);
+      else [x, y] = [Number(a), op === "M" ? Number(b) : y];
+      return [x, y] as const;
+    });
+  };
+  const at = ([x, y]: readonly [number, number]) => boxes.filter(([, { box: [bx, by, w] }]) => x >= bx - 2 && x <= bx + w + 2 && y >= by - 2 && y <= by + 48).map(([id]) => id);
+
+  it("tells for each way what goes over it and what is checked", () => {
+    expect(Object.keys(ways)).toEqual(WAY_IDS);
+    for (const id of WAY_IDS) {
+      expect(ways[id].carries && ways[id].checked, id).toBeTruthy();
+      expect(WAYS[id].gates.length, id).toBeGreaterThan(0);
+      for (const gate of WAYS[id].gates) expect(decodeURI(new URL(gateLink(gate)).hash), gate).toMatch(Number(gate.slice(1)) <= 10 ? /^#e12-/ : new RegExp(`^#${gate.toLowerCase()}-`));
+      if (WAYS[id].scene) expect(isScene(WAYS[id].scene!), id).toBe(true);
+    }
+  });
+
+  it("draws every way from one of its services to another", () => {
+    for (const id of WAY_IDS) for (const d of WAYS[id].paths) {
+      const points = corners(d);
+      const [from, to] = [at(points[0]!), at(points.at(-1)!)];
+      for (const end of [from, to]) expect(end.filter((s) => WAYS[id].joins.includes(s)), `${id} ${d}`).toHaveLength(1);
+      expect(from).not.toEqual(to);
+    }
+  });
+
+  it("keeps the boxes apart, and the ways out of the boxes of others", () => {
+    for (const [a, { box: [x, y, w] }] of boxes) for (const [b, { box: [x2, y2, w2] }] of boxes) if (a < b) expect(x + w <= x2 || x2 + w2 <= x || y + 46 <= y2 || y2 + 46 <= y, `${a} ${b}`).toBe(true);
+    for (const id of WAY_IDS) for (const d of WAYS[id].paths) {
+      const points = corners(d);
+      for (let i = 1; i < points.length; i++) {
+        const [[x1, y1], [x2, y2]] = [points[i - 1]!, points[i]!];
+        for (let t = 0; t <= 1; t += 0.01) for (const s of at([x1 + (x2 - x1) * t, y1 + (y2 - y1) * t])) expect(WAYS[id].joins, `${id} over ${s}`).toContain(s);
+      }
+    }
+  });
+
+  it("leaves the ways of one service when it is chosen", () => {
+    expect(litBy(null)).toEqual(WAY_IDS);
+    expect(litBy({ way: "confirm" })).toEqual(["confirm"]);
+    expect(waysOf("huginn")).toEqual(["policy", "capture", "finding"]);
+    expect(waysOf("forseti")).toEqual(["release", "judge", "occupancy", "verdict"]);
+    expect(READERS.map((id) => SERVICES[id].name).sort()).toEqual(SERVICES.release.role.split(" · ").sort());
+    for (const [id] of boxes) expect(waysOf(id).length, id).toBeGreaterThan(0);
   });
 });

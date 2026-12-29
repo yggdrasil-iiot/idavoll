@@ -121,6 +121,42 @@ dialog button { font: inherit; padding: 6px 16px; border: 1px solid var(--ink); 
 #tags [data-mark="unrecorded"] .state { color: var(--affected); }
 #tags [data-mark="undecided"] .state { color: var(--unknown); }
 .strip { display: block; width: 100%; }
+#map { grid-area: stage / 1 / replay / 1; min-height: 0; overflow-y: auto; padding: 16px 20px; background: var(--ground); }
+#map .head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+#map h2, #way h2 { margin: 0; font-size: 16px; }
+.key { display: flex; gap: 20px; margin: 0; font-size: 12px; color: var(--quiet); }
+.key span::before { content: ""; display: inline-block; width: 24px; margin-right: 6px; vertical-align: middle; border-top: 2px solid var(--match); }
+.key .files::before { border-top: 2px dashed var(--none); }
+.key .own::before { width: 14px; height: 10px; border: 1px solid var(--quiet); }
+#map svg { display: block; width: 100%; max-height: calc(100dvh - 130px); min-width: 760px; margin-top: 10px; }
+#map text { font-size: 11px; fill: var(--quiet); }
+#map .name { font-size: 13px; font-weight: 600; fill: var(--ink); }
+#map .lane { font-size: 12px; }
+#map path { fill: none; }
+#map marker path { fill: context-stroke; }
+#map .line { stroke: var(--match); stroke-width: 1.6; }
+#map .files .line { stroke: var(--none); stroke-width: 1.3; stroke-dasharray: 5 4; }
+/* A line is thin, so a wider one that is not seen takes the pointer. */
+#map .reach { stroke: transparent; stroke-width: 14; }
+#map rect { fill: var(--paper); stroke: var(--line); }
+#map .own rect { stroke: var(--quiet); }
+#map [role="button"] { cursor: pointer; outline: none; }
+#map .way:hover .line, #map .way:focus-visible .line, #map .way[data-lit] .line { stroke-width: 3; }
+#map .way[data-lit] text { fill: var(--ink); font-weight: 600; }
+#map .service:hover rect, #map .service:focus-visible rect { stroke: var(--match); stroke-width: 2; }
+#map .service[data-lit] rect { stroke: var(--ink); stroke-width: 2.5; }
+#map [data-dim] { opacity: 0.25; }
+#way h2 { margin: 6px 0; }
+#way h3 { margin: 20px 0 4px; font-size: 13px; }
+#way .about { margin: 12px 0 0; font-size: 13px; color: var(--quiet); }
+#way .gates { display: flex; gap: 12px; }
+#way :is(.gates a, > a) { color: inherit; text-underline-offset: 3px; }
+.ways { list-style: none; margin: 0; padding: 0; }
+.ways button { all: unset; box-sizing: border-box; display: grid; width: 100%; padding: 7px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.ways button:hover { background: var(--ground); }
+.ways button:focus-visible { outline: 2px solid var(--match); outline-offset: -2px; }
+.ways b { font-weight: 600; }
+.ways small { color: var(--quiet); }
 #flow { grid-area: flow; min-width: 0; padding: 8px 20px 10px; background: var(--ground); border-top: 1px solid var(--line); }
 #flow .head { display: flex; align-items: baseline; gap: 16px; }
 #flow h2 { flex: none; margin: 0; font-size: 14px; }
