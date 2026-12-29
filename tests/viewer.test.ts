@@ -12,7 +12,7 @@ import ways from "../src/services.json";
 import { READERS, SERVICES, type ServiceId, WAYS, WAY_IDS, gateLink, litBy, waysOf } from "../src/services";
 import { type Flow, STAY as LIT, flowAt } from "../src/flow";
 import { LEAD, STAY, stopsIn } from "../src/guide";
-import { LEG, commandHappenings, commandResult, flightAt, wholeRecord } from "../src/commands";
+import { LEG, commandHappenings, commandResult, flightAt, reasonText, wholeRecord } from "../src/commands";
 import { definitionResult, releaseResult } from "../src/definition";
 import { type Beat, LATE, standingOf, wordsOf } from "../src/live";
 import { eventsOf, phaseOf, spans, storyRows } from "../src/story";
@@ -1542,6 +1542,10 @@ describe("the way of the data under the scene", () => {
     for (let time = replay.from; time < at("08:20:59.222"); time += 250) expect(flowAt(replay.at(time, "observed").state, "nutrunner1", time).lit.has("write")).toBe(false);
   });
 
+  it("says why Heimdall refused in words, and gives the code of a reason that has none", () => {
+    expect(["command.window", "command.ledger.untrusted: command.ledger.behind-head", "command.other: detail"].map(reasonText)).toEqual(["유효 시간 밖의 명령", "믿을 수 없는 명령 원장", "command.other"]);
+  });
+
   it("goes on to the tool with the command that the work order allows", () => {
     const [passed, applied] = [flow("08:21:00.100"), flow("08:21:01.200")];
     expect([passed.stops.heimdall.text, passed.lit.get("write"), passed.blocked]).toEqual(["통과, 쓰는 중", "plain", false]);
@@ -1571,6 +1575,24 @@ describe("the way of the data under the scene", () => {
     const count = (time: number) => flowAt(replay.at(time, "hindsight").state, "nutrunner1", time);
     expect([count(first - 1).stops.kafka.text, count(first).stops.kafka.text]).toEqual(["체결 0 · 출입 1", "체결 1 · 출입 1"]);
     expect(count(first).lit.get("collect")).toBe("plain");
+  });
+
+  it("lights a way of a line that runs now from when the record came, and keeps it lit while the tool is heard", () => {
+    const permit = replay.all.permits[0]!;
+    const grown = new Replay([], replay.from);
+    for (const e of replay.events) if (e.known <= permit.at) grown.add(e, e.kind === "permit.issued" ? e.at + 2500 : e.at);
+    const running = (now: number, heard: number | null = null) => flowAt(grown.at(now, "observed").state, "nutrunner1", now, { came: (at) => grown.cameAt(at), heard }).lit;
+    grown.extend(permit.at + 20_000);
+    expect([permit.at + 2500 + LIT - 1, permit.at + 2500 + LIT].map((now) => running(now).has("attach"))).toEqual([true, false]);
+    const quiet = permit.at + 15_000;
+    expect([running(quiet).has("collect"), running(quiet, quiet - 1500).has("collect"), running(quiet, quiet - LIT).has("collect")]).toEqual([false, true, false]);
+  });
+
+  it("does not light what was long over when the viewer opened", () => {
+    const permit = replay.all.permits[0]!;
+    const grown = new Replay([], replay.from);
+    for (const e of replay.events) if (e.known <= permit.at) grown.add(e, permit.at + 60_000);
+    expect(grown.cameAt(permit.at)).toBe(permit.at);
   });
 
   it("goes dark when nothing comes any more", () => {

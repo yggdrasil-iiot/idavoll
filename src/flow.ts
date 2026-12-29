@@ -24,10 +24,14 @@ const between = (from: number, to: number, now: number) => from <= now && now < 
 const plain = (text: string): Said => ({ text, tone: "plain" });
 const last = <T>(items: T[]): T | undefined => items.at(-1);
 
+/** Of a line that runs now. came: when what happened at that time came to the viewer. heard: when a message of the tool last came, or null. */
+export interface Running { came: (at: number) => number; heard: number | null }
+const RECORDED: Running = { came: (at) => at, heard: null };
+
 /** What had happened by then. The state may know more: with hindsight it has all verdicts, visits and incidents. */
-export function flowAt(state: State, tool: string, now: number): Flow {
+export function flowAt(state: State, tool: string, now: number, { came, heard }: Running = RECORDED): Flow {
   const lit = new Map<Way, Tone>();
-  const light = (way: Way, from: number, to: number, tone: Tone = "plain", stay = STAY) => { if (between(from, to + stay, now)) lit.set(way, tone); };
+  const light = (way: Way, from: number, to: number, tone: Tone = "plain", stay = STAY) => { if (between(from, came(to) + stay, now)) lit.set(way, tone); };
 
   const command = last([...state.commands.values()].filter((c) => c.sent <= now));
   const answers = [...state.commands.values()].flatMap((c) => c.answers).filter((a) => a.at <= now);
@@ -41,6 +45,8 @@ export function flowAt(state: State, tool: string, now: number): Flow {
 
   const tags = [...state.tags.values()].filter((t) => lastPart(t.device) === tool);
   for (const t of tags) for (const r of [last(t.readings.filter((x) => x.at <= now)), last(t.changes.filter((x) => x.at <= now))]) if (r) light("collect", r.at, r.at, "plain", READING);
+  // The values of a tag are worked out seconds after the messages came that have them.
+  if (heard !== null) light("collect", heard, heard);
   const joints = state.tightenings.filter((t) => t.at <= now);
   if (joints.length) light("collect", last(joints)!.at, last(joints)!.at);
   const program = tags.find((t) => t.valueType === "String");

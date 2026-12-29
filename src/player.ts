@@ -6,8 +6,8 @@ import { type CarAt, type Mode, type Replay, STEP, type State, shortName } from 
 export interface PlayerOptions { start: number; speed: number; modes: boolean; mode?: Mode; note?: string; events?: number[] | (() => number[]); jump?: Jump; live?: () => Line }
 /** A button of the scene's own in place of the one for the next event. after: whether there is anything to go to. */
 export interface Jump { text: string; after: (time: number, mode: Mode) => boolean; go: () => void }
-/** on: the connection is live. */
-export interface Line { now: number; title: string; note: string; on: boolean }
+/** on: the connection is live. heard: when the plant was last heard. */
+export interface Line { now: number; title: string; note: string; on: boolean; heard: number | null }
 export const clock = (ms: number): string => new Date(ms).toLocaleTimeString("ko-KR", { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
 export interface Moment { time: number; mode: Mode; state: State; cars: CarAt[]; version: string }

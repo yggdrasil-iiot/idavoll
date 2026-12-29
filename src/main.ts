@@ -400,7 +400,8 @@ function startReplay(root: Object3D, { fleet, focus, replay, options, store }: H
       return;
     }
     if (ofTool) {
-      flow.show(flowAt(state, TOOL, now), now);
+      const line = options.live?.();
+      flow.show(flowAt(state, TOOL, now, line && { came: (at) => replay.cameAt(at), heard: line.on ? line.heard : null }), now);
       const rows = storyRows(state, now);
       if (kept && (mode === "observed" || now < kept.enter || now > (kept.leave ?? replay.to))) kept = null;
       const phase = kept ? "incident" : phaseOf(rows);
@@ -884,7 +885,7 @@ function openLive(): void {
       el("kind").toggleAttribute("data-live", standing === "live");
       said = words.title;
     }
-    return { ...words, now: now ?? replay.to, on: standing === "live" };
+    return { ...words, now: now ?? replay.to, on: standing === "live", heard: beat?.heard ?? null };
   };
   /** Nothing is known of the cars yet. The line has three stations. */
   const begin = (from: number) => {
@@ -894,7 +895,7 @@ function openLive(): void {
   };
   const mine = (link = new Link({
     hello: (h) => { [origin, said] = [h.origin, ""]; begin(Date.parse(h.began)); },
-    record: (e) => replay.add(readEvent(e, replay.events.length + 1)),
+    record: (e) => replay.add(readEvent(e, replay.events.length + 1), mine.now ?? undefined),
     closed: ({ outcome, events }) => {
       if (outcome !== "PASS") return;
       const whole = new Replay(readEvents(events));
