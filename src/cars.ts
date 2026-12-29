@@ -100,8 +100,8 @@ export class Fleet implements Moving {
   }
 }
 
-/** A piece that is off its car, with the middle of it at this place. turn: about the vertical, in radians. */
-export interface Loose { unit: string; pieces: string[]; at: Vector3Tuple; turn: number; carried: boolean }
+/** A piece that is off its car, with the middle of it at this place. turn: about the vertical, in radians. lie: about the length of the car, in radians. */
+export interface Loose { unit: string; pieces: string[]; at: Vector3Tuple; turn: number; lie?: number; carried: boolean }
 
 /** Cars in the pieces that a record of assembly names. Each car shows the pieces that are on it. A door that is off keeps the colour of its car. */
 export class Pieces implements Moving {
@@ -111,30 +111,29 @@ export class Pieces implements Moving {
   worn = new Map<string, string[]>();
   loose: Loose[] = [];
   private parts: { mesh: InstancedMesh; matrices: (cars: CarPlace[]) => [string, Matrix4][] }[] = [];
-  private middles = new Map<string, Vector3>();
+  private boxes = new Map<string, Box3>();
   private heights = new Map<string, number>();
 
-  /** models: the car model of each unit. */
-  constructor(skid: Object3D, skidHeight: number, carrier: Object3D, private models: Map<string, string>) {
+  /** models: the car model of each unit. spare: how many pieces of a kind can be off at a time without a car to go to. */
+  constructor(skid: Object3D, skidHeight: number, carrier: Object3D | null, private models: Map<string, string>, private spare = 0) {
     this.group.name = "Fleet";
     this.draw(skid, models.size, true, (cars) => cars.map((c) => [c.unit, new Matrix4().makeTranslation(c.x, skidHeight, c.z)]));
-    this.draw(carrier, 2 * models.size, true, () => this.loose.filter((l) => l.carried).map((l) => [l.unit, new Matrix4().makeTranslation(l.at[0], 0, l.at[2])]));
+    if (carrier) this.draw(carrier, 2 * models.size, true, () => this.loose.filter((l) => l.carried).map((l) => [l.unit, new Matrix4().makeTranslation(l.at[0], 0, l.at[2])]));
   }
 
   add(model: string, car: Object3D, height: number): void {
     this.heights.set(model, height);
-    const units = [...this.models].filter(([, m]) => m === model).length;
+    const units = [...this.models].filter(([, m]) => m === model).length + this.spare;
     for (const piece of car.children) {
       const name = piece.userData.state as string;
-      const middle = new Box3().setFromObject(piece).getCenter(new Vector3());
-      this.middles.set(`${model} ${name}`, middle);
+      this.boxes.set(`${model} ${name}`, new Box3().setFromObject(piece));
       const mine = (unit: string) => this.models.get(unit) === model;
       this.draw(piece, units, false, (cars) => [
         ...cars.filter((c) => mine(c.unit) && this.worn.get(c.unit)?.includes(name)).map((c): [string, Matrix4] => [c.unit, new Matrix4().makeTranslation(c.x, height, c.z)]),
         ...this.loose.filter((l) => mine(l.unit) && l.pieces.includes(name)).map((l): [string, Matrix4] => {
           // Every piece turns with the first one, so the glass stays in its door.
-          const { x, y, z } = this.middles.get(`${model} ${l.pieces[0]}`)!;
-          return [l.unit, new Matrix4().makeTranslation(...l.at).multiply(new Matrix4().makeRotationY(l.turn)).multiply(new Matrix4().makeTranslation(-x, -y, -z))];
+          const { x, y, z } = this.boxes.get(`${model} ${l.pieces[0]}`)!.getCenter(new Vector3());
+          return [l.unit, new Matrix4().makeTranslation(...l.at).multiply(new Matrix4().makeRotationY(l.turn)).multiply(new Matrix4().makeRotationX(l.lie ?? 0)).multiply(new Matrix4().makeTranslation(-x, -y, -z))];
         }),
       ]);
     }
@@ -144,8 +143,16 @@ export class Pieces implements Moving {
   /** Where the middle of a piece is on a car that stands at x. Null while the model is not there. */
   middleOf(unit: string, piece: string, x: number, z: number): Vector3Tuple | null {
     const model = this.models.get(unit) ?? "";
-    const middle = this.middles.get(`${model} ${piece}`);
+    const middle = this.boxes.get(`${model} ${piece}`)?.getCenter(new Vector3());
     return middle ? [middle.x + x, middle.y + this.heights.get(model)!, middle.z + z] : null;
+  }
+
+  /** The middle, the height and the width of a piece on a car that stands at the origin. */
+  sizeOf(unit: string, piece: string): { middle: Vector3Tuple; tall: number; wide: number } | null {
+    const box = this.boxes.get(`${this.models.get(unit) ?? ""} ${piece}`);
+    if (!box) return null;
+    const { y, z } = box.getSize(new Vector3());
+    return { middle: this.middleOf(unit, piece, 0, 0)!, tall: y, wide: z };
   }
 
   private draw(root: Object3D, room: number, casts: boolean, matrices: (cars: CarPlace[]) => [string, Matrix4][]): void {
@@ -153,7 +160,7 @@ export class Pieces implements Moving {
       const mesh = new InstancedMesh(geometry, material, room);
       mesh.visible = false;
       mesh.receiveShadow = true;
-      mesh.castShadow = casts || isPaint(mesh);
+      mesh.castShadow = casts || isPaint(mesh) || (material as MeshStandardMaterial).name === "Steel";
       this.group.add(mesh);
       this.parts.push({ mesh, matrices });
     }

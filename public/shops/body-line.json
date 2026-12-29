@@ -1,0 +1,80 @@
+{
+  "kind": "idavoll-scene",
+  "formatVersion": 2,
+  "glbSha256": "5423a58eed5fd01abde18df03418e808ec223c1389c40124def91db628eaad21",
+  "bindings": [
+    {
+      "sceneId": "press-line",
+      "layerSha256": "5c8b2c1eb5b7c1e4aab2e1073121ae5e9f141d259e887d83cfc807c7cd7b6069",
+      "equipment": [
+        {
+          "equipmentInstanceId": "blanking-cell",
+          "primPath": "/PressLine/Blanking"
+        },
+        {
+          "equipmentInstanceId": "press-cell",
+          "primPath": "/PressLine/Guard"
+        },
+        {
+          "equipmentInstanceId": "press1",
+          "primPath": "/PressLine/Press1"
+        }
+      ]
+    },
+    {
+      "sceneId": "body-line",
+      "layerSha256": "eec7d552147b09339f86784065c88bfadea26dee51a5a9191bb7d38b0d033ee3",
+      "equipment": [
+        {
+          "equipmentInstanceId": "closure-cell",
+          "primPath": "/BodyLine/Closure"
+        },
+        {
+          "equipmentInstanceId": "weld-cell",
+          "primPath": "/BodyLine/Framing"
+        },
+        {
+          "equipmentInstanceId": "weld-robot1",
+          "primPath": "/BodyLine/Framing/Robot1"
+        },
+        {
+          "equipmentInstanceId": "weld-robot2",
+          "primPath": "/BodyLine/Framing/Robot2"
+        },
+        {
+          "equipmentInstanceId": "weld-robot3",
+          "primPath": "/BodyLine/Framing/Robot3"
+        },
+        {
+          "equipmentInstanceId": "weld-robot4",
+          "primPath": "/BodyLine/Framing/Robot4"
+        },
+        {
+          "equipmentInstanceId": "body-inspect",
+          "primPath": "/BodyLine/Inspect"
+        },
+        {
+          "equipmentInstanceId": "side-lh-cell",
+          "primPath": "/BodyLine/SideLeft"
+        },
+        {
+          "equipmentInstanceId": "side-rh-cell",
+          "primPath": "/BodyLine/SideRight"
+        },
+        {
+          "equipmentInstanceId": "underbody-cell",
+          "primPath": "/BodyLine/Underbody"
+        }
+      ]
+    }
+  ],
+  "bodyParts": {
+    "sedan": "eb27895d2f30e00e8b4f285a5cfc0c04ff225cca803bebc1c1900773ac7db4f3",
+    "suv": "1a2527d82f291735f529825c8d5579bab92e463409a8bff17db94f68a0c78249"
+  },
+  "lineHeights": {
+    "skid": 0.44,
+    "body": 0.589,
+    "suv": 0.5155
+  }
+}

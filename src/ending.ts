@@ -7,12 +7,12 @@ import { type Happening, type Result, type Tone, happenings, node, redraw, signe
 import { clock } from "./player";
 import { type Check, type Finding, type HoldAnswer, type ReleaseAnswer, type State, type Visit, lastPart, shortName } from "./replay";
 
-const CHARACTERISTICS: Record<string, string> = { "front-toe": "앞바퀴 토", "brake-force": "제동력", "water-leak": "누수", lamps: "등화", "film-build": "도막 두께", surface: "외관" };
+const CHARACTERISTICS: Record<string, string> = { "front-toe": "앞바퀴 토", "brake-force": "제동력", "water-leak": "누수", lamps: "등화", "film-build": "도막 두께", surface: "외관", gap: "틈새", welds: "용접 상태" };
 /** The ones at the end of the line, in the order in which a car comes to them. */
 const HERE = ["front-toe", "brake-force", "water-leak", "lamps"];
 export const characteristicName = (id: string): string => CHARACTERISTICS[id] ?? id;
 /** UN/CEFACT Recommendation 20. */
-const UNITS: Record<string, string> = { DD: "°", NEW: " N", "4H": " µm" };
+const UNITS: Record<string, string> = { DD: "°", NEW: " N", "4H": " µm", MMT: " mm" };
 const unitOf = (uom = "") => UNITS[uom] ?? ` ${uom}`;
 
 /** The car that the scene opens with. */

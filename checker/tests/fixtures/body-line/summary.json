@@ -1,0 +1,12 @@
+{
+  "kind": "next-release-fixture",
+  "bifrostCommit": "58ebb8b26239e8c40d2f4d114b7976c2d4989193",
+  "streamId": "line2",
+  "headVersion": 8,
+  "expires": "2027-03-29T19:48:47Z",
+  "head": {
+    "id": "line2-release",
+    "sha256": "e7e2d8696e6aad0e19ba8161bb84c294c1bee041fad080833cc8df4c1805fde3",
+    "version": "1.8.0"
+  }
+}

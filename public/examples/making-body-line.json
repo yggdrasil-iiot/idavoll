@@ -1,0 +1,206 @@
+{
+  "kind": "usd-binding-report",
+  "ruleVersion": "2.1.0",
+  "sceneSha256": "eec7d552147b09339f86784065c88bfadea26dee51a5a9191bb7d38b0d033ee3",
+  "streamId": "line2",
+  "sceneId": "body-line",
+  "scopeRoot": "body-line",
+  "approvedTable": {
+    "id": "body-line",
+    "version": "1.0.0",
+    "sha256": "c660f10c5d720bef469becf5748dbf194b5e101836298d96bcafb8be59d6273d"
+  },
+  "authoredAgainst": {
+    "id": "line2-release",
+    "version": "1.8.0",
+    "sha256": "e7e2d8696e6aad0e19ba8161bb84c294c1bee041fad080833cc8df4c1805fde3"
+  },
+  "current": {
+    "id": "line2-release",
+    "version": "1.8.0",
+    "sha256": "e7e2d8696e6aad0e19ba8161bb84c294c1bee041fad080833cc8df4c1805fde3"
+  },
+  "head": {
+    "headVersion": 8,
+    "signedAt": "2026-12-29T19:48:47Z",
+    "expires": "2027-03-29T19:48:47Z",
+    "publishedBy": "proposer",
+    "approvedBy": "approver",
+    "previouslyTrustedVersion": null,
+    "checkedAt": "2026-12-29T06:30:00Z"
+  },
+  "exitCode": 0,
+  "findings": [],
+  "equipment": [
+    {
+      "equipmentInstanceId": "body-inspect",
+      "primPaths": [
+        "/BodyLine/Inspect"
+      ],
+      "status": "no-definition",
+      "approvedPrimPath": "/BodyLine/Inspect",
+      "primStatus": "match",
+      "authoredDefinitions": [],
+      "currentDefinitions": []
+    },
+    {
+      "equipmentInstanceId": "closure-cell",
+      "primPaths": [
+        "/BodyLine/Closure"
+      ],
+      "status": "no-definition",
+      "approvedPrimPath": "/BodyLine/Closure",
+      "primStatus": "match",
+      "authoredDefinitions": [],
+      "currentDefinitions": []
+    },
+    {
+      "equipmentInstanceId": "side-lh-cell",
+      "primPaths": [
+        "/BodyLine/SideLeft"
+      ],
+      "status": "no-definition",
+      "approvedPrimPath": "/BodyLine/SideLeft",
+      "primStatus": "match",
+      "authoredDefinitions": [],
+      "currentDefinitions": []
+    },
+    {
+      "equipmentInstanceId": "side-rh-cell",
+      "primPaths": [
+        "/BodyLine/SideRight"
+      ],
+      "status": "no-definition",
+      "approvedPrimPath": "/BodyLine/SideRight",
+      "primStatus": "match",
+      "authoredDefinitions": [],
+      "currentDefinitions": []
+    },
+    {
+      "equipmentInstanceId": "underbody-cell",
+      "primPaths": [
+        "/BodyLine/Underbody"
+      ],
+      "status": "no-definition",
+      "approvedPrimPath": "/BodyLine/Underbody",
+      "primStatus": "match",
+      "authoredDefinitions": [],
+      "currentDefinitions": []
+    },
+    {
+      "equipmentInstanceId": "weld-cell",
+      "primPaths": [
+        "/BodyLine/Framing"
+      ],
+      "status": "match",
+      "approvedPrimPath": "/BodyLine/Framing",
+      "primStatus": "match",
+      "authoredDefinitions": [
+        {
+          "id": "station-model",
+          "version": "1.0.0",
+          "sha256": "4ebbf2b8284b9edb36fbdb75e984863a3968aea177eab2282ef6ef64795e6350"
+        }
+      ],
+      "currentDefinitions": [
+        {
+          "id": "station-model",
+          "version": "1.0.0",
+          "sha256": "4ebbf2b8284b9edb36fbdb75e984863a3968aea177eab2282ef6ef64795e6350"
+        }
+      ]
+    },
+    {
+      "equipmentInstanceId": "weld-robot1",
+      "primPaths": [
+        "/BodyLine/Framing/Robot1"
+      ],
+      "status": "match",
+      "approvedPrimPath": "/BodyLine/Framing/Robot1",
+      "primStatus": "match",
+      "authoredDefinitions": [
+        {
+          "id": "robot-model",
+          "version": "1.0.0",
+          "sha256": "9a77f9999c1d0432dd4ed7468799645dc02b18d76acefbfaa7310d5600eab7e5"
+        }
+      ],
+      "currentDefinitions": [
+        {
+          "id": "robot-model",
+          "version": "1.0.0",
+          "sha256": "9a77f9999c1d0432dd4ed7468799645dc02b18d76acefbfaa7310d5600eab7e5"
+        }
+      ]
+    },
+    {
+      "equipmentInstanceId": "weld-robot2",
+      "primPaths": [
+        "/BodyLine/Framing/Robot2"
+      ],
+      "status": "match",
+      "approvedPrimPath": "/BodyLine/Framing/Robot2",
+      "primStatus": "match",
+      "authoredDefinitions": [
+        {
+          "id": "robot-model",
+          "version": "1.0.0",
+          "sha256": "9a77f9999c1d0432dd4ed7468799645dc02b18d76acefbfaa7310d5600eab7e5"
+        }
+      ],
+      "currentDefinitions": [
+        {
+          "id": "robot-model",
+          "version": "1.0.0",
+          "sha256": "9a77f9999c1d0432dd4ed7468799645dc02b18d76acefbfaa7310d5600eab7e5"
+        }
+      ]
+    },
+    {
+      "equipmentInstanceId": "weld-robot3",
+      "primPaths": [
+        "/BodyLine/Framing/Robot3"
+      ],
+      "status": "match",
+      "approvedPrimPath": "/BodyLine/Framing/Robot3",
+      "primStatus": "match",
+      "authoredDefinitions": [
+        {
+          "id": "robot-model",
+          "version": "1.0.0",
+          "sha256": "9a77f9999c1d0432dd4ed7468799645dc02b18d76acefbfaa7310d5600eab7e5"
+        }
+      ],
+      "currentDefinitions": [
+        {
+          "id": "robot-model",
+          "version": "1.0.0",
+          "sha256": "9a77f9999c1d0432dd4ed7468799645dc02b18d76acefbfaa7310d5600eab7e5"
+        }
+      ]
+    },
+    {
+      "equipmentInstanceId": "weld-robot4",
+      "primPaths": [
+        "/BodyLine/Framing/Robot4"
+      ],
+      "status": "match",
+      "approvedPrimPath": "/BodyLine/Framing/Robot4",
+      "primStatus": "match",
+      "authoredDefinitions": [
+        {
+          "id": "robot-model",
+          "version": "1.0.0",
+          "sha256": "9a77f9999c1d0432dd4ed7468799645dc02b18d76acefbfaa7310d5600eab7e5"
+        }
+      ],
+      "currentDefinitions": [
+        {
+          "id": "robot-model",
+          "version": "1.0.0",
+          "sha256": "9a77f9999c1d0432dd4ed7468799645dc02b18d76acefbfaa7310d5600eab7e5"
+        }
+      ]
+    }
+  ]
+}

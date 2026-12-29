@@ -43,6 +43,11 @@ jobs:
           python -m checker.check_composition --stage scene/buildings/assembly/root.usda --index public/shops/assembly.json --glb public/shops/assembly.glb
           --binding line2-cell public/examples/assembly.usda public/examples/assembly-line2-cell.json
           --binding door-line public/examples/doors.usda public/examples/assembly-door-line.json
+      - name: so do the press line and the body line
+        run: >
+          python -m checker.check_composition --stage scene/buildings/body-line/root.usda --index public/shops/body-line.json --glb public/shops/body-line.glb
+          --binding press-line public/examples/press-line.usda public/examples/making-press-line.json
+          --binding body-line public/examples/body-line.usda public/examples/making-body-line.json
       - name: so does the paint line
         run: >
           python -m checker.check_composition --stage scene/buildings/paint-line/root.usda --index public/shops/paint-line.json --glb public/shops/paint-line.glb
