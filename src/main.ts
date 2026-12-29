@@ -7,6 +7,7 @@ import { type Definition, type Mark, type Report, type Row, type View, headline,
 import { wholeRecord } from "./commands";
 import { type Change, definitionResult, drawDefinition, releaseResult } from "./definition";
 import { blockedNow, drawDrift, driftResult, laneNotes } from "./drift";
+import { FlowMap, flowAt } from "./flow";
 import { Guide, LEAD, stopsIn } from "./guide";
 import { drawBoard, drawHold, holdHappenings, holdResult } from "./hold";
 import { type HallIndex, checkHall, findExported, openHall } from "./hall";
@@ -203,14 +204,14 @@ function present({ root, painted, rows }: Prepared, view?: ViewPoint): void {
 
 /** Which parts of the page an example uses. */
 /** tour: the stops are the processes of the whole plant. */
-type Section = "replay" | "stops" | "hold" | "assembly" | "incidents" | "story" | "joints" | "signal" | "store" | "plant" | "tags" | "traffic" | "drift" | "definition";
+type Section = "replay" | "flow" | "stops" | "hold" | "assembly" | "incidents" | "story" | "joints" | "signal" | "store" | "plant" | "tags" | "traffic" | "drift" | "definition";
 function sections(used: Partial<Record<Section | "tour" | "release", boolean>>): void {
-  for (const id of ["replay", "stops", "hold", "assembly", "incidents", "story", "joints", "signal", "store", "plant", "tags", "traffic", "drift", "definition"] as const) el(id).hidden = !used[id];
+  for (const id of ["replay", "flow", "stops", "hold", "assembly", "incidents", "story", "joints", "signal", "store", "plant", "tags", "traffic", "drift", "definition"] as const) el(id).hidden = !used[id];
   el("board").hidden = !used.hold;
   el("stage").hidden = el("binding").hidden = Boolean(used.hold);
   inspect(null);
   shownMoment = null;
-  el("result").hidden = !Object.keys(used).some((id) => id !== "replay" && id !== "stops" && Boolean(used[id as Section]));
+  el("result").hidden = !Object.keys(used).some((id) => id !== "replay" && id !== "flow" && id !== "stops" && Boolean(used[id as Section]));
   drawStops(used.tour ? SHOP_STOPS : used.assembly ? ASSEMBLY_STOPS : STOPS);
   el("stops").toggleAttribute("data-flow", Boolean(used.tour));
 }
@@ -241,7 +242,7 @@ async function open(load: () => Promise<Loaded>, recorded: boolean): Promise<voi
     const tags = live || Boolean(all?.tags.size);
     const signal = Boolean(all?.signal.readings.length);
     sections({
-      replay: Boolean(hall), stops: Boolean(hall || change || release), incidents: live || Boolean(all?.incidents.size), story: tags || signal, signal, tags, joints: live || Boolean(all?.tightenings.length),
+      replay: Boolean(hall), flow: tags, stops: Boolean(hall || change || release), incidents: live || Boolean(all?.incidents.size), story: tags || signal, signal, tags, joints: live || Boolean(all?.tightenings.length),
       store: Boolean(hall?.store), traffic: Boolean(all?.traffic.captured), drift: Boolean(all?.twin.expected), definition: Boolean(change), release,
     });
     present(prepared, hall || change || release ? viewNamed(location.hash) : undefined);
@@ -275,6 +276,13 @@ type Five = [Bytes, Bytes, Bytes, Bytes, Bytes];
 
 let player: Player | null = null;
 let link: Link | null = null;
+
+/** What a stop of the data opens. The replay on the page says what is behind the commands and the verdict. */
+let behind: { command(): void; verdict(): void } | null = null;
+const flow = new FlowMap(el("flow"), {
+  heimdall: () => behind?.command(), ledger: () => behind?.command(), tool: () => inspect({ kind: "equipment", id: TOOL }),
+  verdict: () => behind?.verdict(), basis: () => behind?.verdict(),
+});
 function unlink(): void {
   link?.close();
   link = null;
@@ -299,6 +307,19 @@ function startReplay(root: Object3D, { fleet, focus, replay, options, store }: H
   /** The car whose verdicts are shown. */
   let car: string | null = focus?.unit ?? null;
   const toggle = (key: string) => { opened = key; drawn = ""; player!.refresh(); };
+  behind = {
+    command: () => {
+      const command = [...(shownMoment?.state.commands.values() ?? [])].at(-1);
+      if (!command) return;
+      inspect(null);
+      toggle(command.id);
+      el("story").scrollIntoView({ block: "nearest" });
+    },
+    verdict: () => {
+      const basis = shownMoment && flowAt(shownMoment.state, TOOL, shownMoment.time).basis;
+      if (basis) inspect({ kind: "basis", id: basis });
+    },
+  };
   const drawCars = (rows: ReturnType<typeof rowsOf>, { state, time: now }: Moment, brief: boolean, incident = chosen, unit = car): void => drawIncidents(el("result"), el("incidents"), rows, {
     chosen: incident, unit, now, brief,
     trace: (unit, line) => inspect({ kind: "basis", id: basisId(incident!, unit, line) }),
@@ -377,6 +398,7 @@ function startReplay(root: Object3D, { fleet, focus, replay, options, store }: H
       return;
     }
     if (ofTool) {
+      flow.show(flowAt(state, TOOL, now), now);
       const rows = storyRows(state, now);
       if (kept && (mode === "observed" || now < kept.enter || now > (kept.leave ?? replay.to))) kept = null;
       const phase = kept ? "incident" : phaseOf(rows);
