@@ -1,7 +1,7 @@
 {
   "kind": "idavoll-scene",
   "formatVersion": 2,
-  "glbSha256": "04e6028d0fb7f1eb2123ade55460a8fa8e7cdc2a589aed500a72671432790751",
+  "glbSha256": "35e7d1fd497086fc0945b65faa9d3d7437898537e6eb657720f9686489f9e29a",
   "bindings": [
     {
       "sceneId": "press-shop",
@@ -17,6 +17,5 @@
         }
       ]
     }
-  ],
-  "bodies": []
+  ]
 }
