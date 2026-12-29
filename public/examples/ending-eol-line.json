@@ -1,0 +1,80 @@
+{
+  "kind": "usd-binding-report",
+  "ruleVersion": "2.1.0",
+  "sceneSha256": "d57da1934334be11b1dd766d254dd965fc8e7bf629a069909517353aac7007a6",
+  "streamId": "line2",
+  "sceneId": "eol-line",
+  "scopeRoot": "eol-line",
+  "approvedTable": {
+    "id": "eol-line",
+    "version": "1.0.0",
+    "sha256": "eb8ef70eea2105aba11b0c1e56a02c6c5c63bc0cc5c679f2ad07d40288dce434"
+  },
+  "authoredAgainst": {
+    "id": "line2-release",
+    "version": "1.6.0",
+    "sha256": "318b1015e7c14232dd1ae8792d507517ba86b26d16d4792082c8c08d6019eac2"
+  },
+  "current": {
+    "id": "line2-release",
+    "version": "1.6.0",
+    "sha256": "318b1015e7c14232dd1ae8792d507517ba86b26d16d4792082c8c08d6019eac2"
+  },
+  "head": {
+    "headVersion": 6,
+    "signedAt": "2026-12-29T17:41:18Z",
+    "expires": "2027-03-29T17:41:18Z",
+    "publishedBy": "proposer",
+    "approvedBy": "approver",
+    "previouslyTrustedVersion": null,
+    "checkedAt": "2026-12-29T06:30:00Z"
+  },
+  "exitCode": 0,
+  "findings": [],
+  "equipment": [
+    {
+      "equipmentInstanceId": "eol-align",
+      "primPaths": [
+        "/EndOfLine/Align"
+      ],
+      "status": "no-definition",
+      "approvedPrimPath": "/EndOfLine/Align",
+      "primStatus": "match",
+      "authoredDefinitions": [],
+      "currentDefinitions": []
+    },
+    {
+      "equipmentInstanceId": "eol-final",
+      "primPaths": [
+        "/EndOfLine/Final"
+      ],
+      "status": "no-definition",
+      "approvedPrimPath": "/EndOfLine/Final",
+      "primStatus": "match",
+      "authoredDefinitions": [],
+      "currentDefinitions": []
+    },
+    {
+      "equipmentInstanceId": "eol-rework",
+      "primPaths": [
+        "/EndOfLine/Rework"
+      ],
+      "status": "no-definition",
+      "approvedPrimPath": "/EndOfLine/Rework",
+      "primStatus": "match",
+      "authoredDefinitions": [],
+      "currentDefinitions": []
+    },
+    {
+      "equipmentInstanceId": "eol-roll",
+      "primPaths": [
+        "/EndOfLine/Roll"
+      ],
+      "status": "no-definition",
+      "approvedPrimPath": "/EndOfLine/Roll",
+      "primStatus": "match",
+      "authoredDefinitions": [],
+      "currentDefinitions": []
+    }
+  ]
+}

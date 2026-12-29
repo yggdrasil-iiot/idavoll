@@ -33,8 +33,8 @@ const PAINTS: Vector3Tuple[] = [[0.62, 0.63, 0.62], [0.035, 0.1, 0.075], [0.3, 0
 /** Recorded colours. The blue is dark, to keep it apart from the blue of a match. */
 const COLOURS: Record<string, Vector3Tuple> = { white: [0.8, 0.81, 0.8], red: [0.21, 0.018, 0.022], blue: [0.016, 0.04, 0.12] };
 
-/** state: how far the body is assembled. label: height of its name. side: how far the name stands before the middle of the car. colour: the recorded one; without it a unit gets one of its own. */
-export interface CarPlace { unit: string; x: number; z: number; lift?: number; label?: number; side?: number; model?: string; state?: "welded" | "painted" | "doors-off"; colour?: string }
+/** state: how far the body is assembled. label: height of its name. side: how far the name stands before the middle of the car. colour: the recorded one; without it a unit gets one of its own. grounded: it stands on the floor, and so does the frame around it. */
+export interface CarPlace { unit: string; x: number; z: number; lift?: number; label?: number; side?: number; model?: string; state?: "welded" | "painted" | "doors-off"; colour?: string; grounded?: boolean }
 /** What the stage moves. version changes when a model was added. */
 export interface Moving { version: number; place: (cars: CarPlace[]) => void }
 
@@ -162,6 +162,50 @@ export class Pieces implements Moving {
       mesh.visible = here.length > 0;
       here.forEach(([unit, matrix], i) => {
         mesh.setMatrixAt(i, matrix);
+        if (isPaint(mesh)) mesh.setColorAt(i, new Color(...PAINTS[units.indexOf(unit) % PAINTS.length]!));
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.computeBoundingSphere();
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    }
+  }
+}
+
+/** Finished cars on their own wheels. Each stands and turns as its place says. */
+export class Whole implements Moving {
+  readonly group = new Group();
+  version = 0;
+  /** By unit, about the vertical, in radians. Set before place(). */
+  turned = new Map<string, number>();
+  private parts: { mesh: InstancedMesh; model: string }[] = [];
+
+  /** models: the car model of each unit. */
+  constructor(private models: Map<string, string>) {
+    this.group.name = "Fleet";
+  }
+
+  /** car: the model in pieces. A finished car has them all. */
+  add(model: string, car: Object3D): void {
+    const units = [...this.models.values()].filter((m) => m === model).length;
+    for (const { geometry, material } of meshesIn(car)) {
+      const mesh = new InstancedMesh(geometry, material, units);
+      mesh.visible = false;
+      mesh.receiveShadow = true;
+      mesh.castShadow = isPaint(mesh);
+      this.group.add(mesh);
+      this.parts.push({ mesh, model });
+    }
+    this.version++;
+  }
+
+  place(cars: CarPlace[]): void {
+    const units = [...this.models.keys()];
+    for (const { mesh, model } of this.parts) {
+      const here = cars.filter((c) => this.models.get(c.unit) === model);
+      mesh.count = here.length;
+      mesh.visible = here.length > 0;
+      here.forEach(({ unit, x, z }, i) => {
+        mesh.setMatrixAt(i, new Matrix4().makeRotationY(this.turned.get(unit) ?? 0).setPosition(x, 0, z));
         if (isPaint(mesh)) mesh.setColorAt(i, new Color(...PAINTS[units.indexOf(unit) % PAINTS.length]!));
       });
       mesh.instanceMatrix.needsUpdate = true;

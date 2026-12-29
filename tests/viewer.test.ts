@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { BoxGeometry, Group, type InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, type Object3D, Texture, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 import { type Report, headline, parseReport, sha256, together, viewOf } from "../src/report";
+import * as ending from "../src/ending";
 import { STORY, answerAt, assemblyResult, between, doingAt, doorRows, doorsAt, partsAt, piecesOf, recordOf, standingOf as standingIn, tripsOf, workAt as workAtStop } from "../src/assembly";
 import { Fleet, Pieces, placeBodies } from "../src/cars";
 import { type Label, fitting } from "../src/labels";
@@ -29,7 +30,7 @@ import { PROCESSES, bodiesIn, carsInHall, cellsOf, doing, journeys, plantResult,
 import { jointRows, jointsOf, noteAt, summaryOf } from "../src/joints";
 import { SILENT, holesOf, runsOf, signalHappenings, signalNote, signalResult } from "../src/signal";
 import { partsOf, stopsOf, workAt } from "../src/object";
-import { ASSEMBLY_STOPS, SHOP_STOPS, SHOP_VIEWS, STOPS, VIEWS, nameIn } from "../src/views";
+import { ASSEMBLY_STOPS, ENDING_STOPS, SHOP_STOPS, SHOP_VIEWS, STOPS, VIEWS, nameIn } from "../src/views";
 import { type HallIndex, checkHall, findExported, openHall } from "../src/hall";
 import { COLORS, findPrim, openScene, paint } from "../src/scene";
 
@@ -1105,7 +1106,7 @@ describe("the menu", () => {
     const groups = SCENE_IDS.map((id) => SCENES[id].group);
     expect(groups.filter((g, i) => g !== groups[i - 1])).toEqual(Object.keys(GROUPS));
     expect(new Set(SCENE_IDS.map((id) => SCENES[id].title)).size).toBe(SCENE_IDS.length);
-    expect(SCENE_IDS).toHaveLength(13);
+    expect(SCENE_IDS).toHaveLength(14);
   });
 });
 
@@ -1651,5 +1652,101 @@ describe("how the services are connected", () => {
     expect(waysOf("forseti")).toEqual(["release", "judge", "occupancy", "verdict"]);
     expect(READERS.map((id) => SERVICES[id].name).sort()).toEqual(SERVICES.release.role.split(" · ").sort());
     for (const [id] of boxes) expect(waysOf(id).length, id).toBeGreaterThan(0);
+  });
+});
+
+describe("the end of the line, where cars are inspected and shipped", () => {
+  const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf-8");
+  const bytes = (path: string) => new Uint8Array(readFileSync(new URL(`../${path}`, import.meta.url)));
+  const { all, from, to } = new Replay(parseEvents(read("public/replay/end-of-line.jsonl")));
+  const unit = (n: number) => `UNIT000000000000${n}`;
+  const at = (time: string) => Date.parse(`2026-11-09T${time}Z`);
+  const [early, middle, final] = [...new Set(all.ending.answers.map((a) => a.at))] as [number, number, number];
+  const PLACES: Record<string, { x: number; z: number }> = { "eol-align": { x: -14, z: 0 }, "eol-roll": { x: -4, z: 0 }, "eol-final": { x: 8, z: 0 }, "eol-rework": { x: -2, z: -8.6 } };
+  const place = (station: string) => PLACES[station.split(":").at(-1)!]!;
+  const spots = (time: number) => ending.carsAt(all, time, place);
+
+  it("begins when the first car is inspected", () => expect(from).toBe(at("00:35:00")));
+
+  it("tells Sindri's reason for every car, each time it was asked", () => {
+    const told = (time: number) => [1, 2, 3, 4, 5, 6].map((n) => ending.reasonOf(all, ending.releaseAt(all, unit(n), time)!));
+    expect(told(early)).toEqual(["출하됨", "앞바퀴 토 수리 뒤 재검사 전", "누수 수리 뒤 재검사 전", "제동력 불합격, 수리 전", "누수 검사 전", "제동력 검사 전"]);
+    expect(told(middle)).toEqual(["출하됨", "작업지시가 아직 끝나지 않음", "누수 수리 뒤 재검사 전", "제동력 불합격, 수리 전", "부품 작업 뒤 앞바퀴 토 재검사 전", "휠 얼라인먼트 계측 점검 불합격으로 보류"]);
+    expect(told(final)).toEqual(["출하됨", "출하됨", "출하됨", "제동력 불합격, 수리 전", "휠 얼라인먼트 계측 점검 불합격으로 보류", "출하됨"]);
+  });
+
+  it("does not say that a car may not leave once it has left", () => {
+    const gone = all.ending.shipped.get(ending.STORY)!.at;
+    expect(ending.endingResult(all, ending.STORY, early - 1).tone).toBe("plain");
+    expect(ending.endingResult(all, ending.STORY, gone - 1)).toMatchObject({ tone: "stop", title: "아직 출하할 수 없습니다" });
+    expect(ending.endingResult(all, ending.STORY, gone)).toMatchObject({ tone: "pass", title: "출하됐습니다" });
+    expect(ending.endingResult(all, unit(4), final).tone).toBe("stop");
+  });
+
+  it("shows the last result of each characteristic, and a repair in its place until the next one", () => {
+    const toe = (time: string) => ending.latestOf(all, ending.STORY, at(time)).get("front-toe");
+    expect(toe("00:36:39")).toBeUndefined();
+    expect(toe("00:36:40")!.finding).toMatchObject({ conforms: false, value: 0.18, max: 0.15 });
+    expect(toe("00:39:40")).toMatchObject({ check: { repaired: ["front-toe"] } });
+    expect(toe("00:39:40")!.finding).toBeUndefined();
+    expect(toe("00:41:40")!.finding).toMatchObject({ conforms: true, value: 0.06 });
+  });
+
+  it("says what became of the cars that an incident concerns", () => {
+    const answer = (id: string, time: number) => ending.concerned(all.fitting.answers.findLast((a) => a.incident === id && a.at <= time)!);
+    expect(answer("aligner-drift", early)).toEqual([["보류", [unit(5), unit(6)]]]);
+    expect(answer("aligner-drift", final)).toEqual([["보류", [unit(5)]], ["확인 뒤 해제", [unit(6)]]]);
+    expect(answer("brake-tester", final)).toEqual([["접수 전 출하", [unit(1)]]]);
+  });
+
+  it("puts a car at its station while the record says so, and calls every other place an estimate", () => {
+    for (const visit of all.visits.values()) {
+      for (const time of [visit.enter, visit.leave! - 1]) expect(spots(time).find((s) => s.unit === visit.unit)).toMatchObject({ ...place(visit.station), estimated: false });
+      expect(spots(visit.leave!).find((s) => s.unit === visit.unit)!.estimated).toBe(true);
+    }
+  });
+
+  it("keeps the cars that may not leave, and lets the others go", () => {
+    expect(spots(to).map((s) => s.unit)).toEqual([unit(4), unit(5)]);
+  });
+
+  it("never jumps, and never lets two cars stand in each other", () => {
+    // A car is three circles in a row, each almost as wide as the car.
+    const circles = ({ x, z, turn }: ending.Spot) => [-1.35, 0, 1.35].map((d) => [x + d * Math.cos(turn), z - d * Math.sin(turn)] as const);
+    let before = new Map<string, ending.Spot>();
+    for (let time = from; time <= to; time += 250) {
+      const now = spots(time);
+      for (const s of now) {
+        const b = before.get(s.unit);
+        if (b) expect(Math.hypot(s.x - b.x, s.z - b.z), `${s.unit} at ${new Date(time).toISOString()}`).toBeLessThan(2.6);
+      }
+      now.forEach((a, i) => now.slice(i + 1).forEach((b) => {
+        const apart = Math.min(...circles(a).flatMap(([x, z]) => circles(b).map(([u, v]) => Math.hypot(x - u, z - v))));
+        expect(apart, `${a.unit} and ${b.unit} at ${new Date(time).toISOString()}`).toBeGreaterThan(1.8);
+      }));
+      before = new Map(now.map((s) => [s.unit, s]));
+    }
+  });
+
+  it("drives on the way that the building has", () => {
+    const scene = read("scene/end_of_line.py");
+    const numbers = (name: RegExp) => name.exec(scene)![1]!.match(/-?\d+\.?\d*/g)!.map(Number);
+    expect(numbers(/^BACK, WEST, EAST = (.*)$/m)).toEqual([ending.WAY.back, ending.WAY.west, ending.WAY.east]);
+    expect(numbers(/^ASIDE, PADS = (.*)$/m)).toEqual([ending.WAY.aside, ...ending.WAY.pads]);
+    expect(numbers(/^YARD, SLOTS = (.*)$/m)).toEqual([ending.WAY.yard, ...ending.WAY.slots]);
+  });
+
+  it("has a view and a time for every stop", () => {
+    for (const stop of Object.keys(ENDING_STOPS)) expect(VIEWS).toHaveProperty(stop);
+    for (const stop of ["align", "roll", "final", "rework"]) expect(ending.workAt(all, stop, ending.STORY)).not.toBeNull();
+    expect(ending.workAt(all, "rework", unit(1))).toBeNull();
+  });
+
+  it("binds every station of the record in its building", async () => {
+    const index = await checkHall(read("public/shops/end-of-line.json"), { "eol-line": file("end-of-line.usda") }, bytes("public/shops/end-of-line.glb"));
+    const drawn = index.bindings.flatMap((b) => b.equipment.map((e) => e.equipmentInstanceId));
+    expect(drawn.sort()).toEqual(Object.keys(PLACES).sort());
+    for (const visit of all.visits.values()) expect(drawn).toContain(visit.station.split(":").at(-1));
+    for (const id of drawn) expect(nameOf(id)).not.toBe(id);
   });
 });

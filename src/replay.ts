@@ -105,13 +105,24 @@ export type ReplayEvent = Base & (
   | { kind: "part.received"; data: { parts: string[] } }
   | { kind: "part.installed"; data: { station: string; startedAt: string; parts: string[] } }
   | { kind: "part.removed"; data: { station: string; startedAt: string; parts: string[] } }
+  | { kind: "unit.inspected"; data: { station: string; startedAt: string; results: Finding[] } }
+  | { kind: "unit.repaired"; data: { station: string; startedAt: string; repaired: string[] } }
+  | { kind: "unit.shipped"; data: object }
+  | { kind: "release.answered"; data: { why: string; of?: string } }
   | { kind: "hold.answered"; data: Omit<HoldAnswer, "incident" | "at" | "origin"> }
   | { kind: "record.ended"; data: object });
 
 /** Parts that were put on a car or a door, or taken off it, all in one piece of work. */
 export interface PartChange { on: boolean; parent: string; parts: string[]; station: string; from: number; at: number; origin: Origin }
-/** What Sindri answered when it was asked which cars an incident concerns. sure and maybe: cars whose parts were worked on. seen: cars that stood there. */
-export interface HoldAnswer { incident: string; at: number; sure?: string[]; maybe?: string[]; seen?: string[]; origin: Origin }
+/** What Sindri answered when it was asked which cars an incident concerns. sure and maybe: cars whose parts were worked on. seen: cars that stood there. cleared: those of them that were found good. shipped: those that have left. */
+export interface HoldAnswer { incident: string; at: number; sure?: string[]; maybe?: string[]; seen?: string[]; cleared?: string[]; shipped?: string[]; origin: Origin }
+
+/** One result of an inspection. conforms is what the record says; min and max are the limits that it was held to. */
+export interface Finding { of: string; conforms: boolean; value?: number; uom?: string; min?: number; max?: number }
+/** Work on a finished car: an inspection with its results, or a repair with what was repaired. */
+export interface Check { unit: string; station: string; from: number; at: number; results?: Finding[]; repaired?: string[]; origin: Origin }
+/** What Sindri answered when it was asked whether a car may leave. of: the characteristic or the incident. */
+export interface ReleaseAnswer { unit: string; at: number; why: string; of?: string; origin: Origin }
 
 export interface Visit { id: string; unit: string; station: string; enter: number; leave: number | null; origin: Origin; left?: Origin }
 export interface Command extends Proposal { id: string; sent: number; answers: (Answer & { at: number; origin: Origin })[] }
@@ -147,12 +158,14 @@ export interface State {
   hold: Hold;
   /** numbers: the part number of each part. changes and answers: in the order in which they were recorded. */
   fitting: { numbers: Map<string, string>; changes: PartChange[]; answers: HoldAnswer[] };
+  /** At the end of the line, each list in the order in which it was recorded. shipped: by unit. */
+  ending: { checks: Check[]; shipped: Map<string, { at: number; origin: Origin }>; answers: ReleaseAnswer[] };
 }
 
 /** fraction is 0 in a visit. Between two visits it runs from 0 to 1, and the place is an estimate, not a record. */
 export interface CarAt { unit: string; station: string; next: string | null; fraction: number }
 
-const TYPE = /^yggdrasil\.(?:forseti\.(visit\.arrived|visit\.departed|incident\.revised|verdict\.recorded|run\.completed|tightening\.attributed)|muninn\.(tightening\.recorded|signal\.received)|sindri\.(visit\.arrived|visit\.departed|incident\.revised|work\.recorded|permit\.issued|body\.built|body\.painted|part\.(?:received|installed|removed)|hold\.answered)|resequence-twin-lab\.(visit\.arrived|visit\.departed|store\.expected|store\.compared)|hermod\.(attempt\.(?:sent|closed|late|resolved)|setpoint\.restored|step\.compensated)|bifrost\.(command\.proposed|command\.recorded|setpoint\.recorded|tag\.(?:defined|read|commanded|changed|judged))|integration\.(mixer\.read|gate\.did|saga\.read|robot\.ran|reader\.changed|traffic\.captured|traffic\.seen|store\.changed|record\.ended))\.v1$/;
+const TYPE = /^yggdrasil\.(?:forseti\.(visit\.arrived|visit\.departed|incident\.revised|verdict\.recorded|run\.completed|tightening\.attributed)|muninn\.(tightening\.recorded|signal\.received)|sindri\.(visit\.arrived|visit\.departed|incident\.revised|work\.recorded|permit\.issued|body\.built|body\.painted|part\.(?:received|installed|removed)|hold\.answered|unit\.(?:inspected|repaired|shipped)|release\.answered)|resequence-twin-lab\.(visit\.arrived|visit\.departed|store\.expected|store\.compared)|hermod\.(attempt\.(?:sent|closed|late|resolved)|setpoint\.restored|step\.compensated)|bifrost\.(command\.proposed|command\.recorded|setpoint\.recorded|tag\.(?:defined|read|commanded|changed|judged))|integration\.(mixer\.read|gate\.did|saga\.read|robot\.ran|reader\.changed|traffic\.captured|traffic\.seen|store\.changed|record\.ended))\.v1$/;
 
 /** The event numbered n, from 1. */
 export function readEvent(record: object, n: number): ReplayEvent {
@@ -173,7 +186,8 @@ export function readEvents(records: object[]): ReplayEvent[] {
 
 export const emptyState = (): State => ({ visits: new Map(), incidents: new Map(), verdicts: new Map(), rulings: new Map(), judgings: new Map(), commands: new Map(), permits: [], bodies: new Map(), works: [], runs: [], tags: new Map(), tightenings: [],
   signal: { readings: [], changes: [] }, traffic: { captured: null, seen: [] }, twin: { expected: null, blocked: new Set(), answers: [] },
-  hold: { reads: [], steps: [], did: [], attempts: [], recorded: [], restored: [], compensated: [] }, fitting: { numbers: new Map(), changes: [], answers: [] } });
+  hold: { reads: [], steps: [], did: [], attempts: [], recorded: [], restored: [], compensated: [] }, fitting: { numbers: new Map(), changes: [], answers: [] },
+  ending: { checks: [], shipped: new Map(), answers: [] } });
 
 export const rulingKey = (incident: string, unit: string): string => `${incident} ${unit}`;
 
@@ -250,6 +264,13 @@ export function apply(state: State, e: ReplayEvent): void {
     state.fitting = { ...state.fitting, changes: [...state.fitting.changes, { ...work, on: e.kind === "part.installed", parent: e.subject, from: Date.parse(startedAt), at: e.at, origin: e.origin }] };
   } else if (e.kind === "hold.answered") {
     state.fitting = { ...state.fitting, answers: [...state.fitting.answers, { ...e.data, incident: e.subject, at: e.at, origin: e.origin }] };
+  } else if (e.kind === "unit.inspected" || e.kind === "unit.repaired") {
+    const { startedAt, ...work } = e.data;
+    state.ending = { ...state.ending, checks: [...state.ending.checks, { ...work, unit: e.subject, from: Date.parse(startedAt), at: e.at, origin: e.origin }] };
+  } else if (e.kind === "unit.shipped") {
+    state.ending = { ...state.ending, shipped: new Map(state.ending.shipped).set(e.subject, { at: e.at, origin: e.origin }) };
+  } else if (e.kind === "release.answered") {
+    state.ending = { ...state.ending, answers: [...state.ending.answers, { ...e.data, unit: e.subject, at: e.at, origin: e.origin }] };
   } else if (e.kind === "record.ended") {
     // It only says how long the record goes on.
   } else {

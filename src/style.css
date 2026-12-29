@@ -383,6 +383,8 @@ aside .trace { grid-column: 2; padding: 0; justify-self: start; margin-top: 4px;
 .asked b { font-weight: 600; }
 .asked small { color: var(--quiet); }
 #assembly > .cars { margin-top: 18px; }
+.fitted td small { display: block; color: var(--quiet, #5b676d); }
+.release th { width: 64px; }
 .fitted { width: 100%; border-collapse: collapse; }
 .fitted :is(th, td) { padding: 6px 0; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400; }
 .fitted td:last-child { text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; }
