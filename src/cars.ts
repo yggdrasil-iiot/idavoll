@@ -30,8 +30,8 @@ export function placeBodies(car: Object3D, bodies: Body[]): Group {
 }
 
 const PAINTS: Vector3Tuple[] = [[0.62, 0.63, 0.62], [0.035, 0.1, 0.075], [0.3, 0.32, 0.33], [0.21, 0.018, 0.022], [0.42, 0.38, 0.3], [0.022, 0.024, 0.027]];
-/** Recorded colours. The blue is dark, to keep it apart from the blue of a match. */
-const COLOURS: Record<string, Vector3Tuple> = { white: [0.8, 0.81, 0.8], red: [0.21, 0.018, 0.022], blue: [0.016, 0.04, 0.12] };
+/** Recorded colours, and those of the layers under them. The blue is dark, to keep it apart from the blue of a match. */
+const COLOURS: Record<string, Vector3Tuple> = { white: [0.8, 0.81, 0.8], red: [0.21, 0.018, 0.022], blue: [0.016, 0.04, 0.12], "e-coat": [0.135, 0.15, 0.125], primer: [0.42, 0.43, 0.43] };
 
 /** state: how far the body is assembled. label: height of its name. side: how far the name stands before the middle of the car. colour: the recorded one; without it a unit gets one of its own. grounded: it stands on the floor, and so does the frame around it. */
 export interface CarPlace { unit: string; x: number; z: number; lift?: number; label?: number; side?: number; model?: string; state?: "welded" | "painted" | "doors-off"; colour?: string; grounded?: boolean }
@@ -62,6 +62,11 @@ export class Fleet implements Moving {
       if (root) this.move(root, height, (c) => (c.model ?? "sedan") === model && (c.state ?? "doors-off") === state, steel);
     }
     this.version++;
+  }
+
+  /** Something that holds a body while it is lifted. Its foot is that of the skid. */
+  hang(root: Object3D, height: number): void {
+    this.move(root, height, (c) => (c.lift ?? 0) > 0.02);
   }
 
   private move(root: Object3D, height: number, wears: (car: CarPlace) => boolean, steel?: Material): void {

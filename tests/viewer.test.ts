@@ -6,6 +6,7 @@ import { BoxGeometry, Group, type InstancedMesh, Matrix4, Mesh, MeshStandardMate
 import { describe, expect, it, vi } from "vitest";
 import { type Report, headline, parseReport, sha256, together, viewOf } from "../src/report";
 import * as ending from "../src/ending";
+import * as painting from "../src/painting";
 import { STORY, answerAt, assemblyResult, between, doingAt, doorRows, doorsAt, partsAt, piecesOf, recordOf, standingOf as standingIn, tripsOf, workAt as workAtStop } from "../src/assembly";
 import { Fleet, Pieces, placeBodies } from "../src/cars";
 import { type Label, fitting } from "../src/labels";
@@ -30,7 +31,7 @@ import { PROCESSES, bodiesIn, carsInHall, cellsOf, doing, journeys, plantResult,
 import { jointRows, jointsOf, noteAt, summaryOf } from "../src/joints";
 import { SILENT, holesOf, runsOf, signalHappenings, signalNote, signalResult } from "../src/signal";
 import { partsOf, stopsOf, workAt } from "../src/object";
-import { ASSEMBLY_STOPS, ENDING_STOPS, SHOP_STOPS, SHOP_VIEWS, STOPS, VIEWS, nameIn } from "../src/views";
+import { ASSEMBLY_STOPS, ENDING_STOPS, PAINT_STOPS, SHOP_STOPS, SHOP_VIEWS, STOPS, VIEWS, nameIn } from "../src/views";
 import { type HallIndex, checkHall, findExported, openHall } from "../src/hall";
 import { COLORS, findPrim, openScene, paint } from "../src/scene";
 
@@ -1106,7 +1107,7 @@ describe("the menu", () => {
     const groups = SCENE_IDS.map((id) => SCENES[id].group);
     expect(groups.filter((g, i) => g !== groups[i - 1])).toEqual(Object.keys(GROUPS));
     expect(new Set(SCENE_IDS.map((id) => SCENES[id].title)).size).toBe(SCENE_IDS.length);
-    expect(SCENE_IDS).toHaveLength(14);
+    expect(SCENE_IDS).toHaveLength(15);
   });
 });
 
@@ -1747,6 +1748,105 @@ describe("the end of the line, where cars are inspected and shipped", () => {
     const drawn = index.bindings.flatMap((b) => b.equipment.map((e) => e.equipmentInstanceId));
     expect(drawn.sort()).toEqual(Object.keys(PLACES).sort());
     for (const visit of all.visits.values()) expect(drawn).toContain(visit.station.split(":").at(-1));
+    for (const id of drawn) expect(nameOf(id)).not.toBe(id);
+  });
+});
+
+describe("the paint line, where bodies get their layers and are baked", () => {
+  const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf-8");
+  const bytes = (path: string) => new Uint8Array(readFileSync(new URL(`../${path}`, import.meta.url)));
+  const { all, from, to } = new Replay(parseEvents(read("public/replay/paint-line.jsonl")));
+  const unit = (n: number) => `UNIT000000000000${n}`;
+  const units = [1, 2, 3, 4, 5, 6].map(unit);
+  const [early, middle, final] = [...new Set(all.painting.answers.map((a) => a.at))] as [number, number, number];
+  const PLACES: Record<string, { x: number; z: number }> = Object.fromEntries([...read("public/examples/paint-line.usda").matchAll(/equipmentInstanceId = "([^"]+)"[\s\S]*?xformOp:translate = \(([^)]+)\)/g)]
+    .map(([, id, at]) => { const [x, , z] = at!.split(",").map(Number); return [id!, { x: x!, z: z! }]; }));
+  const place = (station: string) => PLACES[station.split(":").at(-1)!]!;
+  const spots = (time: number) => painting.bodiesAt(all, time, place);
+
+  it("tells what the paint of every body lacks, each time Sindri was asked", () => {
+    const told = (time: number) => units.map((u) => painting.reasonOf(painting.answerFor(all, u, time)!));
+    expect(told(early)).toEqual(["도장 완료", "도막 두께 불합격, 수리 전", "클리어 건조 시간 부족", "외관 불합격, 수리 전", "도장 완료", "도막 두께 검사 전"]);
+    expect(told(middle)).toEqual(["도장 완료", "클리어 건조 시간 부족", "도장 완료", "베이스 재도장 뒤 클리어 칠하기 전", "도장 완료", "외관 수리 뒤 재검사 전"]);
+    expect(told(final)).toEqual(["도장 완료", "도장 완료", "도장 완료", "재도장 뒤 도막 두께 재검사 전", "도장 완료", "도장 완료"]);
+  });
+
+  it("says that the paint is finished only after Sindri said so", () => {
+    expect(painting.paintingResult(all, painting.STORY, early - 1).tone).toBe("plain");
+    expect(painting.paintingResult(all, painting.STORY, early).tone).toBe("stop");
+    expect(painting.paintingResult(all, painting.STORY, middle)).toMatchObject({ tone: "pass", title: "도장이 끝났습니다" });
+  });
+
+  it("shows every stay in the oven since the last coat, and none from before it", () => {
+    const last = (n: number, layer: string, time = to) => painting.bakedOf(all, all.painting.coats.findLast((c) => c.unit === unit(n) && c.layer === layer && c.at <= time)!, time).map((s) => s.seconds);
+    expect(last(3, "clear")).toEqual([140, 80, 170]);
+    expect(last(2, "clear")).toEqual([170]);
+    expect(last(1, "sealer")).toEqual([]);
+  });
+
+  it("wears the colour of its outermost layer", () => {
+    const coat = (layer: string) => all.painting.coats.find((c) => c.unit === unit(1) && c.layer === layer)!;
+    expect(painting.wornBy(all, unit(1), coat("e-coat").at - 1)).toEqual({ state: "welded" });
+    expect(painting.wornBy(all, unit(1), coat("sealer").at)).toEqual({ state: "painted", colour: "e-coat" });
+    expect(painting.wornBy(all, unit(1), coat("primer").at)).toEqual({ state: "painted", colour: "primer" });
+    expect(painting.wornBy(all, unit(1), to)).toEqual({ state: "painted", colour: coat("base").colour });
+  });
+
+  it("puts a body at its station while the record says so, and calls every other place an estimate", () => {
+    for (const u of units) for (const s of painting.staysOf(all, u)) {
+      for (const time of [s.from, s.to! - 1]) {
+        const at = spots(time).find((p) => p.unit === u)!;
+        expect(at).toMatchObject({ z: place(s.station).z, estimated: false });
+        expect(Math.abs(at.x - place(s.station).x)).toBeLessThanOrEqual(7);
+      }
+    }
+  });
+
+  it("dips every body into the tank, and lifts it over the rim", () => {
+    for (const u of units) {
+      const s = painting.staysOf(all, u)[0]!;
+      const heights = Array.from({ length: 101 }, (_, i) => spots(s.from + ((s.to! - s.from) * i) / 101).find((p) => p.unit === u)!.lift);
+      expect(Math.min(...heights)).toBeLessThan(0.11);
+    }
+    expect(painting.liftAt({ x: -22 - 7.4, z: 4 })).toBeGreaterThan(2.5);
+    expect(painting.liftAt({ x: 0, z: 4 })).toBe(0);
+    expect(painting.liftAt({ x: -22, z: -8 })).toBe(0);
+  });
+
+  it("never jumps, and never lets two bodies stand in each other", () => {
+    let before = new Map<string, { x: number; z: number }>();
+    for (let time = from; time <= to; time += 250) {
+      const now = spots(time);
+      for (const s of now) {
+        const b = before.get(s.unit);
+        if (b) expect(Math.hypot(s.x - b.x, s.z - b.z), `${s.unit} at ${new Date(time).toISOString()}`).toBeLessThan(2.6);
+      }
+      now.forEach((a, i) => now.slice(i + 1).forEach((b) => {
+        expect(Math.abs(a.x - b.x) > 4.3 || Math.abs(a.z - b.z) > 1.85, `${a.unit} and ${b.unit} at ${new Date(time).toISOString()}`).toBe(true);
+      }));
+      before = new Map(now.map((s) => [s.unit, s]));
+    }
+  });
+
+  it("goes on the way that the building has", () => {
+    const scene = read("scene/paint_line.py");
+    const numbers = (name: RegExp) => name.exec(scene)![1]!.match(/-?\d+\.?\d*/g)!.map(Number);
+    const { out, lane, home, across, aside, west, pads } = painting.WAY;
+    expect(numbers(/^OUT, LANE, HOME, ACROSS, ASIDE = (.*)$/m)).toEqual([out, lane, home, across, aside]);
+    expect(numbers(/^WEST = (.*)$/m)).toEqual(west);
+    expect(numbers(/^PADS = (.*)$/m)).toEqual(pads);
+  });
+
+  it("has a view and a time for every stop", () => {
+    for (const stop of Object.keys(PAINT_STOPS)) expect(VIEWS).toHaveProperty(stop);
+    for (const stop of Object.keys(PAINT_STOPS).slice(1)) expect(painting.workAt(all, stop, painting.STORY), stop).not.toBeNull();
+  });
+
+  it("binds every station of the record in its building", async () => {
+    const index = await checkHall(read("public/shops/paint-line.json"), { "paint-line": file("paint-line.usda") }, bytes("public/shops/paint-line.glb"));
+    const drawn = index.bindings.flatMap((b) => b.equipment.map((e) => e.equipmentInstanceId));
+    expect(drawn.sort()).toEqual(Object.keys(PLACES).sort());
+    for (const u of units) for (const s of painting.staysOf(all, u)) expect(drawn).toContain(s.station.split(":").at(-1));
     for (const id of drawn) expect(nameOf(id)).not.toBe(id);
   });
 });

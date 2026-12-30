@@ -1,0 +1,14 @@
+{
+  "id": "E31",
+  "release": {
+    "id": "plant-shops",
+    "version": "1.1.0",
+    "sha256": "738502b100b6f8197f4ea2e632f41f07fc517e6652f6ab4bead99c36ae341b37"
+  },
+  "files": {
+    "answers.json": "b6bd9c8249387a768222dc5805dd2093cc2c5aaa87129b70bc9ade855759c6cc",
+    "genealogy.jsonl": "eae98b7138ccc36b76fa947ca07da85b76f78ec3535627e8a879a17414402e09",
+    "incidents.jsonl": "b5a932091994f096629e034eaec40d3e7941dc1e6a9be2c8e53afbc1ac2105ed",
+    "occupancy.jsonl": "2ace420eb9601060674491c462b19025ce4fd2585f8ae8546efbdfbbbd6f5670"
+  }
+}

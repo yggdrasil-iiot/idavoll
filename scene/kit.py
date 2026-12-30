@@ -57,6 +57,7 @@ MATERIALS: dict[str, dict] = {
     "Skin": {"diffuseColor": (0.42, 0.26, 0.18), "roughness": 0.6, "metallic": 0.0},
     "Ply": {"diffuseColor": (0.36, 0.27, 0.17), "roughness": 0.65, "metallic": 0.0},
     "Beyond": {"diffuseColor": (0.03, 0.034, 0.037), "roughness": 0.9, "metallic": 0.0},
+    "Bath": {"diffuseColor": (0.2, 0.225, 0.2), "roughness": 0.12, "metallic": 0.0, "opacity": 0.42},
     "Glass": {"diffuseColor": (0.55, 0.65, 0.68), "roughness": 0.1, "metallic": 0.0, "opacity": 0.18},
 }
 

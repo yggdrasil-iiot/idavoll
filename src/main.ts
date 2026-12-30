@@ -1,6 +1,7 @@
 import "./style.css";
 import type { Object3D, Vector3 } from "three";
 import * as ending from "./ending";
+import * as painting from "./painting";
 import { STORY, answerAt, assemblyResult, between, doingAt, doorsAt, drawAssembly, marksOf, onto, partsAt, piecesOf, standingOf, tripsOf, workAt } from "./assembly";
 import { Fleet, Pieces, Whole, placeBodies } from "./cars";
 import type { View as ViewPoint } from "./views";
@@ -31,7 +32,7 @@ import { Store, clearSkids, drawStore, spotOf, storeResult, storeRows } from "./
 import { type Room, Tour, isProcess, placeOf } from "./tour";
 import { drawTraffic, requestAt, trafficResult, undeclared } from "./traffic";
 import { drawSignal, signalHappenings, signalNote, signalResult } from "./signal";
-import { ASSEMBLY_STOPS, ENDING_STOPS, SHOP_STOPS, SHOP_VIEWS, STOPS, VIEWS, nameIn, viewNamed } from "./views";
+import { ASSEMBLY_STOPS, ENDING_STOPS, PAINT_STOPS, SHOP_STOPS, SHOP_VIEWS, STOPS, VIEWS, nameIn, viewNamed } from "./views";
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const SIGN: Record<Mark, string> = { match: "✓", problem: "⊘", unknown: "?", none: "" };
@@ -60,7 +61,7 @@ const cell = (start: (all: State) => number, mode: PlayerOptions["mode"]): Examp
   record: { manifest: "cell.manifest.json", player: ({ all, to }) => ({ start: start(all), speed: 1, modes: true, mode, events: eventsOf(storyRows(all, to)) }) },
 });
 const BOTH = { "line2-cell": "store-line2-cell", "pbs-exit": "store-pbs-exit" };
-const EXAMPLES: Record<Exclude<SceneId, "plant" | "quality" | "hold" | "doors" | "shipping">, Example> = {
+const EXAMPLES: Record<Exclude<SceneId, "plant" | "quality" | "hold" | "layers" | "doors" | "shipping">, Example> = {
   // The second command is the one for the program of another car model.
   write: cell((all) => [...all.commands.values()][1]!.answers.at(-1)!.at, "observed"),
   // It opens when the readings of the tool have stopped, with a car under it.
@@ -206,16 +207,16 @@ function present({ root, painted, rows }: Prepared, view?: ViewPoint): void {
 
 /** Which parts of the page an example uses. */
 /** tour: the stops are the processes of the whole plant. */
-type Section = "replay" | "flow" | "stops" | "hold" | "assembly" | "ending" | "incidents" | "story" | "joints" | "signal" | "store" | "plant" | "tags" | "traffic" | "drift" | "definition";
+type Section = "replay" | "flow" | "stops" | "hold" | "assembly" | "painting" | "ending" | "incidents" | "story" | "joints" | "signal" | "store" | "plant" | "tags" | "traffic" | "drift" | "definition";
 function sections(used: Partial<Record<Section | "tour" | "release" | "map", boolean>>): void {
-  for (const id of ["replay", "flow", "stops", "hold", "assembly", "ending", "incidents", "story", "joints", "signal", "store", "plant", "tags", "traffic", "drift", "definition"] as const) el(id).hidden = !used[id];
+  for (const id of ["replay", "flow", "stops", "hold", "assembly", "painting", "ending", "incidents", "story", "joints", "signal", "store", "plant", "tags", "traffic", "drift", "definition"] as const) el(id).hidden = !used[id];
   el("board").hidden = !used.hold;
   el("map").hidden = el("way").hidden = !used.map;
   el("stage").hidden = el("binding").hidden = Boolean(used.hold || used.map);
   inspect(null);
   shownMoment = null;
   el("result").hidden = !Object.keys(used).some((id) => id !== "replay" && id !== "flow" && id !== "stops" && id !== "map" && Boolean(used[id as Section]));
-  drawStops(used.tour ? SHOP_STOPS : used.assembly ? ASSEMBLY_STOPS : used.ending ? ENDING_STOPS : STOPS);
+  drawStops(used.tour ? SHOP_STOPS : used.assembly ? ASSEMBLY_STOPS : used.painting ? PAINT_STOPS : used.ending ? ENDING_STOPS : STOPS);
   el("stops").toggleAttribute("data-flow", Boolean(used.tour));
 }
 
@@ -825,7 +826,65 @@ async function openEnding(): Promise<void> {
   }
 }
 
-/** What a click on a car does in the assembly building and at the end of the line. Its section of the panel is about one car. */
+/** The whole paint line. Bodies get their layers, are baked and checked, and some of them are painted again. */
+async function openPaintLine(): Promise<void> {
+  const turn = ++latest;
+  tour = null;
+  player?.close();
+  const text = new TextDecoder();
+  try {
+    const [replay, layer, listed, glb, report, hall, sedan] = await Promise.all([recordOf("paint-line.manifest.json"), fetched("examples/paint-line.usda"), fetched("shops/paint-line.json"), fetched("shops/paint-line.glb"),
+      fetched("examples/painting-paint-line.json"), fetched("hall/hall.json"), fetched("hall/car.glb")]);
+    const index = await checkHall(text.decode(listed), { "paint-line": layer }, glb);
+    const hallIndex = JSON.parse(text.decode(hall)) as HallIndex;
+    if ((await sha256(sedan)) !== hallIndex.carSha256) throw new Error("차체 모델 파일이 색인에 적힌 파일과 다릅니다.");
+    const [root, model] = await Promise.all([openHall(glb), openHall(sedan)]);
+    nameEquipment(root, index);
+    const prepared = await prepare({ judged: [{ scene: layer, report: text.decode(report) }], root, find: findExported }, true);
+    if (turn !== latest) return;
+    const { all } = replay;
+    const fleet = new Fleet(root.getObjectByName("Skid")!, [...all.bodies.keys()], hallIndex.lineHeights.skid);
+    fleet.hang(root.getObjectByName("Hanger")!, hallIndex.lineHeights.skid);
+    fleet.add("sedan", model, hallIndex.lineHeights.body);
+    root.add(fleet.group);
+    sections({ replay: true, stops: true, painting: true });
+    present(prepared, viewNamed(location.hash));
+    const place = (station: string) => { const { x, z } = placeOf(root, station); return { x, z }; };
+    const marks = painting.marksOf(all);
+    let [unit, opened, drawn]: [string, string | null, string] = [painting.STORY, null, ""];
+    const pick = (next: string) => { [unit, opened] = [next, null]; own.refresh(); };
+    const own = (player = new Player(el("replay"), replay, { start: marks.find((m) => m.chosen)!.known, speed: 15, modes: false, mode: "hindsight", events: marks.map((m) => m.known), note: "스테이션 안에서의 위치와 스테이션 사이의 길은 추정입니다. 기록에는 들어오고 나간 시각과 칠한 시각이 남습니다." }, (moment) => {
+      const { time: now } = moment;
+      shownMoment = moment;
+      drawPicked();
+      stage.showCars(fleet, painting.bodiesAt(all, now, place).map((s) => {
+        const short = (painting.answerFor(all, s.unit, now)?.why ?? "finished") !== "finished";
+        return { ...s, ...painting.wornBy(all, s.unit, now), model: all.bodies.get(s.unit)!.model, name: shortName(s.unit), verdict: short ? "미완료" : null, framed: false };
+      }));
+      stage.annotate(painting.doingAt(all, now), unit);
+      const told = `${unit} ${opened} ${all.painting.coats.filter((c) => c.at <= now).length} ${[...all.visits.values()].filter((v) => v.enter <= now).length} ${[...all.visits.values()].filter((v) => v.leave !== null && v.leave <= now).length} ${all.ending.checks.filter((c) => c.at <= now).length} ${all.painting.answers.filter((a) => a.at <= now).length} ${[...all.incidents.values()].filter(([r]) => r!.known <= now).length}`;
+      if (told === drawn) return;
+      drawn = told;
+      drawResult(el("result"), painting.paintingResult(all, unit, now));
+      painting.drawPainting(el("painting"), all, { now, unit, opened, pick, toggle: (key) => { opened = key; own.refresh(); }, go: (at) => { own.pause(); own.show(at); } });
+    }));
+    own.mark(marks, null);
+    pickAssembly = pick;
+    stopAssembly = (stop) => {
+      const at = painting.workAt(all, stop, unit);
+      if (at === null) return;
+      own.pause();
+      own.show(at);
+      own.tell(`${shortName(unit)}의 작업 시각으로 옮겼습니다.`);
+    };
+    await addSuv(fleet, hallIndex);
+    if (turn === latest) own.refresh();
+  } catch (e) {
+    if (turn === latest) showNothing("도장 기록을 열 수 없습니다", e);
+  }
+}
+
+/** What a click on a car does in the assembly building, on the paint line and at the end of the line. Its section of the panel is about one car. */
 let pickAssembly: (unit: string) => void = () => {};
 /** What a stop does there besides the camera. */
 let stopAssembly: (stop: string) => void = () => {};
@@ -907,6 +966,7 @@ function showScene(id: SceneId, withGuide = false): void {
   if (id === "plant") return void openPlant();
   if (id === "quality") return void openPlant("robot1");
   if (id === "hold") return void openHold();
+  if (id === "layers") return void openPaintLine();
   if (id === "doors") return void openAssembly();
   if (id === "shipping") return void openEnding();
   const example = EXAMPLES[id];
@@ -1150,7 +1210,7 @@ document.addEventListener("drop", (e) => {
   if (e.dataTransfer?.files.length) openFiles([...e.dataTransfer.files]);
 });
 stage.onPick = (id) => inspect({ kind: "equipment", id });
-stage.onPickCar = (id) => (el("assembly").hidden && el("ending").hidden ? inspect({ kind: "car", id }) : pickAssembly(id));
+stage.onPickCar = (id) => (["assembly", "painting", "ending"].every((part) => el(part).hidden) ? inspect({ kind: "car", id }) : pickAssembly(id));
 function drawStops(named: Record<string, string>): void {
   el("stops").replaceChildren(...Object.entries(named).map(([name, text]) => {
     const link = node("a", text) as HTMLAnchorElement;
@@ -1160,7 +1220,7 @@ function drawStops(named: Record<string, string>): void {
         e.preventDefault();
         return tour.go(name as ProcessId);
       }
-      if (!el("assembly").hidden || !el("ending").hidden) stopAssembly(name);
+      if (["assembly", "painting", "ending"].some((part) => !el(part).hidden)) stopAssembly(name);
       // The same stop again brings the camera back, although the address does not change.
       if (nameIn(location.hash) === name) stage.fly(viewNamed(`#view=${name}`));
     });

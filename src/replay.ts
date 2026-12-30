@@ -109,6 +109,9 @@ export type ReplayEvent = Base & (
   | { kind: "unit.repaired"; data: { station: string; startedAt: string; repaired: string[] } }
   | { kind: "unit.shipped"; data: object }
   | { kind: "release.answered"; data: { why: string; of?: string } }
+  | { kind: "body.coated"; data: { station: string; startedAt: string; layer: string; colour: string; batches: string[]; reason?: string } }
+  | { kind: "paint.answered"; data: { why: string; of?: string; under?: string } }
+  | { kind: "batch.answered"; data: { sure: string[]; maybe: string[] } }
   | { kind: "hold.answered"; data: Omit<HoldAnswer, "incident" | "at" | "origin"> }
   | { kind: "record.ended"; data: object });
 
@@ -121,6 +124,12 @@ export interface HoldAnswer { incident: string; at: number; sure?: string[]; may
 export interface Finding { of: string; conforms: boolean; value?: number; uom?: string; min?: number; max?: number }
 /** Work on a finished car: an inspection with its results, or a repair with what was repaired. */
 export interface Check { unit: string; station: string; from: number; at: number; results?: Finding[]; repaired?: string[]; origin: Origin }
+/** One coat of a layer. reason: why it was applied again. */
+export interface Coat { unit: string; layer: string; colour: string; batches: string[]; reason?: string; station: string; from: number; at: number; origin: Origin }
+/** What Sindri answered when it was asked what the paint of a body lacks. of: the layer or the characteristic. under: the layer below it. */
+export interface PaintAnswer { unit: string; at: number; why: string; of?: string; under?: string; origin: Origin }
+/** What Sindri answered when it was asked which bodies a batch of paint is on. */
+export interface BatchAnswer { batch: string; at: number; sure: string[]; maybe: string[]; origin: Origin }
 /** What Sindri answered when it was asked whether a car may leave. of: the characteristic or the incident. */
 export interface ReleaseAnswer { unit: string; at: number; why: string; of?: string; origin: Origin }
 
@@ -160,12 +169,14 @@ export interface State {
   fitting: { numbers: Map<string, string>; changes: PartChange[]; answers: HoldAnswer[] };
   /** At the end of the line, each list in the order in which it was recorded. shipped: by unit. */
   ending: { checks: Check[]; shipped: Map<string, { at: number; origin: Origin }>; answers: ReleaseAnswer[] };
+  /** On the paint line, each list in the order in which it was recorded. */
+  painting: { coats: Coat[]; answers: PaintAnswer[]; batches: BatchAnswer[] };
 }
 
 /** fraction is 0 in a visit. Between two visits it runs from 0 to 1, and the place is an estimate, not a record. */
 export interface CarAt { unit: string; station: string; next: string | null; fraction: number }
 
-const TYPE = /^yggdrasil\.(?:forseti\.(visit\.arrived|visit\.departed|incident\.revised|verdict\.recorded|run\.completed|tightening\.attributed)|muninn\.(tightening\.recorded|signal\.received)|sindri\.(visit\.arrived|visit\.departed|incident\.revised|work\.recorded|permit\.issued|body\.built|body\.painted|part\.(?:received|installed|removed)|hold\.answered|unit\.(?:inspected|repaired|shipped)|release\.answered)|resequence-twin-lab\.(visit\.arrived|visit\.departed|store\.expected|store\.compared)|hermod\.(attempt\.(?:sent|closed|late|resolved)|setpoint\.restored|step\.compensated)|bifrost\.(command\.proposed|command\.recorded|setpoint\.recorded|tag\.(?:defined|read|commanded|changed|judged))|integration\.(mixer\.read|gate\.did|saga\.read|robot\.ran|reader\.changed|traffic\.captured|traffic\.seen|store\.changed|record\.ended))\.v1$/;
+const TYPE = /^yggdrasil\.(?:forseti\.(visit\.arrived|visit\.departed|incident\.revised|verdict\.recorded|run\.completed|tightening\.attributed)|muninn\.(tightening\.recorded|signal\.received)|sindri\.(visit\.arrived|visit\.departed|incident\.revised|work\.recorded|permit\.issued|body\.built|body\.painted|body\.coated|paint\.answered|batch\.answered|part\.(?:received|installed|removed)|hold\.answered|unit\.(?:inspected|repaired|shipped)|release\.answered)|resequence-twin-lab\.(visit\.arrived|visit\.departed|store\.expected|store\.compared)|hermod\.(attempt\.(?:sent|closed|late|resolved)|setpoint\.restored|step\.compensated)|bifrost\.(command\.proposed|command\.recorded|setpoint\.recorded|tag\.(?:defined|read|commanded|changed|judged))|integration\.(mixer\.read|gate\.did|saga\.read|robot\.ran|reader\.changed|traffic\.captured|traffic\.seen|store\.changed|record\.ended))\.v1$/;
 
 /** The event numbered n, from 1. */
 export function readEvent(record: object, n: number): ReplayEvent {
@@ -187,7 +198,8 @@ export function readEvents(records: object[]): ReplayEvent[] {
 export const emptyState = (): State => ({ visits: new Map(), incidents: new Map(), verdicts: new Map(), rulings: new Map(), judgings: new Map(), commands: new Map(), permits: [], bodies: new Map(), works: [], runs: [], tags: new Map(), tightenings: [],
   signal: { readings: [], changes: [] }, traffic: { captured: null, seen: [] }, twin: { expected: null, blocked: new Set(), answers: [] },
   hold: { reads: [], steps: [], did: [], attempts: [], recorded: [], restored: [], compensated: [] }, fitting: { numbers: new Map(), changes: [], answers: [] },
-  ending: { checks: [], shipped: new Map(), answers: [] } });
+  ending: { checks: [], shipped: new Map(), answers: [] },
+  painting: { coats: [], answers: [], batches: [] } });
 
 export const rulingKey = (incident: string, unit: string): string => `${incident} ${unit}`;
 
@@ -271,6 +283,13 @@ export function apply(state: State, e: ReplayEvent): void {
     state.ending = { ...state.ending, shipped: new Map(state.ending.shipped).set(e.subject, { at: e.at, origin: e.origin }) };
   } else if (e.kind === "release.answered") {
     state.ending = { ...state.ending, answers: [...state.ending.answers, { ...e.data, unit: e.subject, at: e.at, origin: e.origin }] };
+  } else if (e.kind === "body.coated") {
+    const { startedAt, ...work } = e.data;
+    state.painting = { ...state.painting, coats: [...state.painting.coats, { ...work, unit: e.subject, from: Date.parse(startedAt), at: e.at, origin: e.origin }] };
+  } else if (e.kind === "paint.answered") {
+    state.painting = { ...state.painting, answers: [...state.painting.answers, { ...e.data, unit: e.subject, at: e.at, origin: e.origin }] };
+  } else if (e.kind === "batch.answered") {
+    state.painting = { ...state.painting, batches: [...state.painting.batches, { ...e.data, batch: e.subject, at: e.at, origin: e.origin }] };
   } else if (e.kind === "record.ended") {
     // It only says how long the record goes on.
   } else {

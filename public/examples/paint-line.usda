@@ -1,0 +1,145 @@
+#usda 1.0
+(
+    defaultPrim = "PaintLine"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def Xform "PaintLine"
+{
+    custom uniform string yggdrasil:bindingRuleVersion = "2.1.0"
+    custom uniform string yggdrasil:streamId = "line2"
+    custom uniform string yggdrasil:sceneId = "paint-line"
+    custom uniform string yggdrasil:equipmentHierarchyId = "line2-plant"
+    custom uniform string yggdrasil:authoredRelease:id = "line2-release"
+    custom uniform string yggdrasil:authoredRelease:version = "1.7.0"
+    custom uniform string yggdrasil:authoredRelease:sha256 = "a219ee39df2eabd16530eae84a6170295f4b8f1eb754ba70051a4a1af3dd3681"
+
+    def Xform "Dip"
+    {
+        custom uniform string yggdrasil:equipmentInstanceId = "pt-ed-cell"
+        double3 xformOp:translate = (-22, 0, 4)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Cube "Frame"
+        {
+            double size = 1
+            color3f[] primvars:displayColor = [(0.6, 0.6, 0.6)]
+            double3 xformOp:translate = (0, 1.4, 0)
+            float3 xformOp:scale = (17, 2.8, 4.4)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+    }
+
+    def Xform "DipOven"
+    {
+        custom uniform string yggdrasil:equipmentInstanceId = "ed-oven"
+        double3 xformOp:translate = (1, 0, 4)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Cube "Frame"
+        {
+            double size = 1
+            color3f[] primvars:displayColor = [(0.6, 0.6, 0.6)]
+            double3 xformOp:translate = (0, 1.65, 0)
+            float3 xformOp:scale = (18, 3.3, 4.6)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+    }
+
+    def Xform "Sealer"
+    {
+        custom uniform string yggdrasil:equipmentInstanceId = "sealer-cell"
+        double3 xformOp:translate = (17.5, 0, 4)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Cube "Frame"
+        {
+            double size = 1
+            color3f[] primvars:displayColor = [(0.6, 0.6, 0.6)]
+            double3 xformOp:translate = (0, 1.5, 0)
+            float3 xformOp:scale = (7, 3, 4.6)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+    }
+
+    def Xform "Primer"
+    {
+        custom uniform string yggdrasil:equipmentInstanceId = "primer-booth"
+        double3 xformOp:translate = (22, 0, -8)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Cube "Frame"
+        {
+            double size = 1
+            color3f[] primvars:displayColor = [(0.6, 0.6, 0.6)]
+            double3 xformOp:translate = (0, 1.65, 0)
+            float3 xformOp:scale = (8, 3.3, 4.6)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+    }
+
+    def Xform "Booth"
+    {
+        custom uniform string yggdrasil:equipmentInstanceId = "paint-booth"
+        double3 xformOp:translate = (13, 0, -8)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Cube "Frame"
+        {
+            double size = 1
+            color3f[] primvars:displayColor = [(0.6, 0.6, 0.6)]
+            double3 xformOp:translate = (0, 1.65, 0)
+            float3 xformOp:scale = (8, 3.3, 4.6)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+    }
+
+    def Xform "Clear"
+    {
+        custom uniform string yggdrasil:equipmentInstanceId = "clear-booth"
+        double3 xformOp:translate = (4, 0, -8)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Cube "Frame"
+        {
+            double size = 1
+            color3f[] primvars:displayColor = [(0.6, 0.6, 0.6)]
+            double3 xformOp:translate = (0, 1.65, 0)
+            float3 xformOp:scale = (8, 3.3, 4.6)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+    }
+
+    def Xform "Oven"
+    {
+        custom uniform string yggdrasil:equipmentInstanceId = "paint-oven"
+        double3 xformOp:translate = (-10.5, 0, -8)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Cube "Frame"
+        {
+            double size = 1
+            color3f[] primvars:displayColor = [(0.6, 0.6, 0.6)]
+            double3 xformOp:translate = (0, 1.65, 0)
+            float3 xformOp:scale = (18, 3.3, 4.6)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+    }
+
+    def Xform "Inspect"
+    {
+        custom uniform string yggdrasil:equipmentInstanceId = "paint-inspect"
+        double3 xformOp:translate = (-27.5, 0, -8)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Cube "Frame"
+        {
+            double size = 1
+            color3f[] primvars:displayColor = [(0.6, 0.6, 0.6)]
+            double3 xformOp:translate = (0, 1.5, 0)
+            float3 xformOp:scale = (6, 3, 4.4)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+    }
+}

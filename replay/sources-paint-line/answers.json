@@ -1,0 +1,87 @@
+{
+  "early": {
+    "askedAt": "2026-11-09T00:34:10.000Z",
+    "cars": {
+      "1": "its paint is finished",
+      "2": "film-build: failed and not repaired",
+      "3": "clear: not baked long enough",
+      "4": "surface: failed and not repaired",
+      "5": "its paint is finished",
+      "6": "film-build: not inspected"
+    },
+    "holds": {
+      "dip-oven-hot": {
+        "seen": [
+          5,
+          6
+        ]
+      }
+    }
+  },
+  "middle": {
+    "askedAt": "2026-11-09T00:39:00.000Z",
+    "cars": {
+      "1": "its paint is finished",
+      "2": "clear: not baked long enough",
+      "3": "its paint is finished",
+      "4": "clear: not applied after base",
+      "5": "its paint is finished",
+      "6": "surface: not inspected after its repair"
+    },
+    "holds": {
+      "dip-oven-hot": {
+        "seen": [
+          5,
+          6
+        ]
+      }
+    }
+  },
+  "final": {
+    "askedAt": "2026-11-09T00:45:00.000Z",
+    "cars": {
+      "1": "its paint is finished",
+      "2": "its paint is finished",
+      "3": "its paint is finished",
+      "4": "film-build: not inspected after the last coat",
+      "5": "its paint is finished",
+      "6": "its paint is finished"
+    },
+    "holds": {
+      "dip-oven-hot": {
+        "seen": [
+          5,
+          6
+        ]
+      },
+      "primer-pump": {
+        "sure": [
+          2
+        ],
+        "maybe": [
+          1
+        ]
+      }
+    }
+  },
+  "batches": {
+    "PR1": {
+      "sure": [],
+      "maybe": [
+        1
+      ]
+    },
+    "PR2": {
+      "sure": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "maybe": [
+        1
+      ]
+    }
+  }
+}
