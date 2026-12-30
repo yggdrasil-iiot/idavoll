@@ -403,3 +403,20 @@ aside .trace { grid-column: 2; padding: 0; justify-self: start; margin-top: 4px;
 .cars-by-area td [data-marked] { font-weight: 700; color: var(--problem); }
 .cars-by-area .why td { padding: 0 2px 6px 6px; border-bottom: 1px solid var(--line); text-align: left; }
 .cars-by-area [data-chosen] { background: var(--ground); }
+.lanes { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.lanes :is(th, td) { padding: 3px 1px; font-weight: 400; font-size: 12px; text-align: center; }
+.lanes tr:first-child td { color: var(--quiet); text-align: left; }
+.lanes tr:first-child td:nth-child(3) { text-align: right; }
+.lanes th:first-child { width: 48px; text-align: left; font-size: 13px; }
+.lanes th small { display: block; font-size: 11px; color: var(--affected); }
+.lanes td:last-child { width: 42px; }
+.lanes .count { text-align: right; font-variant-numeric: tabular-nums; }
+.lanes [data-full] .count { font-weight: 700; }
+.lanes tr:not(:first-child) td:not(.count):empty::before { content: ""; display: block; height: 30px; border: 1px dashed var(--line); border-radius: 3px; }
+.lanes button { width: 100%; height: 30px; padding: 0; border: 1px solid var(--line); border-bottom-width: 6px; border-radius: 3px; background: var(--paper); font: inherit; font-size: 12px; font-variant-numeric: tabular-nums; color: inherit; cursor: pointer; }
+.lanes [data-colour="red"] { border-bottom-color: #8f2f33; }
+.lanes [data-colour="white"] { border-bottom-color: #b9c1c6; }
+.lanes [data-colour="blue"] { border-bottom-color: #23395d; }
+.lanes [data-wrong] { font-weight: 700; color: var(--problem); }
+.lanes [aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 0; }
+.sequence { margin: 0; font-variant-numeric: tabular-nums; }

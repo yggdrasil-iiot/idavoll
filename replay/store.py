@@ -19,9 +19,9 @@ KEPT = ("floor.json", "buffer.jsonl", "genealogy.jsonl", "occupancy.jsonl")
 STEPS = {"arriving": "visit.arrived", "departing": "visit.departed"}
 
 
-def store(sources: Path):
+def store(sources: Path, file: str = "buffer.jsonl"):
     arrived: dict[tuple[str, str], str] = {}  # the arrival that a departure ends, by unit and place
-    for n, e in enumerate(lines(sources / "buffer.jsonl"), 1):
+    for n, e in enumerate(lines(sources / file), 1):
         v = e["data"]
         unit, place = v["epcList"][1].rsplit(":", 1)[1], v["readPoint"]["id"]
         if v["bizStep"] == "arriving":
@@ -29,7 +29,7 @@ def store(sources: Path):
         else:
             arrival = arrived.pop((unit, place))
         data = {"station": place, "arrivalEventId": arrival}
-        yield event(TWIN, STEPS[v["bizStep"]], unit, millis(v["eventTime"]), "buffer.jsonl", n, data, millis(v["recordTime"]))
+        yield event(TWIN, STEPS[v["bizStep"]], unit, millis(v["eventTime"]), file, n, data, millis(v["recordTime"]))
 
 
 def build(sources: Path = SOURCES, out: Path = OUT) -> dict:

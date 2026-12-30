@@ -37,6 +37,8 @@ CASES = {"revised": Case("line2.usda", registry("revised"), KEYS, *LINE, 1),
          # The two judged layers of the hall, against the release that added the painted body store.
          "store-line2-cell": Case("line2.usda", PBS / "registry", STORE_KEYS, *LINE, 0),
          "store-pbs-exit": Case("pbs.usda", PBS / "registry", STORE_KEYS, "pbs-exit", "pbs", 0),
+         # The larger store: the same approved machines, in a building of their own.
+         "crowded-pbs-exit": Case("body-store.usda", PBS / "registry", STORE_KEYS, "pbs-exit", "pbs", 0),
          # All five layers against the release that added the shops before the hall.
          "plant-line2-cell": Case("line2.usda", PLANT / "registry", PLANT_KEYS, *LINE, 0),
          "plant-pbs-exit": Case("pbs.usda", PLANT / "registry", PLANT_KEYS, "pbs-exit", "pbs", 0),

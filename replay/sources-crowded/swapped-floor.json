@@ -1,0 +1,182 @@
+{
+  "run": "e35-swapped",
+  "t0": "2026-11-09T00:50:00.000Z",
+  "taktMs": 90000,
+  "policy": "dynamic",
+  "lanes": [
+    {
+      "id": "L1",
+      "capacity": 10,
+      "equipment": "synthetic-site:pbs:pbs-lane1"
+    },
+    {
+      "id": "L2",
+      "capacity": 10,
+      "equipment": "synthetic-site:pbs:pbs-lane2"
+    },
+    {
+      "id": "L3",
+      "capacity": 10,
+      "equipment": "synthetic-site:pbs:pbs-lane3"
+    },
+    {
+      "id": "L4",
+      "capacity": 10,
+      "equipment": "synthetic-site:pbs:pbs-lane4"
+    }
+  ],
+  "lift": {
+    "equipment": "synthetic-site:pbs:pbs-lift1",
+    "toLiftMs": 15000,
+    "liftMs": 20000
+  },
+  "releaseFrom": 14,
+  "entering": [
+    {
+      "carrier": "urn:sindri:skid:SK01",
+      "unitId": "UNIT0000000000001",
+      "step": 0
+    },
+    {
+      "carrier": "urn:sindri:skid:SK02",
+      "unitId": "UNIT0000000000002",
+      "step": 0
+    },
+    {
+      "carrier": "urn:sindri:skid:SK03",
+      "unitId": "UNIT0000000000003",
+      "step": 1
+    },
+    {
+      "carrier": "urn:sindri:skid:SK04",
+      "unitId": "UNIT0000000000004",
+      "step": 1
+    },
+    {
+      "carrier": "urn:sindri:skid:SK05",
+      "unitId": "UNIT0000000000005",
+      "step": 2
+    },
+    {
+      "carrier": "urn:sindri:skid:SK06",
+      "unitId": "UNIT0000000000006",
+      "step": 2
+    },
+    {
+      "carrier": "urn:sindri:skid:SK07",
+      "unitId": "UNIT0000000000007",
+      "step": 3
+    },
+    {
+      "carrier": "urn:sindri:skid:SK08",
+      "unitId": "UNIT0000000000008",
+      "step": 3
+    },
+    {
+      "carrier": "urn:sindri:skid:SK09",
+      "unitId": "UNIT0000000000009",
+      "step": 4
+    },
+    {
+      "carrier": "urn:sindri:skid:SK10",
+      "unitId": "UNIT0000000000010",
+      "step": 4
+    },
+    {
+      "carrier": "urn:sindri:skid:SK11",
+      "unitId": "UNIT0000000000012",
+      "step": 5
+    },
+    {
+      "carrier": "urn:sindri:skid:SK12",
+      "unitId": "UNIT0000000000011",
+      "step": 5
+    },
+    {
+      "carrier": "urn:sindri:skid:SK13",
+      "unitId": "UNIT0000000000013",
+      "step": 6
+    },
+    {
+      "carrier": "urn:sindri:skid:SK14",
+      "unitId": "UNIT0000000000014",
+      "step": 6
+    },
+    {
+      "carrier": "urn:sindri:skid:SK15",
+      "unitId": "UNIT0000000000015",
+      "step": 7
+    },
+    {
+      "carrier": "urn:sindri:skid:SK16",
+      "unitId": "UNIT0000000000016",
+      "step": 7
+    },
+    {
+      "carrier": "urn:sindri:skid:SK17",
+      "unitId": "UNIT0000000000017",
+      "step": 8
+    },
+    {
+      "carrier": "urn:sindri:skid:SK18",
+      "unitId": "UNIT0000000000018",
+      "step": 8
+    },
+    {
+      "carrier": "urn:sindri:skid:SK19",
+      "unitId": "UNIT0000000000019",
+      "step": 9
+    },
+    {
+      "carrier": "urn:sindri:skid:SK20",
+      "unitId": "UNIT0000000000020",
+      "step": 9
+    },
+    {
+      "carrier": "urn:sindri:skid:SK21",
+      "unitId": "UNIT0000000000021",
+      "step": 10
+    },
+    {
+      "carrier": "urn:sindri:skid:SK22",
+      "unitId": "UNIT0000000000022",
+      "step": 10
+    },
+    {
+      "carrier": "urn:sindri:skid:SK23",
+      "unitId": "UNIT0000000000023",
+      "step": 11
+    },
+    {
+      "carrier": "urn:sindri:skid:SK24",
+      "unitId": "UNIT0000000000024",
+      "step": 11
+    }
+  ],
+  "assemblyOrder": [
+    "UNIT0000000000001",
+    "UNIT0000000000004",
+    "UNIT0000000000008",
+    "UNIT0000000000002",
+    "UNIT0000000000005",
+    "UNIT0000000000009",
+    "UNIT0000000000003",
+    "UNIT0000000000013",
+    "UNIT0000000000016",
+    "UNIT0000000000006",
+    "UNIT0000000000014",
+    "UNIT0000000000020",
+    "UNIT0000000000007",
+    "UNIT0000000000018",
+    "UNIT0000000000021",
+    "UNIT0000000000010",
+    "UNIT0000000000022",
+    "UNIT0000000000024",
+    "UNIT0000000000011",
+    "UNIT0000000000012",
+    "UNIT0000000000015",
+    "UNIT0000000000017",
+    "UNIT0000000000019",
+    "UNIT0000000000023"
+  ]
+}
