@@ -1,0 +1,179 @@
+#usda 1.0
+(
+    defaultPrim = "BodyLine"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def Xform "BodyLine"
+{
+    custom uniform string yggdrasil:bindingRuleVersion = "2.1.0"
+    custom uniform string yggdrasil:streamId = "line2"
+    custom uniform string yggdrasil:sceneId = "body-line"
+    custom uniform string yggdrasil:equipmentHierarchyId = "line2-plant"
+    custom uniform string yggdrasil:authoredRelease:id = "line2-release"
+    custom uniform string yggdrasil:authoredRelease:version = "1.8.0"
+    custom uniform string yggdrasil:authoredRelease:sha256 = "e7e2d8696e6aad0e19ba8161bb84c294c1bee041fad080833cc8df4c1805fde3"
+
+    def Xform "Underbody"
+    {
+        custom uniform string yggdrasil:equipmentInstanceId = "underbody-cell"
+        double3 xformOp:translate = (-22, 0, 4)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Cube "Frame"
+        {
+            double size = 1
+            color3f[] primvars:displayColor = [(0.6, 0.6, 0.6)]
+            double3 xformOp:translate = (0, 0.35, 0)
+            float3 xformOp:scale = (4.9, 0.7, 2.2)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+    }
+
+    def Xform "SideLeft"
+    {
+        custom uniform string yggdrasil:equipmentInstanceId = "side-lh-cell"
+        double3 xformOp:translate = (-3, 0, -8.6)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Cube "Frame"
+        {
+            double size = 1
+            color3f[] primvars:displayColor = [(0.6, 0.6, 0.6)]
+            double3 xformOp:translate = (0, 1.15, 0)
+            float3 xformOp:scale = (4.1, 2.3, 1)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+    }
+
+    def Xform "SideRight"
+    {
+        custom uniform string yggdrasil:equipmentInstanceId = "side-rh-cell"
+        double3 xformOp:translate = (6, 0, -8.6)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Cube "Frame"
+        {
+            double size = 1
+            color3f[] primvars:displayColor = [(0.6, 0.6, 0.6)]
+            double3 xformOp:translate = (0, 1.15, 0)
+            float3 xformOp:scale = (4.1, 2.3, 1)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+    }
+
+    def Xform "Framing"
+    {
+        custom uniform string yggdrasil:equipmentInstanceId = "weld-cell"
+        double3 xformOp:translate = (-6, 0, 4)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Cube "Frame"
+        {
+            double size = 1
+            color3f[] primvars:displayColor = [(0.6, 0.6, 0.6)]
+            double3 xformOp:translate = (0, 2, 0)
+            float3 xformOp:scale = (5.2, 4, 3.7)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Xform "Robot1"
+        {
+            custom uniform string yggdrasil:equipmentInstanceId = "weld-robot1"
+            double3 xformOp:translate = (-1.25, 0, 2.7)
+            float xformOp:rotateY = 180
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+
+            def Cube "Arm"
+            {
+                double size = 1
+                color3f[] primvars:displayColor = [(0.6, 0.6, 0.6)]
+                double3 xformOp:translate = (0, 1.2, 0)
+                float3 xformOp:scale = (0.7, 2.4, 0.7)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+        }
+
+        def Xform "Robot2"
+        {
+            custom uniform string yggdrasil:equipmentInstanceId = "weld-robot2"
+            double3 xformOp:translate = (1.25, 0, 2.7)
+            float xformOp:rotateY = 180
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+
+            def Cube "Arm"
+            {
+                double size = 1
+                color3f[] primvars:displayColor = [(0.6, 0.6, 0.6)]
+                double3 xformOp:translate = (0, 1.2, 0)
+                float3 xformOp:scale = (0.7, 2.4, 0.7)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+        }
+
+        def Xform "Robot3"
+        {
+            custom uniform string yggdrasil:equipmentInstanceId = "weld-robot3"
+            double3 xformOp:translate = (-1.25, 0, -2.7)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+
+            def Cube "Arm"
+            {
+                double size = 1
+                color3f[] primvars:displayColor = [(0.6, 0.6, 0.6)]
+                double3 xformOp:translate = (0, 1.2, 0)
+                float3 xformOp:scale = (0.7, 2.4, 0.7)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+        }
+
+        def Xform "Robot4"
+        {
+            custom uniform string yggdrasil:equipmentInstanceId = "weld-robot4"
+            double3 xformOp:translate = (1.25, 0, -2.7)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+
+            def Cube "Arm"
+            {
+                double size = 1
+                color3f[] primvars:displayColor = [(0.6, 0.6, 0.6)]
+                double3 xformOp:translate = (0, 1.2, 0)
+                float3 xformOp:scale = (0.7, 2.4, 0.7)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+        }
+    }
+
+    def Xform "Closure"
+    {
+        custom uniform string yggdrasil:equipmentInstanceId = "closure-cell"
+        double3 xformOp:translate = (9, 0, 4)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Cube "Frame"
+        {
+            double size = 1
+            color3f[] primvars:displayColor = [(0.6, 0.6, 0.6)]
+            double3 xformOp:translate = (0, 0.6, 0)
+            float3 xformOp:scale = (4.9, 1.2, 5.9)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+    }
+
+    def Xform "Inspect"
+    {
+        custom uniform string yggdrasil:equipmentInstanceId = "body-inspect"
+        double3 xformOp:translate = (23, 0, 4)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Cube "Frame"
+        {
+            double size = 1
+            color3f[] primvars:displayColor = [(0.6, 0.6, 0.6)]
+            double3 xformOp:translate = (0, 1.5, 0)
+            float3 xformOp:scale = (5.2, 3, 4.4)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+    }
+}

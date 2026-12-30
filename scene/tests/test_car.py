@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from scene.car import SOURCE, PARTS, STATES, SUV, SUV_PARTS, SUV_STATES, Model, convert, convert_parts, convert_suv
+from scene.car import SOURCE, PARTS, STATES, SUV, SUV_PARTS, SUV_STATES, Model, convert, convert_body, convert_parts, convert_suv
 from scene.fetch import fetch
 from scene.kit import KIT, LINE_HEIGHTS, bodies, placements
 
@@ -119,3 +119,17 @@ def test_a_car_in_pieces_has_every_part_that_a_record_can_name(source, suv):
     for left, right in (("door-lh", "door-rh"), ("window-lift-lh", "window-lift-rh"), ("seat-1", "seat-2"), ("wheel-1", "wheel-2"), ("wheel-3", "wheel-4")):
         assert middle[left][2] < -0.2 and middle[right][2] > 0.2
     assert middle["wheel-1"][0] > 1 and middle["wheel-3"][0] < -1
+
+
+@pytest.mark.parametrize(("source", "suv"), [(SOURCE, False), (SUV, True)], ids=["sedan", "suv"])
+def test_a_bare_body_is_cut_into_the_parts_that_are_welded(source, suv):
+    pieces = Model(convert_body(source.read_bytes(), suv, baked=False), walk=False)
+    middle = {}
+    for mesh in pieces.json["meshes"]:
+        points = np.concatenate([pieces.read(p["attributes"]["POSITION"]) for p in mesh["primitives"]])
+        middle[mesh["name"]] = (points.min(axis=0) + points.max(axis=0)) / 2
+    assert set(middle) == {"floor", "side-lh", "side-rh", "roof", "door-lh", "door-rh", "hood"}
+    for left, right in (("side-lh", "side-rh"), ("door-lh", "door-rh")):
+        assert middle[left][2] < -0.2 and middle[right][2] > 0.2
+    assert middle["roof"][1] > 1.2 and middle["hood"][0] > 0.8
+    assert [m["name"] for m in pieces.json["materials"]] == ["Steel"]

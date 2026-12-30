@@ -22,6 +22,14 @@ export const VIEWS: Record<string, View> = {
   marriage: { from: [2.2, 4.9, 7.6], to: [7.2, 1.4, -0.5] },
   wheels: { from: [8.8, 3.1, 6.4], to: [14.4, 0.9, -0.2] },
   "doors-on": { from: [22.4, 4.4, 7.6], to: [28.2, 1.3, -1.8] },
+  making: { from: [-33.0, 8.4, 13.4], to: [-6.0, -0.6, -2.6] },
+  blank: { from: [-34.4, 4.6, -2.0], to: [-27.6, 1.2, -8.8] },
+  stamp: { from: [-24.4, 5.6, 0.2], to: [-15.6, 2.8, -8.8] },
+  sides: { from: [-7.8, 4.4, -0.6], to: [1.4, 1.0, -8.8] },
+  floor: { from: [-28.4, 4.0, 11.6], to: [-21.6, 0.9, 3.6] },
+  framing: { from: [-12.8, 4.2, 11.8], to: [-5.6, 1.1, 3.6] },
+  closures: { from: [2.6, 4.2, 11.6], to: [9.2, 1.0, 3.4] },
+  bodycheck: { from: [16.6, 3.6, 11.4], to: [23.2, 1.0, 3.6] },
   coating: { from: [-35.0, 9.0, 15.2], to: [-6.0, -0.4, -2.4] },
   dip: { from: [-31.4, 5.2, 12.0], to: [-21.4, 2.0, 3.6] },
   "dip-oven": { from: [-9.6, 4.4, 12.4], to: [1.4, 1.4, 3.6] },
@@ -51,6 +59,9 @@ export const SHOP_STOPS: Record<string, string> = { press: "프레스", weld: "�
 
 /** The stops of the longer assembly line, in the order of the work. */
 export const ASSEMBLY_STOPS: Record<string, string> = { assembly: "라인 전체", "doors-off": "문 떼기", "door-line": "문 라인", glass: "앞유리", marriage: "구동계 결합", wheels: "바퀴", "doors-on": "문 달기" };
+
+/** The stops of the press line and the body line, from the coil to the body. */
+export const BODY_STOPS: Record<string, string> = { making: "라인 전체", blank: "블랭킹", stamp: "프레스", sides: "사이드 용접", floor: "언더바디", framing: "프레이밍", closures: "도어·후드", bodycheck: "차체 검사" };
 
 /** The stops of the paint line, in the order of the layers. */
 export const PAINT_STOPS: Record<string, string> = { coating: "라인 전체", dip: "전처리·전착", "dip-oven": "전착 건조로", sealer: "실러", primer: "중도", base: "베이스", clear: "클리어", bake: "건조로", check: "도장 검사" };

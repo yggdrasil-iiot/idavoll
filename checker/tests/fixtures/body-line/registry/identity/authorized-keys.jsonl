@@ -1,0 +1,14 @@
+{"principal":"proposer","publicKey":"MCowBQYDK2VwAyEA7mj017kbR+0SDXcsdh62FrsTYUZ8O5LL8hFpUn6uSVE=","notAfter":"2026-12-26T21:54:00.664021700Z"}
+{"principal":"proposer","publicKey":"MCowBQYDK2VwAyEANy1BD8O0LZKpPl1E5QsPdf7YLWBYUR/hkLtRK7g9AfE=","notBefore":"2026-12-26T21:54:00.664021700Z","notAfter":"2026-12-27T04:54:19.642880200Z"}
+{"principal":"proposer","publicKey":"MCowBQYDK2VwAyEA0iBqYmBMBxmLrPw4Mow+IHdpVLcSKYUd+wuHn+amZeI=","notBefore":"2026-12-27T04:54:19.642880200Z","notAfter":"2026-12-29T05:53:59.044680400Z"}
+{"principal":"proposer","publicKey":"MCowBQYDK2VwAyEA/7KxeeBX3A+Apx0ktk795Sm7HWR7n02Rf5ceh721n1g=","notBefore":"2026-12-29T05:53:59.044680400Z","notAfter":"2026-12-29T17:39:49.890129500Z"}
+{"principal":"proposer","publicKey":"MCowBQYDK2VwAyEAu6q8ErvjhLatCQhhgdgW4E32oYU8VI1j2Tb7WOyN6Zc=","notBefore":"2026-12-29T17:39:49.890129500Z","notAfter":"2026-12-29T18:44:44.699162Z"}
+{"principal":"proposer","publicKey":"MCowBQYDK2VwAyEA8hmQC5uwpuenZVSn8JdZ2xLaXRNqb7PEbrVp4QK62lA=","notBefore":"2026-12-29T18:44:44.699162Z","notAfter":"2026-12-29T19:47:39.180381800Z"}
+{"principal":"proposer","publicKey":"MCowBQYDK2VwAyEAN7/P4j8tTH+0Uw0nYQLl1XwHwIER/yJ+l3M294094WM=","notBefore":"2026-12-29T19:47:39.180381800Z"}
+{"principal":"approver","publicKey":"MCowBQYDK2VwAyEAfIZlATNGQ9Q65qDPJTvoIXv8W3FxFOjSisStzIr7JPE=","notAfter":"2026-12-26T21:54:01.032380800Z"}
+{"principal":"approver","publicKey":"MCowBQYDK2VwAyEAvGcu2deNET4qe9hTpwNvq8dHQNLhXt18y0b8IjZ6Qd8=","notBefore":"2026-12-26T21:54:01.032380800Z","notAfter":"2026-12-27T04:54:20.235345900Z"}
+{"principal":"approver","publicKey":"MCowBQYDK2VwAyEACObhqZNqoovHNAxA1gXHfbfqPcmTRx2Sr7ut7WByCB8=","notBefore":"2026-12-27T04:54:20.235345900Z","notAfter":"2026-12-29T05:53:59.681714300Z"}
+{"principal":"approver","publicKey":"MCowBQYDK2VwAyEADh3WF/0YS4H1vrarmsbHWR/PFbD7R8//VwEgw6nJ+7M=","notBefore":"2026-12-29T05:53:59.681714300Z","notAfter":"2026-12-29T17:39:50.850734Z"}
+{"principal":"approver","publicKey":"MCowBQYDK2VwAyEA5eP84yF34yBA1+4W3+FWveLVjN3oo/DBgw1C4HOoutI=","notBefore":"2026-12-29T17:39:50.850734Z","notAfter":"2026-12-29T18:44:45.377370500Z"}
+{"principal":"approver","publicKey":"MCowBQYDK2VwAyEAOcuEgP/WYqj6/i4mqsDvJ2FGjw82UQtaw8YF4mq4I74=","notBefore":"2026-12-29T18:44:45.377370500Z","notAfter":"2026-12-29T19:47:40.257658300Z"}
+{"principal":"approver","publicKey":"MCowBQYDK2VwAyEAHsnQ8IxS9h73pHlHWPHzegACyqflJgTkPIVpO1eNuP4=","notBefore":"2026-12-29T19:47:40.257658300Z"}

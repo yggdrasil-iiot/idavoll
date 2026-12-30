@@ -6,6 +6,7 @@ import { BoxGeometry, Group, type InstancedMesh, Matrix4, Mesh, MeshStandardMate
 import { describe, expect, it, vi } from "vitest";
 import { type Report, headline, parseReport, sha256, together, viewOf } from "../src/report";
 import * as ending from "../src/ending";
+import * as making from "../src/making";
 import * as painting from "../src/painting";
 import { STORY, answerAt, assemblyResult, between, doingAt, doorRows, doorsAt, partsAt, piecesOf, recordOf, standingOf as standingIn, tripsOf, workAt as workAtStop } from "../src/assembly";
 import { Fleet, Pieces, placeBodies } from "../src/cars";
@@ -31,7 +32,7 @@ import { PROCESSES, bodiesIn, carsInHall, cellsOf, doing, journeys, plantResult,
 import { jointRows, jointsOf, noteAt, summaryOf } from "../src/joints";
 import { SILENT, holesOf, runsOf, signalHappenings, signalNote, signalResult } from "../src/signal";
 import { partsOf, stopsOf, workAt } from "../src/object";
-import { ASSEMBLY_STOPS, ENDING_STOPS, PAINT_STOPS, SHOP_STOPS, SHOP_VIEWS, STOPS, VIEWS, nameIn } from "../src/views";
+import { ASSEMBLY_STOPS, BODY_STOPS, ENDING_STOPS, PAINT_STOPS, SHOP_STOPS, SHOP_VIEWS, STOPS, VIEWS, nameIn } from "../src/views";
 import { type HallIndex, checkHall, findExported, openHall } from "../src/hall";
 import { COLORS, findPrim, openScene, paint } from "../src/scene";
 
@@ -1107,7 +1108,7 @@ describe("the menu", () => {
     const groups = SCENE_IDS.map((id) => SCENES[id].group);
     expect(groups.filter((g, i) => g !== groups[i - 1])).toEqual(Object.keys(GROUPS));
     expect(new Set(SCENE_IDS.map((id) => SCENES[id].title)).size).toBe(SCENE_IDS.length);
-    expect(SCENE_IDS).toHaveLength(15);
+    expect(SCENE_IDS).toHaveLength(16);
   });
 });
 
@@ -1848,5 +1849,138 @@ describe("the paint line, where bodies get their layers and are baked", () => {
     expect(drawn.sort()).toEqual(Object.keys(PLACES).sort());
     for (const u of units) for (const s of painting.staysOf(all, u)) expect(drawn).toContain(s.station.split(":").at(-1));
     for (const id of drawn) expect(nameOf(id)).not.toBe(id);
+  });
+});
+
+describe("the press line and the body line, where a body comes from its panels", () => {
+  const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf-8");
+  const bytes = (path: string) => new Uint8Array(readFileSync(new URL(`../${path}`, import.meta.url)));
+  const { all, from, to } = new Replay(parseEvents(read("public/replay/body-line.jsonl")));
+  const unit = (n: number) => `UNIT000000000000${n}`;
+  const units = [1, 2, 3, 4, 5, 6].map(unit);
+  const [early, middle, final] = [...new Set(all.making.origins.map((a) => a.at))] as [number, number, number];
+  const layers = read("public/examples/press-line.usda") + read("public/examples/body-line.usda");
+  const PLACES: Record<string, { x: number; z: number }> = Object.fromEntries([...layers.matchAll(/equipmentInstanceId = "([^"]+)"[\s\S]*?xformOp:translate = \(([^)]+)\)/g)]
+    .map(([, id, at]) => { const [x, , z] = at!.split(",").map(Number); return [id!, { x: x!, z: z! }]; }));
+  const place = (station: string) => PLACES[station.split(":").at(-1)!]!;
+  const spots = (time: number) => making.bodiesAt(all, time, place);
+  const size = () => ({ middle: [0, 1.2, 0] as [number, number, number], tall: 1, wide: 0.2 });
+  const parts = (time: number) => making.partsAt(all, time, place, size);
+
+  it("tells which bodies an incident concerns only once Sindri was asked", () => {
+    const bases = (u: string, time: number) => Object.fromEntries([...all.incidents.keys()].map((id) => { const a = answerAt(all, id, time); return [id, a ? making.basesOf(a, u) : null]; }));
+    expect(bases(unit(2), early - 1)["blank-blade"]).toBeNull();
+    expect(bases(unit(2), early)).toMatchObject({ "blank-blade": ["sure"], "outer-die": ["maybe"], "door-hem": [] });
+    // Its door was made while the closure cell was in doubt, and stood in the rack when Sindri was asked first.
+    expect(bases(unit(2), middle)["door-hem"]).toEqual(["holding", "seen"]);
+    expect(bases(unit(1), final)["door-hem"]).toEqual(["seen"]);
+  });
+
+  it("says that a body is concerned, may be concerned or is not, in the words of the record", () => {
+    expect(making.makingResult(all, unit(2), early - 1).tone).toBe("plain");
+    expect(making.makingResult(all, unit(2), early)).toMatchObject({ tone: "affected", title: "품질 사건 1건과 확실히 관련됩니다" });
+    expect(making.makingResult(all, unit(3), early).tone).toBe("pass");
+  });
+
+  it("keeps apart what a body is surely made of and what it may be made of", () => {
+    const five = making.originAt(all, unit(5), final)!;
+    expect(five.maybe).toEqual(expect.arrayContaining(["OR5", "OR6", "IR5", "IR6"]));
+    expect(five.sure).not.toContain("OR5");
+    expect(making.originAt(all, unit(5), early)).toBeUndefined();
+  });
+
+  it("names coils, lots, panels and parts by the work that made them", () => {
+    expect(["C1", "BL1", "OL1", "L1", "A1"].map((t) => making.sortOf(all, t))).toEqual(["코일", "블랭크 묶음", "패널", "부품", "부품"]);
+  });
+
+  it("names the robots of the framing cell with the program that they were permitted to run on the body that stands there", () => {
+    const robots = (time: number) => Object.fromEntries([...making.doingAt(all, time)].filter(([id]) => id.startsWith("weld-robot")));
+    const visits = [...all.visits.values()].filter((v) => v.station.endsWith(":weld-cell"));
+    const of = (n: number) => visits.filter((v) => v.unit === unit(n)).map((v) => robots(v.leave! - 1));
+    expect(of(1)).toEqual([{ "weld-robot1": "BW-10 허가", "weld-robot2": "BW-11 허가" }]);
+    expect(of(2)).toEqual([{ "weld-robot1": "BW-20 허가", "weld-robot3": "BW-21 허가", "weld-robot4": "BW-22 허가" }]);
+    expect(of(4)).toEqual(Array(2).fill({ "weld-robot1": "BW-10 허가", "weld-robot2": "BW-12 허가" }));
+    expect(robots(visits[0]!.enter)).toEqual({});
+  });
+
+  it("has a body only after its floor was welded", () => {
+    for (const u of units) {
+      const built = making.builtAt(all, u);
+      expect(spots(built - 1).some((s) => s.unit === u)).toBe(false);
+      expect(spots(built).some((s) => s.unit === u)).toBe(true);
+    }
+  });
+
+  it("puts a body in its cell while the record says so, and calls every other place an estimate", () => {
+    for (const v of all.visits.values()) for (const time of [v.enter, v.leave! - 1]) {
+      if (time >= making.builtAt(all, v.unit)) expect(spots(time).find((s) => s.unit === v.unit)).toMatchObject({ ...place(v.station), estimated: false });
+    }
+  });
+
+  it("never jumps, and never lets two bodies stand in each other", () => {
+    let before = new Map<string, { x: number; z: number }>();
+    for (let time = from; time <= to; time += 250) {
+      const now = spots(time);
+      for (const s of now) {
+        const b = before.get(s.unit);
+        if (b) expect(Math.hypot(s.x - b.x, s.z - b.z), `${s.unit} at ${new Date(time).toISOString()}`).toBeLessThan(1.2);
+      }
+      now.forEach((a, i) => now.slice(i + 1).forEach((b) => {
+        expect(Math.abs(a.x - b.x) > 4.3 || Math.abs(a.z - b.z) > 1.85, `${a.unit} and ${b.unit} at ${new Date(time).toISOString()}`).toBe(true);
+      }));
+      before = new Map(now.map((s) => [s.unit, s]));
+    }
+  });
+
+  it("shows every part either on its body or beside it, and never at two places", () => {
+    for (let time = from; time <= to; time += 2000) {
+      const loose = parts(time);
+      expect(new Set(loose.map((p) => p.part)).size).toBe(loose.length);
+      for (const u of units) {
+        const worn = making.wornBy(all, u, time);
+        expect(new Set(worn).size).toBe(worn.length);
+        for (const p of loose) if (p.onto === u) expect(worn, `${p.part} at ${new Date(time).toISOString()}`).not.toContain(p.piece);
+      }
+    }
+    expect(parts(to).map((p) => p.part).sort()).toEqual(["L7"]);
+  });
+
+  it("never lets two parts of a kind wait at the same place", () => {
+    for (let time = from; time <= to; time += 2000) {
+      const loose = parts(time).filter((p) => p.lie === 0);
+      loose.forEach((a, i) => loose.slice(i + 1).filter((b) => b.piece === a.piece).forEach((b) => {
+        expect(Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1], a.at[2] - b.at[2]), `${a.part} and ${b.part} at ${new Date(time).toISOString()}`).toBeGreaterThan(0.1);
+      }));
+    }
+  });
+
+  it("goes on the way that the building has", () => {
+    const scene = read("scene/body_line.py");
+    const numbers = (name: RegExp) => name.exec(scene)![1]!.match(/-?\d+\.?\d*/g)!.map(Number);
+    const { row, lane, panels, gates, waiting } = making.WAY;
+    expect(numbers(/^ROW, LANE, PANELS = (.*)$/m)).toEqual([row, lane, panels]);
+    expect(numbers(/^CROSSINGS = (.*)$/m)).toEqual(gates);
+    expect(numbers(/^WAITING = (.*)$/m)).toEqual([waiting]);
+    for (const x of Object.values(making.WAY.into)) expect(gates).toContain(x);
+  });
+
+  it("has a view and a time for every stop", () => {
+    for (const stop of Object.keys(BODY_STOPS)) expect(VIEWS).toHaveProperty(stop);
+    for (const u of units) for (const stop of Object.keys(BODY_STOPS).slice(1)) expect(making.workAt(all, stop, u), `${stop} ${u}`).not.toBeNull();
+  });
+
+  it("binds every machine of the record in its building", async () => {
+    const index = await checkHall(read("public/shops/body-line.json"), { "press-line": file("press-line.usda"), "body-line": file("body-line.usda") }, bytes("public/shops/body-line.glb"));
+    const machines = index.bindings.flatMap((b) => b.equipment.map((e) => e.equipmentInstanceId));
+    const named = [...all.works.map((w) => w.station), ...[...all.visits.values()].map((v) => v.station), ...all.permits.map((p) => p.equipment)].map((s) => s.split(":").at(-1)!);
+    for (const id of new Set(named)) expect(machines).toContain(id);
+    for (const id of machines) expect(nameOf(id)).not.toBe(id);
+  });
+
+  it("has a piece of both car models for every part", async () => {
+    for (const model of ["sedan", "suv"]) {
+      const car = await openHall(bytes(`public/shops/${model}-body.glb`));
+      expect(car.children.map((c) => c.userData.state as string).sort()).toEqual(["door-lh", "door-rh", "floor", "hood", "roof", "side-lh", "side-rh"]);
+    }
   });
 });

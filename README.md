@@ -75,6 +75,8 @@ python -m checker.check_binding scene.usda --registry REGISTRY \
 
 도장 라인 건물의 결속 레이어는 스테이션 8개로 구성된 `public/examples/paint-line.usda`입니다. 승인된 대응표는 `checker/tests/fixtures/paint-line`의 서명된 테스트 레지스트리(릴리스 1.7.0)에 있습니다.
 
+프레스와 차체 라인 건물의 결속 레이어는 `public/examples/press-line.usda`(설비 3개)와 `public/examples/body-line.usda`(설비 10개)입니다. 승인된 대응표는 `checker/tests/fixtures/body-line`의 서명된 테스트 레지스트리(릴리스 1.8.0)에 있습니다.
+
 레이어마다 결속 판정 파일을 함께 입력받으며, 일치 판정이 아니거나 다른 파일을 판정한 것이면 거절합니다. 종료 코드는 결속 검사기와 같습니다(`0` 일치, `1` 불일치, `2` 확인 불가).
 
 ```bash
@@ -122,6 +124,8 @@ python -m pytest checker scene replay -q
 | [`?scene=drift`](https://yggdrasil-iiot.github.io/idavoll/?scene=drift) | 도장 차체 보관장 레인 3 막힘과 트윈의 판단 | [영상](https://github.com/yggdrasil-iiot/idavoll/releases/download/scene-videos-2/drift.mp4) |
 | [`?scene=plant`](https://yggdrasil-iiot.github.io/idavoll/?scene=plant) | 전 공정 재생 | |
 | [`?scene=store`](https://yggdrasil-iiot.github.io/idavoll/?scene=store) | 도장 차체 보관장 | |
+| [`?scene=making`](https://yggdrasil-iiot.github.io/idavoll/?scene=making) | 코일과 패널의 차체 추적, 용접 로봇이 허가받은 프로그램 | |
+| [`?scene=layers`](https://yggdrasil-iiot.github.io/idavoll/?scene=layers) | 차체별 도장 층과 건조, 다시 칠한 이유 | |
 | [`?scene=doors`](https://yggdrasil-iiot.github.io/idavoll/?scene=doors) | 떼어 낸 문이 문 라인을 거쳐 같은 차량으로 돌아오는 과정과 품질 사건에 대한 Sindri의 답 | |
 | [`?scene=shipping`](https://yggdrasil-iiot.github.io/idavoll/?scene=shipping) | 완성된 차량의 검사와 재작업, 출하할 수 없는 이유에 대한 Sindri의 답 | |
 
@@ -143,7 +147,7 @@ python video/record.py http://localhost:5178 결과.mp4 --scene write
 ## 화면 구성
 
 - 위쪽 막대에는 지금 보는 묶음과 장면, 앞뒤 장면으로 가는 단추, 기록에 쓴 제품과 커밋이 있습니다. 제품과 커밋은 기록의 매니페스트에서 읽습니다.
-- 왼쪽 메뉴는 장면 열네 개를 다섯 묶음(명령과 변경, 품질 조사, 설비 정의, 통신과 현장 상태, 생산 흐름)으로 나눕니다. 창 너비가 1440픽셀보다 좁으면 `장면 14개` 단추로 메뉴를 엽니다.
+- 왼쪽 메뉴는 장면 열여섯 개를 다섯 묶음(명령과 변경, 품질 조사, 설비 정의, 통신과 현장 상태, 생산 흐름)으로 나눕니다. 창 너비가 1440픽셀보다 좁으면 `장면 16개` 단추로 메뉴를 엽니다.
 - 가운데는 볼 곳을 고르는 줄, 3D 화면, 시간축 순서입니다. 시간축의 분홍 띠는 의심 구간입니다.
 - 늦게 도착한 기록이 있는 장면에는 `사후 분석`과 `당시 관측` 단추가 있습니다. `당시 관측`은 그 시각까지 도착한 기록만 보여 줍니다. 프레스, 차체, 도장의 작업 기록은 작업이 끝난 뒤에 도착합니다.
 
@@ -422,6 +426,20 @@ python -m replay.store 보고서폴더
 
 ```bash
 python -m replay.plant 보고서폴더
+```
+
+## 코일에서 차체까지
+
+`making` 장면은 `yggdrasil-integration`의 게이트 `E32` 기록을 재생합니다. 코일 세 개를 잘라 블랭크를 만들고 프레스로 패널을 찍어 차체 여섯 대를 용접합니다. 차체는 언더바디 셀에서 시작해 프레이밍 셀에서 사이드와 지붕을, 클로저 셀에서 문과 후드를 달고 차체 검사를 받습니다. 장면은 `Sindri`가 첫 답을 낸 시각에 멈춘 채로 열리며 차량 `002`가 선택되어 있습니다.
+
+오른쪽 패널은 고른 차체가 어느 부품, 패널, 블랭크 묶음, 코일로 만들어졌는지 보여 줍니다. 묶음에서 어느 블랭크가 어느 패널이 되었는지는 기록에 없으므로 확실한 것과 가능성이 있는 것을 나누어 적습니다. 거꾸로 패널, 묶음, 코일 하나가 어느 차체로 갔는지도 보여 줍니다. 금형이나 용접 지그의 점검이 불합격하면 관련된 차체가 나옵니다. 답은 모두 `Sindri`가 냈으며 뷰어는 판정하지 않습니다.
+
+프레이밍 셀의 용접 로봇은 방문마다 허가받은 용접 프로그램을 이름표에 보여 줍니다. 라인이 도는 중에 세단의 프로그램이 바뀌어서 그 뒤에 만든 작업지시만 새 프로그램을 받습니다. 로봇이 실제로 무엇으로 용접했는지는 이 기록에 없고 게이트 `E33`이 확인합니다.
+
+차체는 언더바디를 용접한 기록이 끝난 시각에 나타나고, 부품은 거치대에서 기다리다가 용접되는 동안 차체로 옮겨집니다. 떼어 낸 문은 차체 옆에 놓입니다. 스테이션 사이의 길은 추정이며 그때 차체의 이름표에는 `위치 추정`이라고 적습니다.
+
+```bash
+python -m replay.body_line 보고서폴더
 ```
 
 ## 도장 층과 건조

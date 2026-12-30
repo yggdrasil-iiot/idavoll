@@ -29,8 +29,8 @@ from checker.composition import INDEX_FORMAT, Unreadable, compare_layers
 
 from .author import SHOPS, author
 from .bake import Voxels, part_light, refine, samples, srgb, webp
-from .building import ASSEMBLY, BUILDINGS
-from .car import SOURCE, SUV, convert, convert_parts, convert_suv
+from .building import ASSEMBLY, BODY_LINE, BUILDINGS
+from .car import SOURCE, SUV, convert, convert_body, convert_parts, convert_suv
 from .fetch import fetch
 from .glb import Glb
 from .kit import LINE_HEIGHTS, bodies
@@ -367,6 +367,12 @@ def export_car_parts() -> tuple[dict[str, bytes], dict]:
     return files, {"carParts": {name.removesuffix("-parts.glb"): hashlib.sha256(data).hexdigest() for name, data in files.items()}, "lineHeights": LINE_HEIGHTS}
 
 
+def export_bodies() -> tuple[dict[str, bytes], dict]:
+    """Both bodies in the parts that a record of the body shop names."""
+    files = {f"{model}-body.glb": convert_body(source.read_bytes(), model == "suv") for model, source in (("sedan", SOURCE), ("suv", SUV))}
+    return files, {"bodyParts": {name.removesuffix("-body.glb"): hashlib.sha256(data).hexdigest() for name, data in files.items()}, "lineHeights": LINE_HEIGHTS}
+
+
 def main() -> None:
     wanted = sys.argv[1:] or ["hall", *SHOP_LAYERS]
     if unknown := set(wanted) - {"hall", *SHOP_LAYERS}:
@@ -379,8 +385,8 @@ def main() -> None:
             continue
         glb, index = export_shop(name)
         SHOP_OUT.mkdir(parents=True, exist_ok=True)
-        if name == ASSEMBLY:
-            cars, listed = export_car_parts()
+        if name in (ASSEMBLY, BODY_LINE):
+            cars, listed = export_car_parts() if name == ASSEMBLY else export_bodies()
             index |= listed
             for file, data in cars.items():
                 (SHOP_OUT / file).write_bytes(data)

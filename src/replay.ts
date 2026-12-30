@@ -112,13 +112,15 @@ export type ReplayEvent = Base & (
   | { kind: "body.coated"; data: { station: string; startedAt: string; layer: string; colour: string; batches: string[]; reason?: string } }
   | { kind: "paint.answered"; data: { why: string; of?: string; under?: string } }
   | { kind: "batch.answered"; data: { sure: string[]; maybe: string[] } }
+  | { kind: "origin.answered"; data: { sure: string[]; maybe: string[] } }
+  | { kind: "went.answered"; data: { parts: string[]; sure: string[]; maybe: string[] } }
   | { kind: "hold.answered"; data: Omit<HoldAnswer, "incident" | "at" | "origin"> }
   | { kind: "record.ended"; data: object });
 
 /** Parts that were put on a car or a door, or taken off it, all in one piece of work. */
 export interface PartChange { on: boolean; parent: string; parts: string[]; station: string; from: number; at: number; origin: Origin }
-/** What Sindri answered when it was asked which cars an incident concerns. sure and maybe: cars whose parts were worked on. seen: cars that stood there. cleared: those of them that were found good. shipped: those that have left. */
-export interface HoldAnswer { incident: string; at: number; sure?: string[]; maybe?: string[]; seen?: string[]; cleared?: string[]; shipped?: string[]; origin: Origin }
+/** What Sindri answered when it was asked which cars an incident concerns. sure and maybe: cars whose parts were worked on. seen: cars that stood there. holding: cars that have a part which was made there. cleared: those of them that were found good. shipped: those that have left. */
+export interface HoldAnswer { incident: string; at: number; sure?: string[]; maybe?: string[]; seen?: string[]; holding?: string[]; cleared?: string[]; shipped?: string[]; origin: Origin }
 
 /** One result of an inspection. conforms is what the record says; min and max are the limits that it was held to. */
 export interface Finding { of: string; conforms: boolean; value?: number; uom?: string; min?: number; max?: number }
@@ -130,6 +132,10 @@ export interface Coat { unit: string; layer: string; colour: string; batches: st
 export interface PaintAnswer { unit: string; at: number; why: string; of?: string; under?: string; origin: Origin }
 /** What Sindri answered when it was asked which bodies a batch of paint is on. */
 export interface BatchAnswer { batch: string; at: number; sure: string[]; maybe: string[]; origin: Origin }
+/** What Sindri answered when it was asked what a body was made of: coils, lots, panels and parts. */
+export interface OriginAnswer { unit: string; at: number; sure: string[]; maybe: string[]; origin: Origin }
+/** What Sindri answered when it was asked where a coil, a lot or a panel went. */
+export interface WentAnswer { thing: string; at: number; parts: string[]; sure: string[]; maybe: string[]; origin: Origin }
 /** What Sindri answered when it was asked whether a car may leave. of: the characteristic or the incident. */
 export interface ReleaseAnswer { unit: string; at: number; why: string; of?: string; origin: Origin }
 
@@ -150,7 +156,7 @@ export interface State {
   judgings: Map<string, Judging & { at: number; origin: Origin }>;
   /** In the order in which they were sent. */
   commands: Map<string, Command>;
-  permits: (Permit & { at: number; origin: Origin })[];
+  permits: (Permit & { unit: string; at: number; origin: Origin })[];
   /** By unit. */
   bodies: Map<string, Body>;
   works: Work[];
@@ -171,12 +177,14 @@ export interface State {
   ending: { checks: Check[]; shipped: Map<string, { at: number; origin: Origin }>; answers: ReleaseAnswer[] };
   /** On the paint line, each list in the order in which it was recorded. */
   painting: { coats: Coat[]; answers: PaintAnswer[]; batches: BatchAnswer[] };
+  /** In the body shop, each list in the order in which it was recorded. */
+  making: { origins: OriginAnswer[]; went: WentAnswer[] };
 }
 
 /** fraction is 0 in a visit. Between two visits it runs from 0 to 1, and the place is an estimate, not a record. */
 export interface CarAt { unit: string; station: string; next: string | null; fraction: number }
 
-const TYPE = /^yggdrasil\.(?:forseti\.(visit\.arrived|visit\.departed|incident\.revised|verdict\.recorded|run\.completed|tightening\.attributed)|muninn\.(tightening\.recorded|signal\.received)|sindri\.(visit\.arrived|visit\.departed|incident\.revised|work\.recorded|permit\.issued|body\.built|body\.painted|body\.coated|paint\.answered|batch\.answered|part\.(?:received|installed|removed)|hold\.answered|unit\.(?:inspected|repaired|shipped)|release\.answered)|resequence-twin-lab\.(visit\.arrived|visit\.departed|store\.expected|store\.compared)|hermod\.(attempt\.(?:sent|closed|late|resolved)|setpoint\.restored|step\.compensated)|bifrost\.(command\.proposed|command\.recorded|setpoint\.recorded|tag\.(?:defined|read|commanded|changed|judged))|integration\.(mixer\.read|gate\.did|saga\.read|robot\.ran|reader\.changed|traffic\.captured|traffic\.seen|store\.changed|record\.ended))\.v1$/;
+const TYPE = /^yggdrasil\.(?:forseti\.(visit\.arrived|visit\.departed|incident\.revised|verdict\.recorded|run\.completed|tightening\.attributed)|muninn\.(tightening\.recorded|signal\.received)|sindri\.(visit\.arrived|visit\.departed|incident\.revised|work\.recorded|permit\.issued|body\.built|body\.painted|body\.coated|paint\.answered|batch\.answered|origin\.answered|went\.answered|part\.(?:received|installed|removed)|hold\.answered|unit\.(?:inspected|repaired|shipped)|release\.answered)|resequence-twin-lab\.(visit\.arrived|visit\.departed|store\.expected|store\.compared)|hermod\.(attempt\.(?:sent|closed|late|resolved)|setpoint\.restored|step\.compensated)|bifrost\.(command\.proposed|command\.recorded|setpoint\.recorded|tag\.(?:defined|read|commanded|changed|judged))|integration\.(mixer\.read|gate\.did|saga\.read|robot\.ran|reader\.changed|traffic\.captured|traffic\.seen|store\.changed|record\.ended))\.v1$/;
 
 /** The event numbered n, from 1. */
 export function readEvent(record: object, n: number): ReplayEvent {
@@ -199,7 +207,7 @@ export const emptyState = (): State => ({ visits: new Map(), incidents: new Map(
   signal: { readings: [], changes: [] }, traffic: { captured: null, seen: [] }, twin: { expected: null, blocked: new Set(), answers: [] },
   hold: { reads: [], steps: [], did: [], attempts: [], recorded: [], restored: [], compensated: [] }, fitting: { numbers: new Map(), changes: [], answers: [] },
   ending: { checks: [], shipped: new Map(), answers: [] },
-  painting: { coats: [], answers: [], batches: [] } });
+  painting: { coats: [], answers: [], batches: [] }, making: { origins: [], went: [] } });
 
 export const rulingKey = (incident: string, unit: string): string => `${incident} ${unit}`;
 
@@ -215,7 +223,7 @@ export function apply(state: State, e: ReplayEvent): void {
   } else if (e.kind === "run.completed") {
     state.judgings.set(e.subject, { ...e.data, at: e.at, origin: e.origin });
   } else if (e.kind === "permit.issued") {
-    state.permits = [...state.permits, { ...e.data, at: e.at, origin: e.origin }];
+    state.permits = [...state.permits, { ...e.data, unit: e.subject, at: e.at, origin: e.origin }];
   } else if (e.kind === "command.proposed") {
     state.commands.set(e.subject, { ...e.data, id: e.subject, sent: e.at, answers: [] });
   } else if (e.kind === "command.recorded") {
@@ -290,6 +298,10 @@ export function apply(state: State, e: ReplayEvent): void {
     state.painting = { ...state.painting, answers: [...state.painting.answers, { ...e.data, unit: e.subject, at: e.at, origin: e.origin }] };
   } else if (e.kind === "batch.answered") {
     state.painting = { ...state.painting, batches: [...state.painting.batches, { ...e.data, batch: e.subject, at: e.at, origin: e.origin }] };
+  } else if (e.kind === "origin.answered") {
+    state.making = { ...state.making, origins: [...state.making.origins, { ...e.data, unit: e.subject, at: e.at, origin: e.origin }] };
+  } else if (e.kind === "went.answered") {
+    state.making = { ...state.making, went: [...state.making.went, { ...e.data, thing: e.subject, at: e.at, origin: e.origin }] };
   } else if (e.kind === "record.ended") {
     // It only says how long the record goes on.
   } else {

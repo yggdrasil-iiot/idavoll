@@ -219,6 +219,39 @@ def convert_parts(data: bytes, suv: bool, baked: bool = True) -> bytes:
     return glb.to_bytes()
 
 
+def side_of(name: str, middles: np.ndarray, suv: bool) -> np.ndarray:
+    """Which welded part each triangle of the shell belongs to, by the middle of the triangle. A shell comes in few meshes, and a real body is
+    not cut along these lines."""
+    x, y, z = middles.T
+    if re.match(r"Hood|hood", name):
+        return np.full(len(x), "hood")
+    if door := re.match(r"Door_(?:inner_)?F([LR])|door-front-(left|right)", name):
+        return np.full(len(x), "door-lh" if door[1] == "L" or door[2] == "left" else "door-rh")
+    roof, back = (1.4, -1.55) if suv else (1.33, -1.35)
+    lean = np.clip(y - 0.95, 0, None) * 0.5  # the pillars lean inwards
+    beside = (np.abs(z) > 0.63 - lean) & (x < 0.8) & (x > back - 0.35) & (y > 0.3)
+    return np.where((y > roof - 0.05) & (np.abs(z) < 0.5), "roof", np.where(beside, np.where(z < 0, "side-lh", "side-rh"), "floor"))
+
+
+def convert_body(data: bytes, suv: bool, baked: bool = True) -> bytes:
+    """The bare body in the parts that the record of the body shop names, each in its place on the body."""
+    model, glb = Model(data), Glb()
+    steel = glb.material(STEEL)
+    nodes: dict[str, dict[int, list]] = defaultdict(lambda: defaultdict(list))
+    for name, (matrix, primitive) in sorted(model.parts.items()):
+        if BRANDED.search(name) or not (SUV_SHELL if suv else SHELL).match(name):
+            continue
+        points, normals, uvs, indices = _read(model, matrix, primitive, suv)
+        triangles = indices.reshape(-1, 3)
+        sides = side_of(name, points[triangles].mean(axis=1), suv)
+        for part in np.unique(sides):
+            used, renumbered = np.unique(triangles[sides == part], return_inverse=True)
+            nodes[str(part)][steel].append((points[used], normals[used], uvs[used], renumbered.reshape(-1)))
+    for part in sorted(nodes):
+        _state(glb, part, nodes[part], baked)
+    return glb.to_bytes()
+
+
 def _state(glb: Glb, state: str, groups: dict[int, list], baked: bool) -> None:
     """One mesh for one state. groups: per material its points, normals, uvs and indices."""
     pieces = [(points, normals, indices, (0.4, 0.4, 0.4)) for material in sorted(groups) for points, normals, _, indices in groups[material]]
