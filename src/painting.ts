@@ -164,7 +164,8 @@ export function wornBy(state: State, unit: string, time: number): { state: "weld
 // The record names the station: by a scan, or by a coat in a booth where nobody scans. The way between them is that of the building,
 // scene/paint_line.py. The place on it and the place inside a long station are estimates.
 
-export const WAY = { out: 4, lane: -3.4, home: -8, across: 30, aside: -0.6, west: [-32.6, -22.1], pads: [-16, -10.5, -5, 0.5, 6, 11.5] };
+/** mouth: where a body waits in front of the paint oven, clear of the booth behind it and of the body that went in before it. */
+export const WAY = { out: 4, lane: -3.4, home: -8, across: 30, aside: -0.6, mouth: -0.6, west: [-32.6, -22.1], pads: [-16, -10.5, -5, 0.5, 6, 11.5] };
 /** How far from its middle a body begins and ends in a long station. */
 const REACH: Record<string, number> = { "pt-ed-cell": 4.6, "ed-oven": 7, "paint-oven": 7 };
 /** How long a body needs from one end to the other. One that leaves sooner has gone faster. */
@@ -205,7 +206,13 @@ const corners = (from: Point, to: Point): Point[] => (homeward(from) === homewar
 /** Between two stations. A body that goes back leaves the way before the next station, and waits at its own place if it has time. */
 function between(from: Point, to: Point, begun: number, due: number, time: number, pad: number): Point {
   const passed = (a: number, b: number) => smooth((time - a) / (b - a));
-  if (metres(to) > metres(from)) return along([from, ...corners(from, to), to], passed(homeward(from) ? Math.min(begun + TURN, due - STEP) : begun, homeward(from) ? Math.min(begun + TURN, due - STEP) + STEP : due));
+  if (metres(to) > metres(from)) {
+    if (!homeward(from)) return along([from, ...corners(from, to), to], passed(begun, due));
+    const go = Math.min(begun + TURN, due - STEP);
+    const mouth = { x: WAY.mouth, z: WAY.home };
+    if (due - begun < 2 * STEP || from.x <= mouth.x || to.x >= mouth.x) return along([from, to], passed(go, go + STEP));
+    return time < due - STEP ? along([from, mouth], passed(begun, begun + STEP)) : along([mouth, to], passed(due - STEP, due));
+  }
   const exit = WAY.west.toReversed().find((x) => x < from.x)!;
   const waits = { x: WAY.pads[pad]!, z: WAY.aside };
   const away = [from, { x: exit, z: WAY.home }, { x: exit, z: WAY.lane }];
@@ -241,8 +248,8 @@ function freeFrom(state: State, time: number): number {
   return free;
 }
 
-/** Where each body is. placeOf: the middle of a station. */
-export function bodiesAt(state: State, time: number, placeOf: (station: string) => Point): (Omit<Spot, "turn"> & { unit: string; lift: number })[] {
+/** Where each body is. placeOf: the middle of a station. goesOn: whether the record tells of a body after this line. */
+export function bodiesAt(state: State, time: number, placeOf: (station: string) => Point, goesOn = (unit: string) => answerFor(state, unit, Infinity)?.why === "finished"): (Omit<Spot, "turn"> & { unit: string; lift: number })[] {
   return [...state.bodies.keys()].sort().flatMap((unit, i) => {
     const stays = staysOf(state, unit);
     const inside = (s: Stay, share: number): Point => {
@@ -267,7 +274,7 @@ export function bodiesAt(state: State, time: number, placeOf: (station: string) 
       const from = inside(now, 1);
       const early = from.x > WAY.west.at(-1)!;
       const stop = early ? { x: WAY.west.at(-1)!, z: WAY.home } : from;
-      const kept = early && answerFor(state, unit, Infinity)?.why !== "finished";
+      const kept = early && !goesOn(unit);
       const gone = (time - (early ? freeFrom(state, now.to + STEP) : now.to)) / STEP;
       if (gone <= 0 || kept) at = along([from, stop], smooth((time - now.to) / STEP));
       else if (gone < 1) at = along([stop, { x: -GATE, z: WAY.home }], smooth(gone));

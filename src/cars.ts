@@ -110,6 +110,8 @@ export class Pieces implements Moving {
   /** The pieces on each car, and the ones that are off. Set before place(). */
   worn = new Map<string, string[]>();
   loose: Loose[] = [];
+  /** The recorded colour of each unit. Without one a unit gets one of its own. */
+  colours = new Map<string, string>();
   private parts: { mesh: InstancedMesh; matrices: (cars: CarPlace[]) => [string, Matrix4][] }[] = [];
   private boxes = new Map<string, Box3>();
   private heights = new Map<string, number>();
@@ -174,7 +176,7 @@ export class Pieces implements Moving {
       mesh.visible = here.length > 0;
       here.forEach(([unit, matrix], i) => {
         mesh.setMatrixAt(i, matrix);
-        if (isPaint(mesh)) mesh.setColorAt(i, new Color(...PAINTS[units.indexOf(unit) % PAINTS.length]!));
+        if (isPaint(mesh)) mesh.setColorAt(i, new Color(...(COLOURS[this.colours.get(unit) ?? ""] ?? PAINTS[units.indexOf(unit) % PAINTS.length]!)));
       });
       mesh.instanceMatrix.needsUpdate = true;
       mesh.computeBoundingSphere();
@@ -189,6 +191,8 @@ export class Whole implements Moving {
   version = 0;
   /** By unit, about the vertical, in radians. Set before place(). */
   turned = new Map<string, number>();
+  /** The recorded colour of each unit. Without one a unit gets one of its own. */
+  colours = new Map<string, string>();
   private parts: { mesh: InstancedMesh; model: string }[] = [];
 
   /** models: the car model of each unit. */
@@ -218,7 +222,7 @@ export class Whole implements Moving {
       mesh.visible = here.length > 0;
       here.forEach(({ unit, x, z }, i) => {
         mesh.setMatrixAt(i, new Matrix4().makeRotationY(this.turned.get(unit) ?? 0).setPosition(x, 0, z));
-        if (isPaint(mesh)) mesh.setColorAt(i, new Color(...PAINTS[units.indexOf(unit) % PAINTS.length]!));
+        if (isPaint(mesh)) mesh.setColorAt(i, new Color(...(COLOURS[this.colours.get(unit) ?? ""] ?? PAINTS[units.indexOf(unit) % PAINTS.length]!)));
       });
       mesh.instanceMatrix.needsUpdate = true;
       mesh.computeBoundingSphere();
