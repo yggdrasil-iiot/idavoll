@@ -1,0 +1,17 @@
+{
+  "id": "E34",
+  "release": {
+    "id": "whole-plant",
+    "version": "1.0.0",
+    "sha256": "0fca84f9672cef36d048c65a40aacc02a29f420315cf31e2ced724ee7584e8ee"
+  },
+  "files": {
+    "answers.json": "95b75c19d9e940b775e890580587eb3ee8431c0f2d8ced42a710037ee026ef8c",
+    "buffer.jsonl": "458ac0bb8f90875eb409b20f4a04de4c91b351d12668b9c34fd1fa62bc3ac945",
+    "genealogy.jsonl": "f5fea87770c1aec9aa1196e86ed2d0a62dff74a071190a0ca77d3d7e66f367f5",
+    "incidents.jsonl": "38a471c033e8b2d02309253d3334c46f57b0613add745808f07bfef4ec54d525",
+    "occupancy.jsonl": "f03cf19b94d724cae79b3f1cf051043396774abca20a9661f2a6ae1e60de3c12",
+    "permits.jsonl": "f5753288edb7552ca0ac50926df433ea94057857793b8491f5aaded24d5f7782",
+    "welds.jsonl": "a9b49085a77e5e42a7dba12be4c9bfc877c7e62b3688f06e4b10c7b63d38e718"
+  }
+}

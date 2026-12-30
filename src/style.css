@@ -388,3 +388,18 @@ aside .trace { grid-column: 2; padding: 0; justify-self: start; margin-top: 4px;
 .fitted { width: 100%; border-collapse: collapse; }
 .fitted :is(th, td) { padding: 6px 0; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400; }
 .fitted td:last-child { text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; }
+#whole > [data-key="follow"] { margin-top: 12px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 4px; }
+#whole > [data-key="follow"][aria-pressed="true"] { border-color: var(--ink); font-weight: 600; }
+.cars-by-area { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.cars-by-area :is(th, td) { padding: 4px 2px; text-align: center; font-weight: 400; font-size: 13px; }
+.cars-by-area th:first-child { width: 112px; text-align: left; }
+.cars-by-area tr:first-child th { color: var(--quiet); }
+.cars-by-area th button { display: flex; gap: 6px; align-items: baseline; width: 100%; padding: 4px 6px; text-align: left; font-variant-numeric: tabular-nums; }
+.cars-by-area th small { color: var(--quiet); }
+.cars-by-area th [aria-pressed="true"] small { color: inherit; }
+.cars-by-area td button { width: 100%; height: 30px; padding: 0; font-variant-numeric: tabular-nums; }
+.cars-by-area td [data-when="before"] { opacity: 0.45; }
+.cars-by-area td [data-when="now"] { border-color: var(--ink); }
+.cars-by-area td [data-marked] { font-weight: 700; color: var(--problem); }
+.cars-by-area .why td { padding: 0 2px 6px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+.cars-by-area [data-chosen] { background: var(--ground); }

@@ -15,7 +15,7 @@ from .build import stamp
 from .collect import lines
 
 BIFROST, SINDRI, GATE = (f"https://github.com/yggdrasil-iiot/{n}" for n in ("bifrost", "sindri", "yggdrasil-integration"))
-ORDER = ("work.recorded", "robot.ran", "body.built", "body.painted", "body.coated", "part.received", "part.removed", "part.installed", "unit.repaired", "unit.inspected", "visit.departed", "visit.arrived", "incident.revised", "unit.shipped", "release.answered", "paint.answered", "hold.answered", "batch.answered", "origin.answered", "went.answered", "verdict.recorded", "run.completed", "permit.issued", "command.proposed", "command.recorded", "tag.defined", "tag.commanded", "tag.read", "tag.changed", "tag.judged", "tightening.recorded", "tightening.attributed", "signal.received", "reader.changed", "traffic.captured", "traffic.seen", "store.expected", "store.changed", "store.compared", "mixer.read", "gate.did", "attempt.sent", "setpoint.recorded", "attempt.closed", "attempt.late", "attempt.resolved", "setpoint.restored", "step.compensated", "saga.read", "record.ended")
+ORDER = ("work.recorded", "robot.ran", "body.built", "body.painted", "body.coated", "part.received", "part.removed", "part.installed", "unit.repaired", "unit.inspected", "visit.departed", "visit.arrived", "incident.revised", "unit.shipped", "release.answered", "paint.answered", "hold.answered", "batch.answered", "origin.answered", "went.answered", "verdict.recorded", "run.completed", "permit.issued", "weld.recorded", "robots.compared", "command.proposed", "command.recorded", "tag.defined", "tag.commanded", "tag.read", "tag.changed", "tag.judged", "tightening.recorded", "tightening.attributed", "signal.received", "reader.changed", "traffic.captured", "traffic.seen", "store.expected", "store.changed", "store.compared", "mixer.read", "gate.did", "attempt.sent", "setpoint.recorded", "attempt.closed", "attempt.late", "attempt.resolved", "setpoint.restored", "step.compensated", "saga.read", "record.ended")
 
 
 def millis(text: str) -> int:
@@ -76,8 +76,8 @@ def permits(sources: Path, file: str):
         yield event(SINDRI, "permit.issued", e["data"]["unitId"], millis(e["time"]), file, n, data, millis(e["knownat"]))
 
 
-def collect(report: Path, out: Path, gate: str, kept: tuple[str, ...]) -> None:
-    recording = report / "recording"
+def collect(report: Path, out: Path, gate: str, kept: tuple[str, ...], folder: str = "recording") -> None:
+    recording = report / folder
     if json.loads((report / "summary.json").read_text(encoding="utf-8"))["outcome"] != "PASS":
         raise SystemExit(f"{gate} did not pass on this recording")
     out.mkdir(parents=True, exist_ok=True)

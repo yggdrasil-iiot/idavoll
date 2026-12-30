@@ -30,6 +30,8 @@ import { Stage } from "./stage";
 import { type Phase, eventsOf, phaseOf, storyRows } from "./story";
 import { changesAlone, drawTags, eventAt, tagResult } from "./tags";
 import { Store, clearSkids, drawStore, spotOf, storeResult, storeRows } from "./store";
+import * as whole from "./whole";
+import { type Building, MODELS, building } from "./rooms";
 import { type Room, Tour, isProcess, placeOf } from "./tour";
 import { drawTraffic, requestAt, trafficResult, undeclared } from "./traffic";
 import { drawSignal, signalHappenings, signalNote, signalResult } from "./signal";
@@ -62,7 +64,7 @@ const cell = (start: (all: State) => number, mode: PlayerOptions["mode"]): Examp
   record: { manifest: "cell.manifest.json", player: ({ all, to }) => ({ start: start(all), speed: 1, modes: true, mode, events: eventsOf(storyRows(all, to)) }) },
 });
 const BOTH = { "line2-cell": "store-line2-cell", "pbs-exit": "store-pbs-exit" };
-const EXAMPLES: Record<Exclude<SceneId, "plant" | "quality" | "hold" | "making" | "layers" | "doors" | "shipping">, Example> = {
+const EXAMPLES: Record<Exclude<SceneId, "plant" | "quality" | "hold" | "making" | "layers" | "doors" | "shipping" | "whole">, Example> = {
   // The second command is the one for the program of another car model.
   write: cell((all) => [...all.commands.values()][1]!.answers.at(-1)!.at, "observed"),
   // It opens when the readings of the tool have stopped, with a car under it.
@@ -208,17 +210,17 @@ function present({ root, painted, rows }: Prepared, view?: ViewPoint): void {
 
 /** Which parts of the page an example uses. */
 /** tour: the stops are the processes of the whole plant. */
-type Section = "replay" | "flow" | "stops" | "hold" | "assembly" | "making" | "painting" | "ending" | "incidents" | "story" | "joints" | "signal" | "store" | "plant" | "tags" | "traffic" | "drift" | "definition";
+type Section = "replay" | "flow" | "stops" | "hold" | "assembly" | "making" | "painting" | "ending" | "whole" | "incidents" | "story" | "joints" | "signal" | "store" | "plant" | "tags" | "traffic" | "drift" | "definition";
 function sections(used: Partial<Record<Section | "tour" | "release" | "map", boolean>>): void {
-  for (const id of ["replay", "flow", "stops", "hold", "assembly", "making", "painting", "ending", "incidents", "story", "joints", "signal", "store", "plant", "tags", "traffic", "drift", "definition"] as const) el(id).hidden = !used[id];
+  for (const id of ["replay", "flow", "stops", "hold", "assembly", "making", "painting", "ending", "whole", "incidents", "story", "joints", "signal", "store", "plant", "tags", "traffic", "drift", "definition"] as const) el(id).hidden = !used[id];
   el("board").hidden = !used.hold;
   el("map").hidden = el("way").hidden = !used.map;
   el("stage").hidden = el("binding").hidden = Boolean(used.hold || used.map);
   inspect(null);
   shownMoment = null;
   el("result").hidden = !Object.keys(used).some((id) => id !== "replay" && id !== "flow" && id !== "stops" && id !== "map" && Boolean(used[id as Section]));
-  drawStops(used.tour ? SHOP_STOPS : used.assembly ? ASSEMBLY_STOPS : used.making ? BODY_STOPS : used.painting ? PAINT_STOPS : used.ending ? ENDING_STOPS : STOPS);
-  el("stops").toggleAttribute("data-flow", Boolean(used.tour));
+  drawStops(used.tour ? SHOP_STOPS : used.assembly ? ASSEMBLY_STOPS : used.making ? BODY_STOPS : used.painting ? PAINT_STOPS : used.ending ? ENDING_STOPS : used.whole ? Object.fromEntries(whole.AREAS.map((a) => [a.id, a.name])) : STOPS);
+  el("stops").toggleAttribute("data-flow", Boolean(used.tour || used.whole));
 }
 
 function showNothing(title: string, e: unknown): void {
@@ -952,6 +954,165 @@ async function openPaintLine(): Promise<void> {
   }
 }
 
+/** The buildings of the run through the whole plant, with their judged layers and the reports of those. */
+const BUILDINGS: Record<whole.RoomId, { shop: string; layers: Record<string, string>; reports: string[] }> = {
+  "body-line": { shop: "shops/body-line", layers: { "press-line": "examples/press-line.usda", "body-line": "examples/body-line.usda" }, reports: ["making-press-line", "making-body-line"] },
+  "paint-line": { shop: "shops/paint-line", layers: { "paint-line": "examples/paint-line.usda" }, reports: ["painting-paint-line"] },
+  hall: { shop: "hall/hall", layers: LAYERS, reports: ["store-line2-cell", "store-pbs-exit"] },
+  assembly: { shop: "shops/assembly", layers: ASSEMBLY_LAYERS, reports: ["assembly-line2-cell", "assembly-door-line"] },
+  "end-of-line": { shop: "shops/end-of-line", layers: { "eol-line": "examples/end-of-line.usda" }, reports: ["ending-eol-line"] },
+};
+
+/** Twelve cars from the coil to the yard. The building on the screen comes first, and the others while the reader looks at it. */
+async function openWhole(): Promise<void> {
+  const turn = ++latest;
+  tour = null;
+  player?.close();
+  const text = new TextDecoder();
+  try {
+    const [replay, hall, shop, body] = await Promise.all([recordOf("whole-plant.manifest.json"), ...["hall/hall.json", "shops/assembly.json", "shops/body-line.json"].map((f) => fetched(f).then((b) => JSON.parse(text.decode(b)) as HallIndex))]) as [Replay, HallIndex, HallIndex, HallIndex];
+    const { all } = replay;
+    const stays = new Map([...all.bodies.keys()].map((u) => [u, whole.staysOf(all, u)]));
+    const listed: Record<string, string | undefined> = {
+      "hall/car.glb": hall.carSha256, "hall/suv.glb": hall.suvSha256, ...Object.fromEntries(MODELS.flatMap((m) => [[`shops/${m}-parts.glb`, shop.carParts![m]], [`shops/${m}-body.glb`, body.bodyParts![m]]])),
+    };
+    /** Two buildings use the same car models. */
+    const models = new Map<string, Promise<Object3D>>();
+    const model = (path: string) => {
+      const loading = models.get(path) ?? fetched(path).then(async (file) => {
+        if ((await sha256(file)) !== listed[path]) throw new Error("차체 모델 파일이 색인에 적힌 파일과 다릅니다.");
+        return openHall(file);
+      });
+      models.set(path, loading);
+      loading.catch(() => models.delete(path));
+      return loading;
+    };
+    const rooms = new Map<whole.RoomId, Promise<{ prepared: Prepared; drawn: Building }>>();
+    const room = (id: whole.RoomId) => {
+      const known = rooms.get(id);
+      if (known) return known;
+      const { shop: path, layers, reports } = BUILDINGS[id];
+      const load = async () => {
+        const [index, glb, ...files] = await Promise.all([fetched(`${path}.json`), fetched(`${path}.glb`), ...Object.values(layers).map(fetched), ...reports.map((r) => fetched(`examples/${r}.json`))]);
+        const scenes = files.slice(0, reports.length);
+        const checked = await checkHall(text.decode(index), Object.fromEntries(Object.keys(layers).map((l, i) => [l, scenes[i]!])), glb!);
+        const root = await openHall(glb!);
+        nameEquipment(root, checked);
+        if (id === "hall") clearSkids(root, checked.bodies.filter((b) => b.state === "painted"));
+        const prepared = await prepare({ judged: scenes.map((scene, i) => ({ scene, report: text.decode(files[reports.length + i]) })), root, find: findExported }, true);
+        const drawn = building(id, root, checked.lineHeights ?? hall.lineHeights, stage, all, stays);
+        // The first car model is enough for a picture. The other one follows.
+        const add = async (m: (typeof MODELS)[number]) => { drawn.add(m, await model(drawn.files[m])); if (turn === latest) player?.refresh(); };
+        await add("sedan");
+        void add("suv").catch((e: unknown) => { if (turn === latest) failed("차체 모델을 열 수 없습니다", e); });
+        return { prepared, drawn };
+      };
+      const loading = load();
+      rooms.set(id, loading);
+      loading.catch(() => rooms.delete(id));
+      return loading;
+    };
+
+    const marks = whole.marksOf(all);
+    const start = marks.findLast((m) => m.chosen)!.known;
+    const asked = nameIn(location.hash);
+    let area: whole.AreaId = whole.AREAS.find((a) => a.id === asked)?.id ?? "ending";
+    let shownRoom: { id: whole.RoomId; drawn: Building } | null = null;
+    let [unit, opened, every, drawn]: [string, string | null, boolean, string] = [whole.STORY, null, false, ""];
+    let follows = whole.areaAt(stays.get(unit)!, start) === area;
+    let look = 0;
+    const first = await room(whole.roomOf(area));
+    if (turn !== latest) return;
+    sections({ replay: true, stops: true, whole: true });
+
+    /** Behind the last station a car waits in the yard. */
+    const viewFor = (next: whole.AreaId, now: number) => VIEWS[next === "ending" && now >= stays.get(unit)!.at(-1)!.to ? "yard" : next]!;
+    const enter = async (next: whole.AreaId): Promise<void> => {
+      const own = ++look;
+      area = next;
+      history.replaceState(null, "", `#view=${next}`);
+      markStop();
+      const id = whole.roomOf(next);
+      // Within a building the camera flies. Into another one it cuts.
+      if (shownRoom?.id === id) return stage.fly(viewFor(next, player!.now));
+      el("stage").toggleAttribute("data-loading", true);
+      try {
+        const { prepared, drawn: building } = await room(id);
+        if (own !== look || turn !== latest) return;
+        shownRoom = { id, drawn: building };
+        present(prepared, viewFor(next, player!.now));
+        player?.refresh();
+      } catch (e) {
+        if (own === look && turn === latest) failed("이 구역을 열 수 없습니다", e);
+      }
+      if (own === look) el("stage").removeAttribute("data-loading");
+    };
+    const moments = whole.momentsOf(all, stays);
+    const told = (now: number) => moments.findLastIndex((at) => at <= now);
+    const goTo = (at: number, to?: whole.AreaId) => {
+      own.pause();
+      if (to) { follows = false; if (to !== area) void enter(to); }
+      own.show(at);
+    };
+    const pick = (next: string) => { [unit, opened, follows] = [next, null, true]; own.refresh(); };
+    const draw = (now: number) => {
+      const next = whole.areaAt(stays.get(unit)!, now);
+      if (follows && next !== area) void enter(next);
+      if (shownRoom?.id === whole.roomOf(area)) shownRoom.drawn.draw(now, unit);
+      const looked = `${unit} ${opened} ${every} ${follows} ${told(now)}`;
+      if (looked === drawn) return;
+      drawn = looked;
+      const counts = whole.countsAt(stays, now);
+      for (const a of el("stops").querySelectorAll("a")) {
+        const count = counts.get(new URLSearchParams(a.hash.slice(1)).get("view") as whole.AreaId);
+        a.querySelector("b")?.remove();
+        if (count) a.append(node("b", String(count)));
+      }
+      drawResult(el("result"), whole.wholeResult(all, unit, stays.get(unit)!, now));
+      whole.drawWhole(el("whole"), all, stays, {
+        now, unit, opened, every, follows, pick,
+        follow: () => { follows = !follows; own.refresh(); },
+        toggle: (key) => { opened = key; own.refresh(); },
+        more: () => { every = !every; own.refresh(); },
+        go: (row) => goTo(row.at, row.area),
+        see: (car, to) => {
+          const stay = stays.get(car)!.find((s) => s.area === to);
+          if (!stay) return;
+          [unit, opened] = [car, null];
+          goTo(stay.from, to);
+          follows = true;
+          own.tell(`${shortName(car)}: ${whole.AREAS.find((a) => a.id === to)!.name} 구역에 들어온 시각으로 옮겼습니다.`);
+        },
+      });
+    };
+    const own = (player = new Player(el("replay"), replay, { start, speed: 15, modes: false, mode: "hindsight", events: marks.map((m) => m.known), note: "스테이션 사이의 길과 대기 자리는 추정입니다. 구역 사이의 이동은 기록에 없어 그리지 않습니다." }, (moment) => {
+      shownMoment = moment;
+      drawPicked();
+      draw(moment.time);
+    }));
+    own.mark(marks, null);
+    shownRoom = { id: whole.roomOf(area), drawn: first.drawn };
+    present(first.prepared, viewFor(area, start));
+    markStop();
+    own.refresh();
+    pickAssembly = pick;
+    stopAssembly = (stop) => {
+      const next = stop as whole.AreaId;
+      follows = false;
+      const { from, to } = whole.hoursOf(all, stays, next);
+      const moved = own.now < from || own.now >= to;
+      void enter(next);
+      if (!moved) return own.refresh();
+      own.pause();
+      own.show(from);
+      own.tell(`${whole.AREAS.find((a) => a.id === next)!.name} 작업이 시작되는 시각으로 옮겼습니다.`);
+    };
+    for (const id of Object.keys(BUILDINGS) as whole.RoomId[]) if (turn === latest) await room(id).catch(() => {});
+  } catch (e) {
+    if (turn === latest) showNothing("전 공정 기록을 열 수 없습니다", e);
+  }
+}
+
 /** What a click on a car does in the assembly building, on the body line, on the paint line and at the end of the line. Its section of the panel is about one car. */
 let pickAssembly: (unit: string) => void = () => {};
 /** What a stop does there besides the camera. */
@@ -1038,6 +1199,7 @@ function showScene(id: SceneId, withGuide = false): void {
   if (id === "layers") return void openPaintLine();
   if (id === "doors") return void openAssembly();
   if (id === "shipping") return void openEnding();
+  if (id === "whole") return void openWhole();
   const example = EXAMPLES[id];
   const { record } = example;
   void open(() => hallOf(example, record ? recordOf(record.manifest).then((replay) => ({ replay, options: record.player(replay) })) : Promise.resolve(null)), true);
@@ -1201,7 +1363,7 @@ addEventListener("pointerdown", (e) => {
 });
 el("sources").addEventListener("click", () => el<HTMLDialogElement>("about").showModal());
 
-const PRODUCT: Record<string, string> = { bifrost: "Bifrost", forseti: "Forseti", hermod: "Hermod", huginn: "Huginn", muninn: "Muninn", sindri: "Sindri", "resequence-twin-lab": "트윈(resequence-twin-lab)" };
+const PRODUCT: Record<string, string> = { bifrost: "Bifrost", forseti: "Forseti", hermod: "Hermod", huginn: "Huginn", muninn: "Muninn", sindri: "Sindri", tyr: "Tyr", "resequence-twin-lab": "트윈(resequence-twin-lab)" };
 function drawOrigins(origin: Origins | null, kind = "검사 결과"): void {
   el("kind").textContent = `${origin?.synthetic && kind === "검사 결과" ? "합성 기록" : kind} · 읽기 전용`;
   el("products").hidden = !origin;
@@ -1279,7 +1441,7 @@ document.addEventListener("drop", (e) => {
   if (e.dataTransfer?.files.length) openFiles([...e.dataTransfer.files]);
 });
 stage.onPick = (id) => inspect({ kind: "equipment", id });
-stage.onPickCar = (id) => (["assembly", "making", "painting", "ending"].every((part) => el(part).hidden) ? inspect({ kind: "car", id }) : pickAssembly(id));
+stage.onPickCar = (id) => (["assembly", "making", "painting", "ending", "whole"].every((part) => el(part).hidden) ? inspect({ kind: "car", id }) : pickAssembly(id));
 function drawStops(named: Record<string, string>): void {
   el("stops").replaceChildren(...Object.entries(named).map(([name, text]) => {
     const link = node("a", text) as HTMLAnchorElement;
@@ -1288,6 +1450,10 @@ function drawStops(named: Record<string, string>): void {
       if (tour) {
         e.preventDefault();
         return tour.go(name as ProcessId);
+      }
+      if (!el("whole").hidden) {
+        e.preventDefault();
+        return stopAssembly(name);
       }
       if (["assembly", "making", "painting", "ending"].some((part) => !el(part).hidden)) stopAssembly(name);
       // The same stop again brings the camera back, although the address does not change.
@@ -1305,6 +1471,7 @@ addEventListener("hashchange", () => {
   const { process } = tour ?? {};
   const asked = nameIn(location.hash, { ...VIEWS, ...SHOP_VIEWS });
   if (tour) return void (asked !== process && isProcess(asked) && tour.go(asked));
+  if (!el("whole").hidden) return whole.AREAS.some((a) => a.id === asked) ? stopAssembly(asked) : undefined;
   markStop();
   if (!el("stops").hidden) stage.fly(viewNamed(location.hash));
 });

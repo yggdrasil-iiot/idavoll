@@ -14,7 +14,7 @@ const PARTS: Record<string, string> = { "side-lh": "왼쪽 사이드", "side-rh"
 const CHECKED = ["gap", "welds"];
 /** The number of a part names the car model that it is for: door-lh-suv. */
 export const pieceOf = (state: State, part: string): string => state.fitting.numbers.get(part)!.replace(/-(sedan|suv)$/, "");
-const modelOf = (state: State, part: string): string => /(sedan|suv)$/.exec(state.fitting.numbers.get(part)!)![1]!;
+const modelOf = (state: State, part: string): string | undefined => /(sedan|suv)$/.exec(state.fitting.numbers.get(part)!)?.[1];
 const partName = (state: State, part: string) => (state.fitting.numbers.has(part) ? PARTS[pieceOf(state, part)]! : "");
 
 /** The body that the scene opens with. Its door was made while the closure cell was in doubt, and was in the body only later. */
@@ -241,7 +241,7 @@ export function partsAt(state: State, time: number, placeOf: (station: string) =
     const last = changes.findLast((c) => c.at <= time);
     if (last?.on && time >= last.at) return [];
     const next: PartChange | undefined = changes.find((c) => c.on && c.at > time);
-    const unit = next?.parent ?? last?.parent ?? [...state.bodies].find(([, b]) => b.model === modelOf(state, part))![0];
+    const unit = next?.parent ?? last?.parent ?? ([...state.bodies].find(([, b]) => b.model === modelOf(state, part)) ?? [...state.bodies][0]!)[0];
     const s = size(unit, piece);
     if (!s) return [];
     const cell = placeOf(work.station);

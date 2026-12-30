@@ -215,8 +215,24 @@ function across(from: Point, to: Point, share: number): Spot {
   return { x: from.x + (to.x - from.x) * share, z: from.z + (to.z - from.z) * smooth(t), turn: Math.atan2(-(to.z - from.z) * slope, to.x - from.x), estimated: true };
 }
 
+/** Which waiting place each car gets when it leaves its last station: its own, or the next one that is free then. A car keeps it until it has driven away. */
+export function slotsOf(state: State): Map<string, number> {
+  const units = [...state.bodies.keys()].sort();
+  const ends = units.flatMap((unit, i) => {
+    const last = [...state.visits.values()].filter((v) => v.unit === unit).sort((a, b) => a.enter - b.enter).at(-1);
+    return last?.leave ? [{ unit, own: i % WAY.slots.length, from: last.leave, to: (state.ending.shipped.get(unit)?.at ?? Infinity) + DRIVE }] : [];
+  }).sort((a, b) => a.from - b.from);
+  const given: { unit: string; slot: number; to: number }[] = [];
+  for (const { unit, own, from, to } of ends) {
+    const taken = new Set(given.filter((g) => g.to > from).map((g) => g.slot));
+    const slot = WAY.slots.map((_, i) => (own + i) % WAY.slots.length).find((i) => !taken.has(i)) ?? own;
+    given.push({ unit, slot, to });
+  }
+  return new Map(given.map((g) => [g.unit, g.slot]));
+}
+
 /** Where each car is. placeOf: the place of a station. A car that may not leave yet waits at the end; where, the record does not say. */
-export function carsAt(state: State, time: number, placeOf: (station: string) => Point): (Spot & { unit: string })[] {
+export function carsAt(state: State, time: number, placeOf: (station: string) => Point, slots = slotsOf(state)): (Spot & { unit: string })[] {
   return [...state.bodies.keys()].sort().flatMap((unit, i): (Spot & { unit: string })[] => {
     const own: Visit[] = [...state.visits.values()].filter((v) => v.unit === unit).sort((a, b) => a.enter - b.enter);
     const n = own.findLastIndex((v) => v.enter <= time);
@@ -228,7 +244,7 @@ export function carsAt(state: State, time: number, placeOf: (station: string) =>
     const at = placeOf(now.station);
     if (now.leave === null || time < now.leave) return [{ unit, ...at, turn: at.z > WAY.back / 2 ? 0 : Math.PI, estimated: false }];
     if (next) return [{ unit, ...between(at, placeOf(next.station), now.leave, next.enter, time, i % WAY.pads.length) }];
-    const slot = { x: WAY.yard, z: WAY.slots[i % WAY.slots.length]! };
+    const slot = { x: WAY.yard, z: WAY.slots[slots.get(unit)!]! };
     const gone = state.ending.shipped.get(unit)?.at ?? Infinity;
     if (time < gone) return [{ unit, ...across(at, slot, smooth((time - now.leave) / DRIVE)) }];
     return time < gone + DRIVE ? [{ unit, ...across(slot, { x: DOOR, z: 0 }, smooth((time - gone) / DRIVE)) }] : [];
