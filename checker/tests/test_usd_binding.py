@@ -64,6 +64,7 @@ def registry(case):
 PBS = Path(__file__).parent / "fixtures" / "pbs-exit"
 PLANT = Path(__file__).parent / "fixtures" / "plant"
 ASSEMBLY = Path(__file__).parent / "fixtures" / "assembly"
+ENDING = Path(__file__).parent / "fixtures" / "end-of-line"
 PBS_HEAD = ReleaseRef(**json.loads((PBS / "summary.json").read_bytes())["head"])
 STORE = {"pbs": "/Pbs/Exit", **{f"pbs-lane{n}": f"/Pbs/Lane{n}" for n in (1, 2, 3, 4)}, "pbs-lift1": "/Pbs/Lift1"}
 
@@ -92,7 +93,7 @@ def statuses(report):
     return {e["equipmentInstanceId"]: e["status"] for e in report["equipment"]}
 
 
-@pytest.mark.parametrize("folder", [FIXTURES, PBS, PLANT, ASSEMBLY], ids=lambda f: f.name)
+@pytest.mark.parametrize("folder", [FIXTURES, PBS, PLANT, ASSEMBLY, ENDING], ids=lambda f: f.name)
 def test_fixture_bytes_equal_their_pins(folder):
     lines = (folder / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
     pins = {name.lstrip("*"): sha for sha, name in (line.split(None, 1) for line in lines)}

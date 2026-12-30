@@ -156,7 +156,7 @@ export class Stage {
     this.frames.forEach((frame, i) => {
       const car = cars.filter(framed)[i];
       frame.visible = Boolean(car);
-      if (car) frame.position.set(car.x, 0.66, car.z);
+      if (car) frame.position.set(car.x, car.grounded ? 0.05 : 0.66, car.z);
     });
     for (const car of cars) {
       const { unit, name, verdict, estimated, x, z, lift = 0, label = 2.35, side = 0 } = car;

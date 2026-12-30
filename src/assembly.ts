@@ -134,9 +134,9 @@ export function assemblyResult(state: State, time: number): Result {
 
 export interface AssemblyParts { now: number; unit: string; opened: string | null; pick: (unit: string) => void; toggle: (key: string) => void; go: (at: number) => void }
 
-function chips(units: string[], label: string, o: AssemblyParts, tone = ""): HTMLElement {
+export function chips(units: string[], label: string, o: Pick<AssemblyParts, "unit" | "pick">, tone = ""): HTMLElement {
   const line = node("div", "", "cars");
-  line.append(node("span", label), ...units.map((unit) => {
+  line.append(...(label ? [node("span", label)] : []), ...units.map((unit) => {
     const b = button(`${label} ${unit}`, () => o.pick(unit), unit.slice(-3));
     b.setAttribute("aria-label", `${shortName(unit)}${tone ? `, ${label}` : ""}`);
     b.setAttribute("aria-pressed", String(unit === o.unit));

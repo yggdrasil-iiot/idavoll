@@ -1,0 +1,73 @@
+{
+  "early": {
+    "askedAt": "2026-11-09T00:40:55.000Z",
+    "cars": {
+      "1": "has left",
+      "2": "front-toe: not inspected after its repair",
+      "3": "water-leak: not inspected after its repair",
+      "4": "brake-force: failed and not repaired",
+      "5": "water-leak: not inspected",
+      "6": "brake-force: not inspected"
+    },
+    "holds": {
+      "aligner-drift": {
+        "units": [
+          5,
+          6
+        ]
+      }
+    }
+  },
+  "middle": {
+    "askedAt": "2026-11-09T00:42:55.000Z",
+    "cars": {
+      "1": "has left",
+      "2": "its order has not ended",
+      "3": "water-leak: not inspected after its repair",
+      "4": "brake-force: failed and not repaired",
+      "5": "front-toe: not inspected after work on its parts",
+      "6": "held: aligner-drift"
+    },
+    "holds": {
+      "aligner-drift": {
+        "units": [
+          5,
+          6
+        ]
+      }
+    }
+  },
+  "final": {
+    "askedAt": "2026-11-09T00:50:00.000Z",
+    "cars": {
+      "1": "has left",
+      "2": "has left",
+      "3": "has left",
+      "4": "brake-force: failed and not repaired",
+      "5": "held: aligner-drift",
+      "6": "has left"
+    },
+    "holds": {
+      "aligner-drift": {
+        "units": [
+          5,
+          6
+        ],
+        "cleared": [
+          6
+        ],
+        "shipped": [
+          6
+        ]
+      },
+      "brake-tester": {
+        "units": [
+          1
+        ],
+        "shipped": [
+          1
+        ]
+      }
+    }
+  }
+}

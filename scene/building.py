@@ -1,5 +1,6 @@
 """
-The buildings beside the assembly hall: press shop, body shop, paint shop, and the longer assembly line with its door line.
+The buildings beside the assembly hall: press shop, body shop, paint shop, the longer assembly line with its door line, and
+the end of the line where the cars are inspected.
 All of it is invented.
 
 Each is a scene of its own, with its own judged layers in public/examples and its own GLB, so the viewer draws only the
@@ -11,6 +12,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 from .assembly import ASSEMBLY_PARTS, DOOR_LINE, STOPS
+from .end_of_line import BACK, END_PARTS
 from .equipment import Look
 from .kit import KIT, SKID_HEIGHT, column, marks, purlin, truss, wall
 from .scenery import LINE_FLOOR, SHOP_SCENERY, slat_floor
@@ -59,7 +61,7 @@ class Building:
 
     def kit(self) -> dict[str, Look]:
         """The parts that are written for this building. The rest come from the kit of the hall."""
-        return self.shell() | self.own | {part: looks[part] for part, *_ in self.inside for looks in (SHOP_PARTS, SHOP_SCENERY, ASSEMBLY_PARTS) if part in looks}
+        return self.shell() | self.own | {part: looks[part] for part, *_ in self.inside for looks in (SHOP_PARTS, SHOP_SCENERY, ASSEMBLY_PARTS, END_PARTS) if part in looks}
 
     def placements(self) -> Iterator[Placement]:
         back, bays, left, right = -self.depth / 2, round(2 * self.half / BAY), self.middle - self.half, self.middle + self.half
@@ -303,7 +305,39 @@ def _assembly() -> Iterator[Placement]:
         yield part, ROOM, (x, y, z), yaw
 
 
+def _end_of_line() -> Iterator[Placement]:
+    """Three stations on the way out, a rework bay on the way back, and the places where cars wait at the end."""
+    for name, part in (("Align", "Aligner"), ("Roll", "RollTester"), ("Final", "FinalInspection"), ("Rework", "ReworkBay")):
+        yield part, f"/EndOfLine/{name}", (0, 0, 0), 0
+    yield "Road", ROOM, (0, 0, 0), 0
+    # Beside the bay: what is needed to put a car right.
+    for x, part in ((-3.4, "Workbench"), (-1.4, "ToolCart"), (0.4, "ToolCart"), (2.4, "Workbench")):
+        yield part, ROOM, (x, 0, BACK - 3.3), 0
+    for x in (5.2, 7.6):
+        yield "FlowRack", ROOM, (x, 0, BACK - 3.3), 0
+    for i in range(4):
+        yield "PalletRack", ROOM, (11.4 + 2.9 * i, 0, BACK - 4.2), 0
+    for i in range(5):
+        yield "Cabinet", ROOM, (-28.4 + 1.05 * i, 0, BACK - 5.2), 0
+    for x in (-9.4, 1.4):
+        yield "Workbench", ROOM, (x, 0, -3.7), 0
+        yield "ToolCart", ROOM, (x + 1.7, 0, -3.7), 0
+    for x in (-11.0, 0.8):
+        yield "Barrier", ROOM, (x + 0.6, 0, 2.9), 0
+    for i in range(10):
+        yield "CableTray", ROOM, (-29.25 + 6.5 * i, 5.6, -4.3), 0
+    for x, z in ((-17.6, 2.1), (-17.6, -2.1), (13.0, 2.1), (21.0, 6.6), (21.0, -9.4)):
+        yield "Bollard", ROOM, (x, 0, z), 0
+    yield "Tugger", ROOM, (-3.6, 0, 9.4), 0
+    for i in range(3):
+        yield "Dolly", ROOM, (-5.4 - 1.65 * i, 0, 9.4), 0
+    for part, x, z, yaw in (("PersonWorking", -13.4, 3.85, 180), ("PersonWorking", -5.2, 3.85, 180), ("PersonStanding", 11.4, 2.6, 215), ("PersonReaching", 10.4, -2.5, 0),
+                            ("PersonWorking", 0.2, BACK - 2.75, 180), ("PersonStanding", 20.6, 2.6, 80)):
+        yield part, ROOM, (x, 0, z), yaw
+
+
 ASSEMBLY = "assembly"
+END_OF_LINE = "end-of-line"
 BUILDINGS = [
     Building("press-shop", {"press-shop": "press.usda"}, 18, 26, 14.0, "PRESS", (-9.1, 9.1, 10.8), 7.4, ("/PressShop/Press1/Frame", "/PressShop/Guard/Fence"), tuple(_press_shop()),
              {"Crane": crane(23.8), "CraneRail": crane_rail(35.6)}),
@@ -312,6 +346,7 @@ BUILDINGS = [
     Building(ASSEMBLY, {"line2-cell": "assembly.usda", "door-line": "doors.usda"}, 39, 26, 7.4, "ASSEMBLY", (-32.5, 32.5, 9.0), 10.6,
              (*(f"/World/Line2/{name}/Frame" for name in STOPS), *(f"/World/Line2/Tools/Nutrunner{n}/Head" for n in (1, 2)), "/DoorLine/Station1/Frame"), tuple(_assembly()),
              {"LineFloor": slat_floor(65.0)}),
+    Building(END_OF_LINE, {"eol-line": "end-of-line.usda"}, 36, 30, 7.4, "INSPECTION", (-17.4, 12.8, 6.6), 5.0, tuple(f"/EndOfLine/{name}/Frame" for name in ("Align", "Roll", "Final", "Rework")), tuple(_end_of_line())),
 ]
 
 

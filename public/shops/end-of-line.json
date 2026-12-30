@@ -1,0 +1,29 @@
+{
+  "kind": "idavoll-scene",
+  "formatVersion": 2,
+  "glbSha256": "7d2d5184b4a0f55d5cc1a8394c80496e1486933de259409a9d541de19e1f721a",
+  "bindings": [
+    {
+      "sceneId": "eol-line",
+      "layerSha256": "d57da1934334be11b1dd766d254dd965fc8e7bf629a069909517353aac7007a6",
+      "equipment": [
+        {
+          "equipmentInstanceId": "eol-align",
+          "primPath": "/EndOfLine/Align"
+        },
+        {
+          "equipmentInstanceId": "eol-final",
+          "primPath": "/EndOfLine/Final"
+        },
+        {
+          "equipmentInstanceId": "eol-rework",
+          "primPath": "/EndOfLine/Rework"
+        },
+        {
+          "equipmentInstanceId": "eol-roll",
+          "primPath": "/EndOfLine/Roll"
+        }
+      ]
+    }
+  ]
+}

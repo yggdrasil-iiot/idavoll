@@ -22,6 +22,12 @@ export const VIEWS: Record<string, View> = {
   marriage: { from: [2.2, 4.9, 7.6], to: [7.2, 1.4, -0.5] },
   wheels: { from: [8.8, 3.1, 6.4], to: [14.4, 0.9, -0.2] },
   "doors-on": { from: [22.4, 4.4, 7.6], to: [28.2, 1.3, -1.8] },
+  ending: { from: [-25.5, 6.5, 12.6], to: [2.0, -0.6, -5.6] },
+  align: { from: [-20.2, 3.6, 5.6], to: [-13.6, 0.8, -0.3] },
+  roll: { from: [-9.6, 3.1, 5.6], to: [-3.6, 0.6, -0.3] },
+  final: { from: [0.6, 3.6, 7.6], to: [7.6, 1.2, -0.4] },
+  rework: { from: [4.6, 4.4, -2.2], to: [-2.2, 1.0, -9.0] },
+  yard: { from: [16.6, 5.0, 11.6], to: [25.0, 0.3, 0.4] },
 };
 
 /** Views of the whole plant. Storage and assembly are closer here than in the other examples. */
@@ -36,6 +42,9 @@ export const SHOP_STOPS: Record<string, string> = { press: "프레스", weld: "�
 
 /** The stops of the longer assembly line, in the order of the work. */
 export const ASSEMBLY_STOPS: Record<string, string> = { assembly: "라인 전체", "doors-off": "문 떼기", "door-line": "문 라인", glass: "앞유리", marriage: "구동계 결합", wheels: "바퀴", "doors-on": "문 달기" };
+
+/** The stops at the end of the line, in the order in which a car comes to them. */
+export const ENDING_STOPS: Record<string, string> = { ending: "라인 전체", align: "휠 얼라인먼트", roll: "롤·제동 시험", final: "최종 검사", rework: "재작업", yard: "출하 대기" };
 
 /** The stops that have a button. */
 export const STOPS: Record<string, string> = { line: "라인 전체", station1: "스테이션 1", boundary: "쓰기 경계", storage: "도장 차체 보관" };
