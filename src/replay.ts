@@ -117,6 +117,9 @@ export type ReplayEvent = Base & (
   | { kind: "origin.answered"; data: { sure: string[]; maybe: string[] } }
   | { kind: "went.answered"; data: { parts: string[]; sure: string[]; maybe: string[] } }
   | { kind: "hold.answered"; data: Omit<HoldAnswer, "incident" | "at" | "origin"> }
+  | { kind: "identity.read"; data: { carrier: string; recorded: string } }
+  | { kind: "carrier.corrected"; data: { carrier: string } }
+  | { kind: "lane.asked"; data: { from: string; units: string[] } }
   | { kind: "record.ended"; data: object });
 
 /** Parts that were put on a car or a door, or taken off it, all in one piece of work. */
@@ -140,6 +143,11 @@ export interface OriginAnswer { unit: string; at: number; sure: string[]; maybe:
 export interface WentAnswer { thing: string; at: number; parts: string[]; sure: string[]; maybe: string[]; origin: Origin }
 /** What Sindri answered when it was asked whether a car may leave. of: the characteristic, the layer or the incident. under: the layer below it. */
 export interface ReleaseAnswer { unit: string; at: number; why: string; of?: string; under?: string; origin: Origin }
+
+/** A body that was read on a skid on which Sindri knew another one. */
+export interface Misread { unit: string; carrier: string; recorded: string; at: number; origin: Origin }
+/** The gate asked which bodies were in a lane at any time of a period. */
+export interface LaneAnswer { station: string; from: number; to: number; units: string[]; origin: Origin }
 
 /** What a robot reported of one weld on a visit. */
 export interface Weld { unit: string; visit: string; robot: string; program: string; ok: boolean; at: number; origin: Origin }
@@ -188,12 +196,14 @@ export interface State {
   making: { origins: OriginAnswer[]; went: WentAnswer[] };
   /** In the framing cell, each list in the order in which it was recorded. */
   welding: { welds: Weld[]; compared: Compare[] };
+  /** In the crowded store, each list in the order in which it was recorded. corrected: the skid that a body was put on in the record. */
+  skids: { misread: Misread[]; corrected: { unit: string; carrier: string; at: number; origin: Origin }[]; asked: LaneAnswer[] };
 }
 
 /** fraction is 0 in a visit. Between two visits it runs from 0 to 1, and the place is an estimate, not a record. */
 export interface CarAt { unit: string; station: string; next: string | null; fraction: number }
 
-const TYPE = /^yggdrasil\.(?:forseti\.(visit\.arrived|visit\.departed|incident\.revised|verdict\.recorded|run\.completed|tightening\.attributed|weld\.recorded)|muninn\.(tightening\.recorded|signal\.received)|sindri\.(visit\.arrived|visit\.departed|incident\.revised|work\.recorded|permit\.issued|body\.built|body\.painted|body\.coated|paint\.answered|batch\.answered|origin\.answered|went\.answered|part\.(?:received|installed|removed)|hold\.answered|unit\.(?:inspected|repaired|shipped)|release\.answered)|resequence-twin-lab\.(visit\.arrived|visit\.departed|store\.expected|store\.compared)|hermod\.(attempt\.(?:sent|closed|late|resolved)|setpoint\.restored|step\.compensated)|bifrost\.(command\.proposed|command\.recorded|setpoint\.recorded|tag\.(?:defined|read|commanded|changed|judged))|integration\.(mixer\.read|gate\.did|saga\.read|robot\.ran|robots\.compared|reader\.changed|traffic\.captured|traffic\.seen|store\.changed|record\.ended))\.v1$/;
+const TYPE = /^yggdrasil\.(?:forseti\.(visit\.arrived|visit\.departed|incident\.revised|verdict\.recorded|run\.completed|tightening\.attributed|weld\.recorded)|muninn\.(tightening\.recorded|signal\.received)|sindri\.(visit\.arrived|visit\.departed|incident\.revised|work\.recorded|permit\.issued|body\.built|body\.painted|body\.coated|paint\.answered|batch\.answered|origin\.answered|went\.answered|part\.(?:received|installed|removed)|hold\.answered|unit\.(?:inspected|repaired|shipped)|release\.answered|identity\.read|carrier\.corrected)|resequence-twin-lab\.(visit\.arrived|visit\.departed|store\.expected|store\.compared)|hermod\.(attempt\.(?:sent|closed|late|resolved)|setpoint\.restored|step\.compensated)|bifrost\.(command\.proposed|command\.recorded|setpoint\.recorded|tag\.(?:defined|read|commanded|changed|judged))|integration\.(mixer\.read|gate\.did|saga\.read|robot\.ran|robots\.compared|reader\.changed|traffic\.captured|traffic\.seen|store\.changed|lane\.asked|record\.ended))\.v1$/;
 
 /** The event numbered n, from 1. */
 export function readEvent(record: object, n: number): ReplayEvent {
@@ -216,7 +226,7 @@ export const emptyState = (): State => ({ visits: new Map(), incidents: new Map(
   signal: { readings: [], changes: [] }, traffic: { captured: null, seen: [] }, twin: { expected: null, blocked: new Set(), answers: [] },
   hold: { reads: [], steps: [], did: [], attempts: [], recorded: [], restored: [], compensated: [] }, fitting: { numbers: new Map(), changes: [], answers: [] },
   ending: { checks: [], shipped: new Map(), answers: [] },
-  painting: { coats: [], answers: [], batches: [] }, making: { origins: [], went: [] }, welding: { welds: [], compared: [] } });
+  painting: { coats: [], answers: [], batches: [] }, making: { origins: [], went: [] }, welding: { welds: [], compared: [] }, skids: { misread: [], corrected: [], asked: [] } });
 
 export const rulingKey = (incident: string, unit: string): string => `${incident} ${unit}`;
 
@@ -316,6 +326,12 @@ export function apply(state: State, e: ReplayEvent): void {
     state.welding = { ...state.welding, welds: [...state.welding.welds, { ...weld, visit, unit: e.subject, at: e.at, origin: e.origin }] };
   } else if (e.kind === "robots.compared") {
     state.welding = { ...state.welding, compared: [...state.welding.compared, { visit: e.data.arrivalEventId, robots: e.data.robots, unit: e.subject, at: e.at, origin: e.origin }] };
+  } else if (e.kind === "identity.read") {
+    state.skids = { ...state.skids, misread: [...state.skids.misread, { ...e.data, unit: e.subject, at: e.at, origin: e.origin }] };
+  } else if (e.kind === "carrier.corrected") {
+    state.skids = { ...state.skids, corrected: [...state.skids.corrected, { ...e.data, unit: e.subject, at: e.at, origin: e.origin }] };
+  } else if (e.kind === "lane.asked") {
+    state.skids = { ...state.skids, asked: [...state.skids.asked, { station: e.subject, from: Date.parse(e.data.from), to: e.at, units: e.data.units, origin: e.origin }] };
   } else if (e.kind === "record.ended") {
     // It only says how long the record goes on.
   } else {

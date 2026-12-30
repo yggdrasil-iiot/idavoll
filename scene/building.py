@@ -1,6 +1,6 @@
 """
 The buildings beside the assembly hall: press shop, body shop, paint shop, the press line with the whole body line, the whole paint
-line, the longer assembly line with its door line, and the end of the line where the cars are inspected.
+line, the longer assembly line with its door line, the end of the line where the cars are inspected, and the larger painted body store.
 All of it is invented.
 
 Each is a scene of its own, with its own judged layers in public/examples and its own GLB, so the viewer draws only the
@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from .assembly import ASSEMBLY_PARTS, DOOR_LINE, STOPS
 from .body_line import BODY_PARTS, CROSSINGS, PANELS, ROOFS, ROW
 from .body_line import LANE as BACK_LANE
+from .body_store import LANES, LIFT, SLOTS, STORE_PARTS
 from .end_of_line import BACK, END_PARTS
 from .equipment import Look
 from .kit import KIT, SKID_HEIGHT, column, marks, purlin, truss, wall
@@ -65,7 +66,7 @@ class Building:
 
     def kit(self) -> dict[str, Look]:
         """The parts that are written for this building. The rest come from the kit of the hall."""
-        return self.shell() | self.own | {part: looks[part] for part, *_ in self.inside for looks in (SHOP_PARTS, SHOP_SCENERY, ASSEMBLY_PARTS, END_PARTS, PAINT_PARTS, BODY_PARTS) if part in looks}
+        return self.shell() | self.own | {part: looks[part] for part, *_ in self.inside for looks in (SHOP_PARTS, SHOP_SCENERY, ASSEMBLY_PARTS, END_PARTS, PAINT_PARTS, BODY_PARTS, STORE_PARTS) if part in looks}
 
     def placements(self) -> Iterator[Placement]:
         back, bays, left, right = -self.depth / 2, round(2 * self.half / BAY), self.middle - self.half, self.middle + self.half
@@ -435,8 +436,54 @@ def _body_line() -> Iterator[Placement]:
         yield part, ROOM, (x, 0, z), yaw
 
 
+def _body_store() -> Iterator[Placement]:
+    """Bodies come through a door of their own into each lane. The track takes them to the lift, and rollers from there to the assembly line."""
+    yield "Transfer", "/Pbs/Exit", (0, 0, 0), 0
+    for n in range(1, len(LANES) + 1):
+        yield "LongLane", f"/Pbs/Lane{n}", (0, 0, 0), 0
+        for x in SLOTS:
+            yield "LaneBed", f"/Pbs/Lane{n}", (x, 0, 0), 0
+    yield "Lift", "/Pbs/Lift1", (0, 0, 0), 0
+    yield "RollerBed", "/Pbs/Lift1", (0, 0, 0), 0
+    yield "LaneNumbers", ROOM, (0, 0, 0), 0
+    for z in LANES:
+        yield "Portal", ROOM, (-35.9, 0, z), 90
+    yield "Portal", ROOM, (35.9, 0, 0), -90
+    for i in range(5):
+        yield "RollerBed", ROOM, (LIFT + 3.25 * (i + 1), 0, 0), 0
+    yield "Skid", ROOM, (30.4, 0, -7.0), 0
+    # Empty skids go back over the lift.
+    yield "SkidReturn", ROOM, (LIFT, 0, -1.5), 0
+    yield "UpperPortal", ROOM, (LIFT, 0, -13.95), 0
+    # Nobody walks where the carriage runs: guards from the last places to behind the lift, with light curtains at the way out.
+    yield from _fences(ROOM, 8.4, 20.4, 7.4)
+    yield from _fences(ROOM, 8.4, 14.4, -7.4)
+    yield from _side(ROOM, 1.4, 7.4, 20.4)
+    yield from _side(ROOM, -7.4, -1.4, 20.4)
+    for z in (-1.3, 1.3):
+        yield "LightCurtain", ROOM, (20.4, 0, z), 90
+    yield "OperatorPanel", ROOM, (21.6, 0, 3.4), 90
+    yield "ControlRow", ROOM, (25.6, 0, -11.6), 0
+    for i in range(5):
+        yield "Cabinet", ROOM, (-24.0 + 1.05 * i, 0, -12.6), 0
+    yield "Workbench", ROOM, (24.6, 0, 6.6), 180
+    yield "ToolCart", ROOM, (26.6, 0, 6.6), 0
+    for i in range(10):
+        yield "CableTray", ROOM, (-29.25 + 6.5 * i, 5.6, -6.8), 0
+    yield "Tugger", ROOM, (-8.6, 0, 11.4), 0
+    for i in range(3):
+        yield "Dolly", ROOM, (-10.4 - 1.65 * i, 0, 11.4), 0
+    for i in range(12):
+        yield "Barrier", ROOM, (-32.6 + 3.3 * i, 0, 7.9), 0
+    for x, z in ((7.6, 7.9), (7.6, -7.4), (22.0, 2.2), (22.0, -2.2), (34.4, 2.2), (34.4, -2.2)):
+        yield "Bollard", ROOM, (x, 0, z), 0
+    for part, x, z, yaw in (("PersonWorking", 22.4, 3.4, 270), ("PersonStanding", -20.4, 9.6, 200), ("PersonWorking", 24.6, 7.4, 180)):
+        yield part, ROOM, (x, 0, z), yaw
+
+
 ASSEMBLY = "assembly"
 BODY_LINE = "body-line"
+BODY_STORE = "body-store"
 END_OF_LINE = "end-of-line"
 PAINT_LINE = "paint-line"
 BUILDINGS = [
@@ -453,6 +500,8 @@ BUILDINGS = [
              (*(f"/World/Line2/{name}/Frame" for name in STOPS), *(f"/World/Line2/Tools/Nutrunner{n}/Head" for n in (1, 2)), "/DoorLine/Station1/Frame"), tuple(_assembly()),
              {"LineFloor": slat_floor(65.0)}),
     Building(END_OF_LINE, {"eol-line": "end-of-line.usda"}, 36, 30, 7.4, "INSPECTION", (-17.4, 12.8, 6.6), 5.0, tuple(f"/EndOfLine/{name}/Frame" for name in ("Align", "Roll", "Final", "Rework")), tuple(_end_of_line())),
+    Building(BODY_STORE, {"pbs-exit": "body-store.usda"}, 36, 28, 7.4, "BODY STORE", (-35.6, 20.4, 14.8), 10.0,
+             ("/Pbs/Exit/Track", *(f"/Pbs/Lane{n}/Bed" for n in range(1, len(LANES) + 1)), "/Pbs/Lift1/Frame", "/Pbs/Lift1/Bed"), tuple(_body_store()), gates=()),
 ]
 
 

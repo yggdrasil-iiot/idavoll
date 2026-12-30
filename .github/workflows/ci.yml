@@ -56,6 +56,10 @@ jobs:
         run: >
           python -m checker.check_composition --stage scene/buildings/end-of-line/root.usda --index public/shops/end-of-line.json --glb public/shops/end-of-line.glb
           --binding eol-line public/examples/end-of-line.usda public/examples/ending-eol-line.json
+      - name: so does the larger body store
+        run: >
+          python -m checker.check_composition --stage scene/buildings/body-store/root.usda --index public/shops/body-store.json --glb public/shops/body-store.glb
+          --binding pbs-exit public/examples/body-store.usda public/examples/crowded-pbs-exit.json
       - run: npm ci
       - run: npm test
       - run: npm run build

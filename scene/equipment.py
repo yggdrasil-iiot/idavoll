@@ -347,11 +347,11 @@ SLOT = 4.55  # one body on its skid, and room to the next
 SLOTS = tuple(round(SLOT * (i - 1.5), 4) for i in range(4))  # along a lane, from its middle; the last is the exit
 
 
-def lane() -> Look:
-    """What a storage lane has besides its four slots: guides along both sides."""
-    length = SLOT * len(SLOTS)
+def lane(slots: int = len(SLOTS)) -> Look:
+    """What a storage lane has besides its slots: guides along both sides."""
+    length = SLOT * slots
     guides = union(box(length, 0.09, 0.05, 0.008).at(0, 0.5, z) for z in (-0.98, 0.98))
-    spots = [(-length / 2 + 0.2 + i * (length - 0.4) / 8, z) for i in range(9) for z in (-0.98, 0.98)]
+    spots = [(-length / 2 + 0.2 + i * (length - 0.4) / (2 * slots), z) for i in range(2 * slots + 1) for z in (-0.98, 0.98)]
     return {"Frame": union(box(0.06, 0.52, 0.06, 0.006).at(x, 0, z) + box(0.16, 0.012, 0.16, 0.003).at(x, 0, z) for x, z in spots), "Guard": guides}
 
 

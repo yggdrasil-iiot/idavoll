@@ -1,0 +1,37 @@
+{
+  "kind": "idavoll-scene",
+  "formatVersion": 2,
+  "glbSha256": "2b629abcff4f6aa49baf7a95a0ca1f8aaa43f4383b36e88ee62da18f2da81915",
+  "bindings": [
+    {
+      "sceneId": "pbs-exit",
+      "layerSha256": "2a988ad61c9ded5a451bd89f485f8790636d303aa2a6f834a18b66e004443d1c",
+      "equipment": [
+        {
+          "equipmentInstanceId": "pbs",
+          "primPath": "/Pbs/Exit"
+        },
+        {
+          "equipmentInstanceId": "pbs-lane1",
+          "primPath": "/Pbs/Lane1"
+        },
+        {
+          "equipmentInstanceId": "pbs-lane2",
+          "primPath": "/Pbs/Lane2"
+        },
+        {
+          "equipmentInstanceId": "pbs-lane3",
+          "primPath": "/Pbs/Lane3"
+        },
+        {
+          "equipmentInstanceId": "pbs-lane4",
+          "primPath": "/Pbs/Lane4"
+        },
+        {
+          "equipmentInstanceId": "pbs-lift1",
+          "primPath": "/Pbs/Lift1"
+        }
+      ]
+    }
+  ]
+}

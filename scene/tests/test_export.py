@@ -8,6 +8,7 @@ from pxr import Sdf, Usd, UsdGeom
 
 from scene.assembly import ASSEMBLY_MACHINES
 from scene.body_line import BODY_MACHINES
+from scene.body_store import STORE_MACHINES
 from scene.building import ASSEMBLY, BODY_LINE, BUILDINGS, ROOM, missing_parts
 from scene.export import BINDINGS, OUT, SHOP_LAYERS, SHOP_OUT, ExportError, export, export_bodies, export_car_parts, export_cars, export_shop, index_bytes
 from scene.end_of_line import END_MACHINES
@@ -106,4 +107,4 @@ def test_shops_use_only_parts_and_materials_that_exist():
         assert {material for looks in building.kit().values() for material in looks} <= set(MATERIALS)
         bound = tuple(p.rsplit("/", 1)[0] for p in building.placeholders)
         assert {parent for _, parent, *_ in building.placements()} == {ROOM, *bound}
-        assert all((part in SHOP_MACHINES | ASSEMBLY_MACHINES | END_MACHINES | PAINT_MACHINES | BODY_MACHINES | {"Station": None, "Nutrunner": None}) == (parent != ROOM) for part, parent, *_ in building.placements() if part not in ("FencePanel", "LightCurtain", "LineRobot", "LineRobotHigh"))
+        assert all((part in SHOP_MACHINES | ASSEMBLY_MACHINES | END_MACHINES | PAINT_MACHINES | BODY_MACHINES | STORE_MACHINES | {"Station": None, "Nutrunner": None, "Transfer": None, "Lift": None}) == (parent != ROOM) for part, parent, *_ in building.placements() if part not in ("FencePanel", "LightCurtain", "LineRobot", "LineRobotHigh", "LaneBed", "RollerBed"))

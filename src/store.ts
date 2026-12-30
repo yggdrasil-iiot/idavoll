@@ -38,12 +38,12 @@ export function rankOf(visits: Iterable<Visit>, visit: Visit, time: number): num
 }
 
 /** From the exit of a lane onto the carriage, along the track, and off it onto the lift. */
-function crossing(floor: Floor, lane: { exit: number; z: number }, fraction: number): Spot {
+export function crossing(floor: Floor, lane: { exit: number; z: number }, fraction: number): Spot {
   const [on, along, off] = [eased(fraction / 0.3), eased((fraction - 0.3) / 0.4), eased((fraction - 0.7) / 0.3)];
   return { x: mix(mix(lane.exit, floor.track, on), floor.lift.x, off), z: mix(lane.z, floor.lift.z, along), lift: 0 };
 }
 
-const heightAt = (visit: Visit, time: number) => {
+export const heightAt = (visit: Visit, time: number) => {
   if (visit.leave === null) return 0;
   const done = unit((time - visit.enter) / (visit.leave - visit.enter));
   return RISE * (eased(done / 0.35) - eased((done - 0.65) / 0.35));

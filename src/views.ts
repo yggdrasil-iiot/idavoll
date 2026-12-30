@@ -44,6 +44,10 @@ export const VIEWS: Record<string, View> = {
   roll: { from: [-9.6, 3.1, 5.6], to: [-3.6, 0.6, -0.3] },
   final: { from: [0.6, 3.6, 7.6], to: [7.6, 1.2, -0.4] },
   rework: { from: [4.6, 4.4, -2.2], to: [-2.2, 1.0, -9.0] },
+  crowded: { from: [14.6, 6.4, 13.6], to: [-10.5, -1.2, -0.6] },
+  "lanes-in": { from: [-33.6, 5.0, 10.6], to: [-24.4, 0.8, 1.2] },
+  "lane-full": { from: [-1.0, 4.2, 12.4], to: [-9.6, 0.9, 4.0] },
+  "to-lift": { from: [25.6, 5.4, 8.8], to: [13.4, 0.8, -0.6] },
   yard: { from: [16.6, 5.0, 11.6], to: [25.0, 0.3, 0.4] },
 };
 
@@ -68,6 +72,9 @@ export const PAINT_STOPS: Record<string, string> = { coating: "라인 전체", d
 
 /** The stops at the end of the line, in the order in which a car comes to them. */
 export const ENDING_STOPS: Record<string, string> = { ending: "라인 전체", align: "휠 얼라인먼트", roll: "롤·제동 시험", final: "최종 검사", rework: "재작업", yard: "출하 대기" };
+
+/** The stops of the larger body store. */
+export const CROWDED_STOPS: Record<string, string> = { crowded: "보관장 전체", "lanes-in": "입구", "lane-full": "가득 찬 레인", "to-lift": "이송과 리프트" };
 
 /** The stops that have a button. */
 export const STOPS: Record<string, string> = { line: "라인 전체", station1: "스테이션 1", boundary: "쓰기 경계", storage: "도장 차체 보관" };

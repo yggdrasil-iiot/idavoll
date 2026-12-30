@@ -1,5 +1,6 @@
 import "./style.css";
 import type { Object3D, Vector3 } from "three";
+import * as crowded from "./crowded";
 import * as ending from "./ending";
 import * as making from "./making";
 import * as painting from "./painting";
@@ -35,7 +36,7 @@ import { type Building, MODELS, building } from "./rooms";
 import { type Room, Tour, isProcess, placeOf } from "./tour";
 import { drawTraffic, requestAt, trafficResult, undeclared } from "./traffic";
 import { drawSignal, signalHappenings, signalNote, signalResult } from "./signal";
-import { ASSEMBLY_STOPS, BODY_STOPS, ENDING_STOPS, PAINT_STOPS, SHOP_STOPS, SHOP_VIEWS, STOPS, VIEWS, nameIn, viewNamed } from "./views";
+import { ASSEMBLY_STOPS, BODY_STOPS, CROWDED_STOPS, ENDING_STOPS, PAINT_STOPS, SHOP_STOPS, SHOP_VIEWS, STOPS, VIEWS, nameIn, viewNamed } from "./views";
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const SIGN: Record<Mark, string> = { match: "✓", problem: "⊘", unknown: "?", none: "" };
@@ -64,7 +65,7 @@ const cell = (start: (all: State) => number, mode: PlayerOptions["mode"]): Examp
   record: { manifest: "cell.manifest.json", player: ({ all, to }) => ({ start: start(all), speed: 1, modes: true, mode, events: eventsOf(storyRows(all, to)) }) },
 });
 const BOTH = { "line2-cell": "store-line2-cell", "pbs-exit": "store-pbs-exit" };
-const EXAMPLES: Record<Exclude<SceneId, "plant" | "quality" | "hold" | "making" | "layers" | "doors" | "shipping" | "whole">, Example> = {
+const EXAMPLES: Record<Exclude<SceneId, "plant" | "quality" | "hold" | "making" | "layers" | "doors" | "shipping" | "whole" | "crowded">, Example> = {
   // The second command is the one for the program of another car model.
   write: cell((all) => [...all.commands.values()][1]!.answers.at(-1)!.at, "observed"),
   // It opens when the readings of the tool have stopped, with a car under it.
@@ -210,16 +211,16 @@ function present({ root, painted, rows }: Prepared, view?: ViewPoint): void {
 
 /** Which parts of the page an example uses. */
 /** tour: the stops are the processes of the whole plant. */
-type Section = "replay" | "flow" | "stops" | "hold" | "assembly" | "making" | "painting" | "ending" | "whole" | "incidents" | "story" | "joints" | "signal" | "store" | "plant" | "tags" | "traffic" | "drift" | "definition";
+type Section = "replay" | "flow" | "stops" | "hold" | "assembly" | "making" | "painting" | "ending" | "whole" | "crowded" | "incidents" | "story" | "joints" | "signal" | "store" | "plant" | "tags" | "traffic" | "drift" | "definition";
 function sections(used: Partial<Record<Section | "tour" | "release" | "map", boolean>>): void {
-  for (const id of ["replay", "flow", "stops", "hold", "assembly", "making", "painting", "ending", "whole", "incidents", "story", "joints", "signal", "store", "plant", "tags", "traffic", "drift", "definition"] as const) el(id).hidden = !used[id];
+  for (const id of ["replay", "flow", "stops", "hold", "assembly", "making", "painting", "ending", "whole", "crowded", "incidents", "story", "joints", "signal", "store", "plant", "tags", "traffic", "drift", "definition"] as const) el(id).hidden = !used[id];
   el("board").hidden = !used.hold;
   el("map").hidden = el("way").hidden = !used.map;
   el("stage").hidden = el("binding").hidden = Boolean(used.hold || used.map);
   inspect(null);
   shownMoment = null;
   el("result").hidden = !Object.keys(used).some((id) => id !== "replay" && id !== "flow" && id !== "stops" && id !== "map" && Boolean(used[id as Section]));
-  drawStops(used.tour ? SHOP_STOPS : used.assembly ? ASSEMBLY_STOPS : used.making ? BODY_STOPS : used.painting ? PAINT_STOPS : used.ending ? ENDING_STOPS : used.whole ? Object.fromEntries(whole.AREAS.map((a) => [a.id, a.name])) : STOPS);
+  drawStops(used.tour ? SHOP_STOPS : used.assembly ? ASSEMBLY_STOPS : used.making ? BODY_STOPS : used.painting ? PAINT_STOPS : used.ending ? ENDING_STOPS : used.crowded ? CROWDED_STOPS : used.whole ? Object.fromEntries(whole.AREAS.map((a) => [a.id, a.name])) : STOPS);
   el("stops").toggleAttribute("data-flow", Boolean(used.tour || used.whole));
 }
 
@@ -954,6 +955,58 @@ async function openPaintLine(): Promise<void> {
   }
 }
 
+/** The larger body store while the assembly line stands still. */
+async function openCrowded(): Promise<void> {
+  const turn = ++latest;
+  tour = null;
+  player?.close();
+  const text = new TextDecoder();
+  try {
+    const [replay, layer, listed, glb, report, hall, sedan] = await Promise.all([recordOf("crowded.manifest.json"), fetched("examples/body-store.usda"), fetched("shops/body-store.json"), fetched("shops/body-store.glb"),
+      fetched("examples/crowded-pbs-exit.json"), fetched("hall/hall.json"), fetched("hall/car.glb")]);
+    const index = await checkHall(text.decode(listed), { "pbs-exit": layer }, glb);
+    const hallIndex = JSON.parse(text.decode(hall)) as HallIndex;
+    if ((await sha256(sedan)) !== hallIndex.carSha256) throw new Error("차체 모델 파일이 색인에 적힌 파일과 다릅니다.");
+    const [root, model] = await Promise.all([openHall(glb), openHall(sedan)]);
+    nameEquipment(root, index);
+    const prepared = await prepare({ judged: [{ scene: layer, report: text.decode(report) }], root, find: findExported }, true);
+    if (turn !== latest) return;
+    const { all } = replay;
+    const ways = crowded.waysOf(all);
+    const fleet = new Fleet(root.getObjectByName("Skid")!, [...all.bodies.keys()], hallIndex.lineHeights.skid);
+    fleet.add("sedan", model, hallIndex.lineHeights.body);
+    root.add(fleet.group);
+    const store = new Store(root);
+    const visits = [...all.visits.values()];
+    sections({ replay: true, stops: true, crowded: true });
+    present(prepared, viewNamed(location.hash));
+    const marks = crowded.marksOf(all, ways);
+    const [wet] = all.skids.asked;
+    let [unit, opened, drawn]: [string, string | null, string] = [crowded.STORY, null, ""];
+    const pick = (next: string) => { [unit, opened] = [next, null]; own.refresh(); };
+    const own = (player = new Player(el("replay"), replay, { start: crowded.fullest(ways) + 60_000, speed: 15, modes: false, mode: "hindsight", events: [...new Set(marks.map((m) => m.known))], note: "레인 안의 자리는 들어온 순서로 정했고, 구르는 동안의 위치는 추정입니다. 기록에는 레인과 리프트에 들어오고 나간 시각이 남습니다." }, (moment) => {
+      const { time: now } = moment;
+      shownMoment = moment;
+      drawPicked();
+      const wrong = crowded.mistaken(all, now);
+      const spots = crowded.bodiesAt(store.floor, ways, now);
+      stage.showCars(fleet, spots.map((s) => ({ ...s, state: "painted" as const, ...all.bodies.get(s.unit), name: shortName(s.unit), verdict: wrong.has(s.unit) ? "기록과 다름" : null, framed: wrong.has(s.unit) })), store.move(visits, spots, now));
+      stage.annotate(new Map(), unit);
+      const told = `${unit} ${opened} ${Math.floor(now / 1000)}`;
+      if (told === drawn) return;
+      drawn = told;
+      drawResult(el("result"), crowded.crowdedResult(all, ways, now));
+      crowded.drawCrowded(el("crowded"), all, ways, { now, unit, opened, pick, toggle: (key) => { opened = key; own.refresh(); }, go: (at) => { own.pause(); own.show(at); } });
+    }));
+    own.mark(marks, wet ? [wet.from, wet.to] : null);
+    pickAssembly = pick;
+    await addSuv(fleet, hallIndex);
+    if (turn === latest) own.refresh();
+  } catch (e) {
+    if (turn === latest) showNothing("보관장 기록을 열 수 없습니다", e);
+  }
+}
+
 /** The buildings of the run through the whole plant, with their judged layers and the reports of those. */
 const BUILDINGS: Record<whole.RoomId, { shop: string; layers: Record<string, string>; reports: string[] }> = {
   "body-line": { shop: "shops/body-line", layers: { "press-line": "examples/press-line.usda", "body-line": "examples/body-line.usda" }, reports: ["making-press-line", "making-body-line"] },
@@ -1200,6 +1253,7 @@ function showScene(id: SceneId, withGuide = false): void {
   if (id === "doors") return void openAssembly();
   if (id === "shipping") return void openEnding();
   if (id === "whole") return void openWhole();
+  if (id === "crowded") return void openCrowded();
   const example = EXAMPLES[id];
   const { record } = example;
   void open(() => hallOf(example, record ? recordOf(record.manifest).then((replay) => ({ replay, options: record.player(replay) })) : Promise.resolve(null)), true);
@@ -1441,7 +1495,7 @@ document.addEventListener("drop", (e) => {
   if (e.dataTransfer?.files.length) openFiles([...e.dataTransfer.files]);
 });
 stage.onPick = (id) => inspect({ kind: "equipment", id });
-stage.onPickCar = (id) => (["assembly", "making", "painting", "ending", "whole"].every((part) => el(part).hidden) ? inspect({ kind: "car", id }) : pickAssembly(id));
+stage.onPickCar = (id) => (["assembly", "making", "painting", "ending", "whole", "crowded"].every((part) => el(part).hidden) ? inspect({ kind: "car", id }) : pickAssembly(id));
 function drawStops(named: Record<string, string>): void {
   el("stops").replaceChildren(...Object.entries(named).map(([name, text]) => {
     const link = node("a", text) as HTMLAnchorElement;
